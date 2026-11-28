@@ -8,6 +8,9 @@ on:
     branches: [main]
     paths: ['android/**', '.github/workflows/android.yml']
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,12 +21,34 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Unlock the upload key
+      - name: Create or unlock the upload key
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_PASSWORD" ]; then echo "::error::Add the KEYSTORE_PASSWORD secret first (Settings > Secrets and variables > Actions)"; exit 1; fi
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android/balager-upload.keystore.enc -out android/balager-upload.keystore -pass env:KEYSTORE_PASSWORD
+          ENC=android/balager-upload.keystore.enc
+          if [ ! -f "$ENC" ]; then
+            echo "First run: creating the upload key (kept in the repo only in encrypted form)"
+            keytool -genkeypair -keystore android/balager-upload.keystore -alias balager -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -dname "CN=Bell Felleke, O=Balager, L=Addis Ababa, C=ET"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in android/balager-upload.keystore -out "$ENC" -pass env:KEYSTORE_PASSWORD
+            FP=$(keytool -list -v -keystore android/balager-upload.keystore -storepass "$KEYSTORE_PASSWORD" | grep "SHA256:" | head -1 | awk '{print $2}')
+            python3 - "$FP" <<'PY'
+          import json, sys
+          p = ".well-known/assetlinks.json"
+          d = json.load(open(p))
+          fps = d[0]["target"]["sha256_cert_fingerprints"]
+          if sys.argv[1] not in fps: fps.insert(0, sys.argv[1])
+          json.dump(d, open(p, "w"), indent=2)
+          PY
+            git config user.name "Bell Felleke"; git config user.email "bell-wiz@users.noreply.github.com"
+            git add "$ENC" .well-known/assetlinks.json
+            git commit -m "Android upload key (encrypted) and its fingerprint in assetlinks.json [skip ci]"
+            git push
+          else
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$ENC" -out android/balager-upload.keystore -pass env:KEYSTORE_PASSWORD
+          fi
+          echo "Upload key SHA-256:"; keytool -list -v -keystore android/balager-upload.keystore -storepass "$KEYSTORE_PASSWORD" | grep "SHA256:"
       - name: Build
         working-directory: android
         env:
