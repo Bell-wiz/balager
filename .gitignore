@@ -1,0 +1,4 @@
+*.keystore
+!*.keystore.enc
+android/app/build/
+android/.gradle/

@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.balagerhub.app",
+    "sha256_cert_fingerprints": [
+      "11:C5:44:64:77:AF:D7:38:94:B8:7D:95:68:4F:72:94:F1:2E:C3:22:DC:93:DC:79:13:02:60:72:52:74:0B:34"
+    ]
+  }
+}]
