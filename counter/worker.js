@@ -3,7 +3,7 @@
 // GET /hit         -> counts a visit (one per browser session) and its country
 // GET /hit?new=1   -> the same, and also counts a new unique visitor (first visit ever on that browser)
 // GET /hit?src=X   -> also tallies where the visit came from (Telegram, WhatsApp, Facebook, Google...)
-// GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, WorldRemit, Western Union), cached for an hour
+// GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union), cached for an hour
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
@@ -20,21 +20,6 @@ async function taptap() {
     for (const k of o.corridors || [])
       if (k.currency === "ETB" && +k.fxRate > 0)
         out[o.isoCountryCode] = { cur: o.currency, rate: +k.fxRate, fee: +(k.senderCurrencyFlatFee || 0) };
-  return out.US ? out : null;
-}
-
-async function worldremit() {
-  const q = "mutation c($amount: BigDecimal!, $sc: CountryCode!, $scur: CurrencyCode!) { createCalculation(calculationInput: {amount: $amount, send: {country: $sc, currency: $scur}, type: SEND, receive: {country: ET, currency: ETB}, payOutMethodCode: \"BNK\"}) { calculation { informativeSummary { fee { value { amount } } } exchangeRate { value } } } }";
-  const out = {};
-  for (const [sc, scur] of [["US", "USD"], ["GB", "GBP"], ["CA", "CAD"], ["DE", "EUR"]]) {
-    const r = await fetch("https://api.worldremit.com/graphql", {
-      method: "POST",
-      headers: { ...UA, "Content-Type": "application/json", "X-WR-Platform": "Web", "X-WR-RequestID": crypto.randomUUID(), "Accept-Language": "en" },
-      body: JSON.stringify({ query: q, variables: { amount: 1000, sc, scur } }),
-    });
-    const c = (await r.json()).data?.createCalculation?.calculation;
-    if (c && c.exchangeRate?.value > 0) out[sc] = { cur: scur, rate: +c.exchangeRate.value, fee: +(c.informativeSummary?.fee?.value?.amount || 0) };
-  }
   return out.US ? out : null;
 }
 
@@ -61,7 +46,7 @@ async function appRates(env) {
   let last = {};
   try { last = JSON.parse((await env.COUNTER.get("apps")) || "{}") || {}; } catch (e) {}
   const now = new Date().toISOString(), out = {};
-  const jobs = { taptap, worldremit, westernunion };
+  const jobs = { taptap, westernunion };
   await Promise.all(Object.entries(jobs).map(async ([name, fn]) => {
     let v = null;
     try { v = await fn(); } catch (e) {}
