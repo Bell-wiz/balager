@@ -168,6 +168,7 @@ html.standalone .navcta{display:none}
 @media(max-width:700px){#selamBtn.mini{padding:6px;gap:0}#selamBtn.mini>span:not(.av){display:none}}
 #selamBtn{transition:padding .2s}
 .cardlinks{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 18px}
+.tflag{width:20px;height:13px;border-radius:2px;vertical-align:-2px;margin-right:2px}
 tr.ref td{color:var(--nmute);border-top:1px dashed var(--nline)}
 .hsep{font-size:11px;letter-spacing:.08em;color:var(--nmute);padding:10px 0 0;border-top:1px dashed var(--nline);margin-top:4px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
@@ -499,7 +500,7 @@ footer a{color:var(--gold)}
 <div class="amts" id="amts"><button>$200</button><button aria-pressed="true">$500</button><button>$1,000</button><button>$5,000</button><input id="amt" inputmode="decimal" aria-label="Other amount in US dollars" placeholder="Other $"></div>
 </div>
 <div class="mstrip" id="mstrip"></div>
-<div class="tabs" role="tablist" aria-label="Where are you?"><button role="tab" id="tabA" aria-selected="true" aria-controls="panA">🌍 <span class="mhide">Sending </span>from abroad</button><button role="tab" id="tabE" aria-selected="false" aria-controls="panE">🇪🇹 In Ethiopia<span class="mhide"> with cash</span></button></div>
+<div class="tabs" role="tablist" aria-label="Where are you?"><button role="tab" id="tabA" aria-selected="true" aria-controls="panA">🌍 <span class="mhide">Sending </span>from abroad</button><button role="tab" id="tabE" aria-selected="false" aria-controls="panE"><svg class="tflag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="6.67" fill="#078930"/><rect y="6.67" width="30" height="6.67" fill="#FCDD09"/><rect y="13.33" width="30" height="6.67" fill="#DA121A"/><circle cx="15" cy="10" r="4.2" fill="#0F47AF"/><path d="M15 6.9l.85 2.45h2.6l-2.1 1.5.8 2.45L15 11.8l-2.15 1.5.8-2.45-2.1-1.5h2.6z" fill="#FCDD09"/></svg> In Ethiopia<span class="mhide"> with cash</span></button></div>
 <div id="panA" role="tabpanel" aria-labelledby="tabA">
 <div class="tbl"><table><thead><tr><th>App or service</th><th class="mhide">Arrives in</th><th>Rate · fee</th><th class="r">Recipient gets</th></tr></thead><tbody id="mtable"></tbody></table></div>
 <p class="small" style="margin-top:12px">App rates are checked hourly from each app’s own calculator, for a transfer from the US. CBE Connect and telebirr Remit take card payments but don’t publish their rates yet. We’ve asked them to. App links go to each company’s own site; Balager earns nothing from them.</p>
