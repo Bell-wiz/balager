@@ -150,6 +150,13 @@ tr.best td{background:rgba(52,211,153,.07)}
 tr.best .got{color:#34d399}
 .got{font:600 16px Sora,sans-serif}
 .soon{color:var(--nmute);font-size:14px}
+.mstrip{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.mstrip div{background:var(--night2);border:1px solid var(--nline);border-radius:14px;padding:10px 16px;font-size:13px;color:var(--nmute)}
+.mstrip b{display:block;font:600 18px Sora,sans-serif;color:var(--nink);font-variant-numeric:tabular-nums}
+.mstrip .g b{color:#34d399}
+@media(max-width:700px){#money .tabs{width:100%;flex-wrap:nowrap}#money .tabs button{flex:1;padding:10px 8px}}
+tr.ref td{color:var(--nmute);border-top:1px dashed var(--nline)}
+.hsep{font-size:11px;letter-spacing:.08em;color:var(--nmute);padding:10px 0 0;border-top:1px dashed var(--nline);margin-top:4px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
 .note{border-left:3px solid var(--gold);padding:4px 0 4px 14px;margin-top:14px;color:var(--nmute);font-size:14px}
 /* verify */
@@ -474,18 +481,25 @@ footer a{color:var(--gold)}
 <div class="mhead">
 <div><div class="eyebrow">Money · free, updated daily</div>
 <h2>How many birr <em class="s">actually</em> arrive?</h2>
-<p class="lede">Licensed channels only, ranked by birr received after fees.</p></div>
+<p class="lede">Licensed channels only, ranked by birr received after fees. Pick where you are.</p></div>
 <div class="amts" id="amts"><button>$200</button><button aria-pressed="true">$500</button><button>$1,000</button><button>$5,000</button><input id="amt" inputmode="decimal" aria-label="Other amount in US dollars" placeholder="Other $"></div>
 </div>
-<div class="tbl"><table><thead><tr><th>Channel</th><th class="mhide">Arrives in</th><th>Rate · fee</th><th class="r">Recipient gets</th></tr></thead><tbody id="mtable"></tbody></table></div>
+<div class="mstrip" id="mstrip"></div>
+<div class="tabs" role="tablist" aria-label="Where are you?"><button role="tab" id="tabA" aria-selected="true" aria-controls="panA">🌍 <span class="mhide">Sending </span>from abroad</button><button role="tab" id="tabE" aria-selected="false" aria-controls="panE">🇪🇹 In Ethiopia<span class="mhide"> with cash</span></button></div>
+<div id="panA" role="tabpanel" aria-labelledby="tabA">
+<div class="tbl"><table><thead><tr><th>App or service</th><th class="mhide">Arrives in</th><th>Rate · fee</th><th class="r">Recipient gets</th></tr></thead><tbody id="mtable"></tbody></table></div>
+<p class="small" style="margin-top:12px">App rates are checked hourly from each app’s own calculator, for a transfer from the US. CBE Connect and telebirr Remit take card payments but don’t publish their rates yet. We’ve asked them to.</p>
+</div>
+<div id="panE" role="tabpanel" aria-labelledby="tabE" hidden>
 <div class="split">
-<div class="tbl" style="margin-top:0"><table><thead><tr><th>Forex bureau, cash USD <span id="bdate"></span></th><th class="r">Buys</th><th class="r">Sells</th></tr></thead><tbody id="btable"></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Forex bureau, cash USD <span id="bdate"></span></th><th class="r">Buys</th><th class="r mhide">Sells</th><th class="r">You get</th></tr></thead><tbody id="btable"></tbody></table></div>
 <div>
-<h3 style="margin-top:6px">Visiting? Change cash at a bureau</h3>
-<p class="lede" style="font-size:16px">Licensed bureaus pay about <b id="prem" style="color:var(--gold)">14%</b> more than the NBE rate for cash dollars, close to the parallel market but legal and with a receipt.</p>
-<p class="note">Staying more than 90 days? Foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp. People living in Ethiopia have 30 days to convert.</p>
-<p class="note">Some bureau selling rates exclude a 0.5–2% service fee. CBE Connect and telebirr Remit take card payments but don’t publish their rates yet. We’ve asked them to.</p>
+<h3 style="margin-top:26px">Change cash at a licensed bureau</h3>
+<p class="lede" style="font-size:16px">Bureaus pay about <b id="prem" style="color:var(--gold)">14%</b> more than the NBE rate for cash dollars, close to the parallel market but legal and with a receipt.</p>
+<p class="note">Bring your passport and keep the receipt. Visitors can exchange within 90 days of arrival; foreign cash you still hold after that must go into a non-resident foreign-currency account. People living in Ethiopia have 30 days to convert.</p>
+<p class="note">Some bureau selling rates exclude a 0.5–2% service fee.</p>
 <p class="small">Bureau rates from the <a href="https://forex.mabellesystems.com" style="color:var(--gold)">Addis Forex Board</a>, read from each bureau’s own site every morning.</p>
+</div>
 </div>
 </div>
 </div></section>
@@ -656,17 +670,20 @@ const best=()=>R.bureaus.find(b=>!b[3])||R.bureaus[0];
 function rows(){
 const b=best();
 const live=apps.filter(a=>a.rate!=null).map(a=>({...a,v:Math.max(0,(amt*(1-(a.feePct||0)/100)-a.fee)*a.rate)}));
-live.push({n:"Cash at "+b[0]+" bureau",k:"Only when you’re in Ethiopia",to:"Cash in hand",note:b[1].toFixed(2)+", "+day(R.date),v:amt*b[1],cash:1});
 live.sort((x,y)=>y.v-x.v);return {live,b}}
 function drawMoney(){
 const {live,b}=rows();
 $("mtable").innerHTML=live.map((a,i)=>`<tr class="${i===0?"best":""}"><td><b>${a.n}</b><small>${a.k}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r got">${amt?br(a.v):"—"}</td></tr>`).join("")
 +apps.filter(a=>a.rate==null).map(a=>`<tr><td><b>${a.n}</b><small>${a.k}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r soon">Live soon</td></tr>`).join("")
-+`<tr><td><b>NBE benchmark</b><small>Indicative rate</small></td><td class="mhide">—</td><td>${R.nbe.toFixed(2)} (${day(R.nbeDate||R.date)})</td><td class="r got">${amt?br(amt*R.nbe):"—"}</td></tr>`;
-$("herorows").innerHTML=apps.filter(a=>a.rate!=null).map(a=>({n:a.n,s:a.feePct?a.feePct+"% fee":a.fee?"+$"+a.fee+" fee":"no fee",v:(500*(1-(a.feePct||0)/100)-a.fee)*a.rate})).concat([{n:b[0]+" bureau",s:"cash, in Ethiopia",v:500*b[1]}]).sort((x,y)=>y.v-x.v).slice(0,4).map((a,i)=>`<div class="hrow ${i===0?"best":""}"><span><b>${a.n}</b><small>${a.s}</small></span><strong>${Math.round(a.v).toLocaleString("en-US")}</strong></div>`).join("");
++`<tr class="ref"><td><b>NBE official rate</b><small>for comparison</small></td><td class="mhide">—</td><td>${R.nbe.toFixed(2)} (${day(R.nbeDate||R.date)})</td><td class="r">${amt?br(amt*R.nbe):"—"}</td></tr>`;
+$("btable").innerHTML=R.bureaus.map(([n,bu,se,st],i)=>`<tr class="${i===0&&!st?"best":""}"><td><b>${n}</b>${st?`<small>last update ${st}</small>`:""}</td><td class="r">${bu.toFixed(2)}</td><td class="r mhide">${se.toFixed(2)}</td><td class="r got">${amt?br(amt*bu):"—"}</td></tr>`).join("")
++`<tr class="ref"><td><b>NBE official rate</b><small>${day(R.nbeDate||R.date)}</small></td><td class="r">${R.nbe.toFixed(2)}</td><td class="r mhide">—</td><td class="r">${amt?br(amt*R.nbe):"—"}</td></tr>`;
+const top=live[0];
+$("mstrip").innerHTML=(top?`<div class="g">Best from abroad<b>${top.n} ${top.rate.toFixed(2)}</b></div>`:"")+`<div class="g">Best in Ethiopia, cash<b>${b[0]} ${b[1].toFixed(2)}</b></div><div>Official NBE rate<b>${R.nbe.toFixed(2)}</b></div>`;
+$("herorows").innerHTML=apps.filter(a=>a.rate!=null).map(a=>({n:a.n,s:a.feePct?a.feePct+"% fee":a.fee?"+$"+a.fee+" fee":"no fee",v:(500*(1-(a.feePct||0)/100)-a.fee)*a.rate})).sort((x,y)=>y.v-x.v).slice(0,3).map((a,i)=>`<div class="hrow ${i===0?"best":""}"><span><b>${a.n}</b><small>${a.s}</small></span><strong>${Math.round(a.v).toLocaleString("en-US")}</strong></div>`).join("")
++`<div class="hsep">IF YOU’RE IN ETHIOPIA</div><div class="hrow"><span><b>${b[0]} bureau</b><small>cash</small></span><strong>${Math.round(500*b[1]).toLocaleString("en-US")}</strong></div>`;
 }
 function drawBureaus(){
-$("btable").innerHTML=R.bureaus.map(([n,bu,se,st])=>`<tr><td><b>${n}</b>${st?`<small>last update ${st}</small>`:""}</td><td class="r">${bu.toFixed(2)}</td><td class="r">${se.toFixed(2)}</td></tr>`).join("")+`<tr><td><b>NBE indicative</b><small>${day(R.nbeDate||R.date)}</small></td><td class="r">${R.nbe.toFixed(2)}</td><td class="r">—</td></tr>`;
 $("bdate").textContent="· "+day(R.date);
 const b=best();$("prem").textContent=Math.round((b[1]/R.nbe-1)*100)+"%";
 $("pilltxt").textContent=`Best bureau: ${b[0]} ${b[1].toFixed(2)} birr per dollar · ${day(R.date)} · NBE ${R.nbe.toFixed(2)}`;
@@ -676,6 +693,9 @@ $("tick").innerHTML=items+items;
 document.querySelectorAll("#amts button").forEach(bt=>bt.addEventListener("click",()=>{document.querySelectorAll("#amts button").forEach(x=>x.setAttribute("aria-pressed","false"));bt.setAttribute("aria-pressed","true");amt=parseFloat(bt.textContent.replace(/[^0-9.]/g,""));$("amt").value="";drawMoney()}));
 $("amt").addEventListener("input",e=>{const v=parseFloat(e.target.value.replace(/[^0-9.]/g,""));document.querySelectorAll("#amts button").forEach(x=>x.setAttribute("aria-pressed","false"));amt=v>0?v:0;drawMoney()});
 drawBureaus();drawMoney();
+const mtab=w=>{const e=w==="E";$("tabA").setAttribute("aria-selected",!e);$("tabE").setAttribute("aria-selected",e);$("panA").hidden=e;$("panE").hidden=!e;try{localStorage.setItem("btab",w)}catch(x){}};
+$("tabA").onclick=()=>mtab("A");$("tabE").onclick=()=>mtab("E");
+try{if(localStorage.getItem("btab")==="E")mtab("E")}catch(x){}
 fetch("https://forex.mabellesystems.com/rates.json",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
 const days=(j.days||[]).slice(0,5);if(!days.length)return;const latest=days[0].date;
 const nd=days.find(d=>d.nbe&&d.nbe.USD);if(!nd)return;
@@ -755,12 +775,12 @@ function say(html,chips,me){const d=document.createElement("div");d.className="m
 if(chips&&chips.length){const c=document.createElement("div");c.className="chips";c.innerHTML=chips.map(x=>`<button type="button">${x}</button>`).join("");slog.appendChild(c)}slog.scrollTop=slog.scrollHeight}
 const go=id=>`<a href="#${id}" data-go="${id}">`;
 function greet(){say("Selam! I’m Selam, Balager’s guide. I answer from the site’s own pages: today’s rates, the developer ratings, checklists and the rules for moving home. Anything I can’t answer goes to a person.",["How does it work?","Cheapest way to send $500","Check a developer","Check an offer","Yellow Card","Talk to a person"])}
-function bestSend(a){const b=best();const l=apps.filter(x=>x.rate!=null).map(x=>({n:x.n,v:(a-x.fee)*x.rate,note:x.note})).concat([{n:"cash at "+b[0]+" bureau (only in Ethiopia)",v:a*b[1],note:b[1].toFixed(2)+", "+day(R.date)}]).sort((x,y)=>y.v-x.v);return l}
+function bestSend(a){return apps.filter(x=>x.rate!=null).map(x=>({n:x.n,v:(a*(1-(x.feePct||0)/100)-x.fee)*x.rate,note:x.note})).sort((x,y)=>y.v-x.v)}
 function answer(q){const t=q.toLowerCase();if(!/person|human|talk|contact/.test(t))lastQ=q;
 const dev=DEV.find(d=>t.includes(d.n.split(" ")[0].toLowerCase()));
 if(dev){return say(`<b>${esc(dev.n)}</b>: ${dev.g?`provisional grade <b>${dev.g}</b> (${dev.pct}% of the ${dev.max} points checked)`:"not enough evidence for a grade yet"}. ${esc(dev.sum)} ${go("ratings")}See the evidence →</a>`,["Book a site visit","Check an offer"])}
 if(/offer|negotiat|price per|asking|counter/.test(t))return say(`I don’t negotiate for you: Balager never earns from the price you pay. To check an offer: 1) look up the developer’s grade, 2) work out the price per m² and compare it with other listings in the same area, 3) check the agreement for a repricing clause, a handover date with a delay penalty, and payments tied to construction stages. ${go("roadmap")}Open the agreement checklist →</a>`,["Check a developer","Book a site visit","Talk to a person"]);
-if(/send|remit|transfer|cheap|arrive|\$\s?\d|dollar/.test(t)&&!/cash|bureau|visit/.test(t)){const m=t.match(/\d[\d,]*/);const a=m?Math.min(1e6,parseFloat(m[0].replace(/,/g,""))):500;const l=bestSend(a);return say(`For $${a.toLocaleString("en-US")}: ${l.slice(0,3).map((x,i)=>`${i+1}. ${esc(x.n)} ≈ ETB ${Math.round(x.v).toLocaleString("en-US")} (${esc(x.note)})`).join("<br>")}<br>App rates are dated snapshots; CBE Connect and telebirr Remit don’t publish theirs yet. ${go("money")}Full table →</a>`,["Change cash on a visit","Talk to a person"])}
+if(/send|remit|transfer|cheap|arrive|\$\s?\d|dollar/.test(t)&&!/cash|bureau|visit/.test(t)){const m=t.match(/\d[\d,]*/);const a=m?Math.min(1e6,parseFloat(m[0].replace(/,/g,""))):500;const l=bestSend(a);return say(`For $${a.toLocaleString("en-US")}: ${l.slice(0,3).map((x,i)=>`${i+1}. ${esc(x.n)} ≈ ETB ${Math.round(x.v).toLocaleString("en-US")} (${esc(x.note)})`).join("<br>")}<br>Once you’re in Ethiopia with cash, ${esc(best()[0])} bureau pays ${best()[1].toFixed(2)} (≈ ETB ${Math.round(a*best()[1]).toLocaleString("en-US")}). ${go("money")}Full table →</a>`,["Change cash on a visit","Talk to a person"])}
 if(/developer|builder|rating|score|real estate|grade/.test(t))return say(`Each developer is scored out of 100: handover on time 25, court record 25, licence 15, permits 15, escrow 10 and our own site visits 10. So far handover and court records are checked. Highest provisional grade: <b>${esc(DEV[0].n)}</b> (${DEV[0].g}). Name a developer and I’ll tell you what we found. ${go("ratings")}Open the ratings →</a>`,DEV.slice(0,4).map(d=>d.n.split(" ")[0]));
 if(/bureau|cash|forex|exchange|rate|90 day|nbe/.test(t)){const b=best();return say(`Today (${day(R.date)}) the best licensed bureau is <b>${b[0]}</b>, buying dollars at ${b[1].toFixed(2)} birr, against the NBE rate of ${R.nbe.toFixed(2)}. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp. ${go("money")}All bureaus →</a>`,["Cheapest way to send $500"])}
 if(/visit|inspect|site|engineer|check my|book/.test(t))return say(`A site verification visit is about $100 ($50–150 by location and scope): an independent engineer, GPS and time-stamped photos and video, a signed report within 72 hours. The first visits open soon. ${go("verify")}Join the waiting list →</a>`,["Talk to a person"]);
