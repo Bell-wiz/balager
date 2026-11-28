@@ -378,6 +378,7 @@ footer a{color:var(--gold)}
 <a href="#how">How it works<small>Step by step, five tasks</small></a>
 <a href="#roadmap">Your checklist<small>Money, property, paperwork, moving</small></a>
 <a href="#moving">Moving home<small>Rules in plain words</small></a>
+<a href="#poa">Power of attorney<small>Online via Digital MoFA</small></a>
 <a href="#ask">Community Q&amp;A<small>Ask people who have done it</small></a></div></div>
 <button class="simplebtn" type="button" data-simple style="margin:6px 0 0 8px">Simple mode · ቀላል</button><button class="simplebtn instbtn" type="button" data-install hidden style="margin:6px 0 0 8px">📲 Install the app</button></nav>
 <button class="simplebtn navs" type="button" data-simple>Simple · ቀላል</button><a class="btn navcta" href="#roadmap">Get started</a>
@@ -776,6 +777,10 @@ function drawPanel(){const x=T[tab][task],key=tab+task,d=done[key]||(done[key]=x
 $("panel").innerHTML=`<h3>${x.t}<small>${x.a}</small></h3><p style="color:var(--mute);margin:10px 0 0">${x.i}</p><div class="facts">${x.f.map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join("")}</div>${x.l?`<div class="cardlinks">${x.l.map(([t,u])=>`<a class="btn${t.startsWith("Open")?"":" ghost"}" href="${u}" target="_blank" rel="noopener">${t}</a>`).join("")}</div>`:""}<div class="small" style="margin-bottom:8px">CHECKLIST <span class="ready" id="ready"></span></div><ul class="checks">${x.c.map((c,i)=>`<li><label><input type="checkbox" data-c="${i}" ${d[i]?"checked":""}><span>${c}</span></label></li>`).join("")}</ul><div class="watch"><b>WATCH OUT</b>${x.w.map(w=>`<p>${w}</p>`).join("")}</div>`;
 ready()}
 function ready(){const d=done[tab+task];$("ready").textContent=d.filter(Boolean).length+" of "+d.length+" ready"}
+function openTask(name){for(const k of Object.keys(T)){const i=T[k].findIndex(x=>x.t===name);if(i>=0){tab=k;task=i;drawTabs();drawTasks();drawPanel();const r=$("roadmap");if(r)r.scrollIntoView({behavior:"smooth"});return true}}return false}
+const HASHTASK={"#poa":"Power of attorney","#fayda":"Fayda digital ID"};
+const fromHash=()=>{const n=HASHTASK[location.hash];if(n)setTimeout(()=>openTask(n),60)};
+addEventListener("hashchange",fromHash);fromHash();
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tab=b.textContent;task=tab==="Property"?2:0;drawTabs();drawTasks();drawPanel()});
 $("tasks").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;task=+b.dataset.i;drawTasks();drawPanel()});
 $("panel").addEventListener("change",e=>{if(e.target.dataset.c!=null){done[tab+task][+e.target.dataset.c]=e.target.checked;ready()}});
