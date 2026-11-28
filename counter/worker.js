@@ -3,7 +3,7 @@
 // GET /hit         -> counts a visit (one per browser session) and its country
 // GET /hit?new=1   -> the same, and also counts a new unique visitor (first visit ever on that browser)
 // GET /hit?src=X   -> also tallies where the visit came from (Telegram, WhatsApp, Facebook, Google...)
-// GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union), cached for an hour
+// GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe), cached for an hour
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
@@ -21,6 +21,23 @@ async function taptap() {
       if (k.currency === "ETB" && +k.fxRate > 0)
         out[o.isoCountryCode] = { cur: o.currency, rate: +k.fxRate, fee: +(k.senderCurrencyFlatFee || 0) };
   return out.US ? out : null;
+}
+
+async function xe() {
+  // Xe charges a percentage fee to bank accounts, so ask for a $500 quote and keep the option that delivers most birr
+  const r = await fetch("https://launchpad-api.xe.com/v2/quotes", {
+    method: "POST",
+    headers: { ...UA, "Content-Type": "application/json", "X-Correlation-ID": crypto.randomUUID(), "deviceid": crypto.randomUUID() },
+    body: JSON.stringify({ sellCcy: "USD", buyCcy: "ETB", userCountry: "US", amount: 500, fixedCcy: "USD", countryTo: "ET" }),
+  });
+  const j = await r.json();
+  let best = null;
+  for (const q of j.quote?.individualQuotes || []) {
+    if (!q.isEnabled || !(q.rate > 0)) continue;
+    const fee = parseFloat(String(q.totalFees).replace(/,/g, "")) || 0, got = (500 - fee) * q.rate;
+    if (!best || got > best.got) best = { got, rate: +q.rate, pct: +(fee / 500 * 100).toFixed(2), to: q.deliveryMethod };
+  }
+  return best ? { US: { cur: "USD", rate: best.rate, fee: 0, feePct: best.pct, to: best.to } } : null;
 }
 
 async function westernunion() {
@@ -46,7 +63,7 @@ async function appRates(env) {
   let last = {};
   try { last = JSON.parse((await env.COUNTER.get("apps")) || "{}") || {}; } catch (e) {}
   const now = new Date().toISOString(), out = {};
-  const jobs = { taptap, westernunion };
+  const jobs = { taptap, westernunion, xe };
   await Promise.all(Object.entries(jobs).map(async ([name, fn]) => {
     let v = null;
     try { v = await fn(); } catch (e) {}

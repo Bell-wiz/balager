@@ -643,7 +643,7 @@ const NAMES={ammann:"Ammann",ayotan:"Ayotan",dbh:"DBH",ethio:"Ethio",fourx:"Four
 let R={date:"2026-11-26",nbe:160.79,bureaus:[["Rooha",183.08,186.74,""],["Ammann",183,186.66,""],["Ethio",183,186.29,""],["Global",183,186.66,""],["Walia",183,186.66,""],["Taypay",183,186.66,""],["DBH",182.34,185.99,""],["Haron",182,185.64,"23 Nov"]]};
 const apps=[
 {n:"Taptap Send",k:"International app",to:"Bank, mobile wallet",rate:180.75,fee:0,note:"180.75, no fee (28 Nov)"},
-{n:"Xe",k:"International app",to:"Bank",rate:153.2,fee:0,note:"153.20, no fee (Jul 2026)"},
+{n:"Xe",k:"International app",to:"Bank",rate:181,fee:0,feePct:5,note:"181.00, 5% fee (28 Nov)"},
 {n:"CBE Connect",k:"CBE with StarPay",to:"Banks, USD wallet",rate:null,note:"In-app quote"},
 {n:"CBE EthioDirect",k:"CBE",to:"Bank, CBE Birr",rate:null,note:"In-app quote"},
 {n:"telebirr Remit",k:"Ethio Telecom",to:"telebirr wallet",rate:null,note:"In-app quote"},
@@ -655,7 +655,7 @@ const br=v=>"ETB "+Math.round(v).toLocaleString("en-US");
 const best=()=>R.bureaus.find(b=>!b[3])||R.bureaus[0];
 function rows(){
 const b=best();
-const live=apps.filter(a=>a.rate!=null).map(a=>({...a,v:Math.max(0,(amt-a.fee)*a.rate)}));
+const live=apps.filter(a=>a.rate!=null).map(a=>({...a,v:Math.max(0,(amt*(1-(a.feePct||0)/100)-a.fee)*a.rate)}));
 live.push({n:"Cash at "+b[0]+" bureau",k:"Only when you’re in Ethiopia",to:"Cash in hand",note:b[1].toFixed(2)+", "+day(R.date),v:amt*b[1],cash:1});
 live.sort((x,y)=>y.v-x.v);return {live,b}}
 function drawMoney(){
@@ -663,7 +663,7 @@ const {live,b}=rows();
 $("mtable").innerHTML=live.map((a,i)=>`<tr class="${i===0?"best":""}"><td><b>${a.n}</b><small>${a.k}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r got">${amt?br(a.v):"—"}</td></tr>`).join("")
 +apps.filter(a=>a.rate==null).map(a=>`<tr><td><b>${a.n}</b><small>${a.k}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r soon">Live soon</td></tr>`).join("")
 +`<tr><td><b>NBE benchmark</b><small>Indicative rate</small></td><td class="mhide">—</td><td>${R.nbe.toFixed(2)} (${day(R.nbeDate||R.date)})</td><td class="r got">${amt?br(amt*R.nbe):"—"}</td></tr>`;
-$("herorows").innerHTML=apps.filter(a=>a.rate!=null).map(a=>({n:a.n,s:a.fee?"+$"+a.fee+" fee":"no fee",v:(500-a.fee)*a.rate})).concat([{n:b[0]+" bureau",s:"cash, in Ethiopia",v:500*b[1]}]).sort((x,y)=>y.v-x.v).slice(0,4).map((a,i)=>`<div class="hrow ${i===0?"best":""}"><span><b>${a.n}</b><small>${a.s}</small></span><strong>${Math.round(a.v).toLocaleString("en-US")}</strong></div>`).join("");
+$("herorows").innerHTML=apps.filter(a=>a.rate!=null).map(a=>({n:a.n,s:a.feePct?a.feePct+"% fee":a.fee?"+$"+a.fee+" fee":"no fee",v:(500*(1-(a.feePct||0)/100)-a.fee)*a.rate})).concat([{n:b[0]+" bureau",s:"cash, in Ethiopia",v:500*b[1]}]).sort((x,y)=>y.v-x.v).slice(0,4).map((a,i)=>`<div class="hrow ${i===0?"best":""}"><span><b>${a.n}</b><small>${a.s}</small></span><strong>${Math.round(a.v).toLocaleString("en-US")}</strong></div>`).join("");
 }
 function drawBureaus(){
 $("btable").innerHTML=R.bureaus.map(([n,bu,se,st])=>`<tr><td><b>${n}</b>${st?`<small>last update ${st}</small>`:""}</td><td class="r">${bu.toFixed(2)}</td><td class="r">${se.toFixed(2)}</td></tr>`).join("")+`<tr><td><b>NBE indicative</b><small>${day(R.nbeDate||R.date)}</small></td><td class="r">${R.nbe.toFixed(2)}</td><td class="r">—</td></tr>`;
@@ -682,12 +682,12 @@ const nd=days.find(d=>d.nbe&&d.nbe.USD);if(!nd)return;
 const seen={},bs=[];days.forEach(d=>Object.entries(d.quotes||{}).forEach(([k,q])=>{if(seen[k])return;const u=q.rates&&q.rates.USD;if(!u||!u.buy)return;seen[k]=1;const up=(q.updatedAt||d.date).slice(0,10);bs.push([NAMES[k]||k,u.buy,u.sell,up<latest?day(up):""])}));
 bs.sort((a,b)=>(a[3]?1:0)-(b[3]?1:0)||b[1]-a[1]);if(!bs.length)return;
 R={date:latest,nbe:nd.nbe.USD,nbeDate:nd.date,bureaus:bs};drawBureaus();drawMoney()}).catch(()=>{});
-/* Live app rates, fetched hourly by our Cloudflare worker (Taptap Send, Western Union) */
+/* Live app rates, fetched hourly by our Cloudflare worker (Taptap Send, Western Union, Xe) */
 fetch("https://balager-counter.felleke.workers.dev/apps").then(r=>r.ok?r.json():Promise.reject()).then(j=>{
-let ch=0;[["taptap","Taptap Send",""],["westernunion","Western Union",""]].forEach(([k,n,via])=>{
+let ch=0;[["taptap","Taptap Send",""],["westernunion","Western Union",""],["xe","Xe",""]].forEach(([k,n,via])=>{
 const e=j[k],t=e&&e.rates&&e.rates.US,a=apps.find(x=>x.n===n);if(!t||!a||!e.at)return;
 const d=e.at.slice(0,10),fresh=(Date.now()-new Date(e.at))<36e5*30;
-a.rate=t.rate;a.fee=t.fee;a.note=`${t.rate.toFixed(2)}, ${t.fee?"$"+t.fee+" fee":"no fee"+via} (${fresh?"live, ":""}${day(d)})`;ch=1});
+a.rate=t.rate;a.fee=t.fee;a.feePct=t.feePct||0;a.note=`${t.rate.toFixed(2)}, ${a.feePct?a.feePct+"% fee":t.fee?"$"+t.fee+" fee":"no fee"+via} (${fresh?"live, ":""}${day(d)})`;ch=1});
 if(ch){drawBureaus();drawMoney()}}).catch(()=>{});
 
 /* ---------- ratings ---------- */
