@@ -177,6 +177,15 @@ html.standalone .navcta{display:none}
 .tnote b{display:block;font:600 14px Sora,sans-serif;color:var(--gold);margin-bottom:6px;letter-spacing:.02em}
 .tnote p{margin:4px 0;color:var(--mute);font-size:15px}
 .tiles button[data-k=talk]{grid-column:1/-1}
+.jgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:26px}
+.jcard{display:flex;flex-direction:column;text-align:left;padding:22px;border-radius:24px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.09);text-decoration:none;color:inherit;transition:border-color .2s,transform .2s}
+.jcard:hover{border-color:rgba(245,197,66,.45);transform:translateY(-2px)}
+.jtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.jic{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.08);display:grid;place-items:center;flex:none}
+.jtag{align-self:flex-start;margin-top:auto;font-size:12px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.06)}
+.jd{margin-bottom:16px}
+.jcard b{font:600 18px Sora,sans-serif;color:var(--nink);margin-top:16px}
+.jd{font-size:14px;line-height:1.55;color:var(--nmute);margin-top:6px}
 tr.ref td{color:var(--nmute);border-top:1px dashed var(--nline)}
 .hsep{font-size:11px;letter-spacing:.08em;color:var(--nmute);padding:10px 0 0;border-top:1px dashed var(--nline);margin-top:4px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
@@ -390,7 +399,8 @@ footer a{color:var(--gold)}
 <a href="#roadmap">Your checklist<small>Money, property, paperwork, moving</small></a>
 <a href="#moving">Moving home<small>Rules in plain words</small></a>
 <a href="#poa">Power of attorney<small>Online via Digital MoFA</small></a>
-<a href="#ask">Community Q&amp;A<small>Ask people who have done it</small></a></div></div>
+<a href="#ask">Community<small>Ask people who have done it</small></a>
+<a href="#join">Help protect others<small>Become an inspector, share, earn</small></a></div></div>
 <button class="simplebtn" type="button" data-simple style="margin:6px 0 0 8px">Simple mode · ቀላል</button><button class="simplebtn instbtn" type="button" data-install hidden style="margin:6px 0 0 8px">📲 Install the app</button></nav>
 <button class="simplebtn navs" type="button" data-simple>Simple · ቀላል</button><a class="btn navcta" href="#roadmap">Get started</a>
 <button id="mbtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span></span></button>
@@ -598,6 +608,20 @@ footer a{color:var(--gold)}
 <p class="small" style="margin-top:14px">Need an answer now? Try <a href="#how">How it works</a>, the <a href="#roadmap">checklists</a>, or ask Selam.</p>
 </div>
 </div>
+</div></section>
+
+<section class="band" id="join"><div class="wrap">
+<div class="eyebrow">Join our community</div>
+<h2>Help protect others — <em class="s">and earn.</em></h2>
+<p class="lede">The community knows who can be trusted. Become an inspector, recommend someone you trust, share what you lived through, or bring your association along.</p>
+<div class="jgrid">
+<a class="jcard" href="#ask"><span class="jtop"><span class="jic"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z M8 9h8 M8 12h5" fill="none" stroke="#9CC3E6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><b>Community</b><span class="jd">Ask a question or share a tip, under your name or anonymously.</span><span class="jtag" style="color:#9CC3E6">Free</span></a>
+<a class="jcard" href="mailto:hello@balagerhub.com?subject=Recommending%20an%20inspector&amp;body=Their%20name%3A%0ATheir%20phone%20or%20email%3A%0ACity%20/%20area%3A%0AHow%20I%20know%20them%3A%0AWhy%20I%20trust%20them%3A%0A"><span class="jtop"><span class="jic"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 3.6-6 8-6s8 2 8 6" fill="none" stroke="#F5C542" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><b>Recommend an inspector</b><span class="jd">Know someone honest on the ground? Recommend them. We vet them, and once they pass they earn as an inspector.</span><span class="jtag" style="color:#F5C542">They earn as inspectors</span></a>
+<a class="jcard" href="mailto:hello@balagerhub.com?subject=I%20want%20to%20become%20an%20inspector&amp;body=My%20name%3A%0APhone%20/%20WhatsApp%3A%0ACity%20and%20areas%20I%20can%20cover%3A%0ABackground%20%28engineering%2C%20construction%2C%20surveying%E2%80%A6%29%3A%0AA%20reference%20%28name%20and%20phone%29%3A%0A%0AI%20have%20a%20valid%20ID%3A%20yes%20/%20no%0A"><span class="jtop"><span class="jic"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l9-8 9 8 M5 10v10h14V10 M10 15l2 2 4-4" fill="none" stroke="#C4B5FD" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><b>Become an inspector</b><span class="jd">Visit properties for diaspora buyers and send honest, signed reports. Valid ID, writing skills and a reference needed.</span><span class="jtag" style="color:#C4B5FD">Earn per visit</span></a>
+<a class="jcard" href="mailto:hello@balagerhub.com?subject=My%20experience&amp;body=Who%20%28developer%2C%20broker%2C%20lawyer%20or%20helper%29%3A%0AProject%20or%20service%3A%0AWhen%3A%0AWhat%20happened%3A%0AAny%20documents%20or%20photos%20%28attach%20them%29%3A%0A%0AYou%20may%20publish%20this%3A%20with%20my%20name%20/%20anonymously%20/%20not%20at%20all%0A%0AWe%20check%20every%20story%20before%20anything%20is%20published.%0A"><span class="jtop"><span class="jic"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z" fill="none" stroke="#FF9BB3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><b>Share your experience</b><span class="jd">Don’t suffer in silence. Rate a developer, broker, lawyer or helper and save others from the same mistake.</span><span class="jtag" style="color:#FF9BB3">Free Premium month</span></a>
+<a class="jcard" href="mailto:hello@balagerhub.com?subject=Becoming%20a%20Balager%20ambassador&amp;body=My%20name%3A%0APhone%20/%20WhatsApp%3A%0ACommunity%20or%20association%3A%0ACity%20/%20country%3A%0AAbout%20how%20many%20members%3A%0A"><span class="jtop"><span class="jic"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><b>Become an ambassador</b><span class="jd">Bring Balager to your church, mosque or association.</span><span class="jtag" style="color:#34D399">Earn per member</span></a>
+</div>
+<p class="small" style="margin-top:14px">Each card opens an email to hello@balagerhub.com. We check every story before anything is published, and nothing goes public without your permission.</p>
 </div></section>
 
 <section class="band dark" id="pricing"><div class="wrap">
