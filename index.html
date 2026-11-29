@@ -70,7 +70,9 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(9,12,10,.92);backdro
 .dd a{display:block;padding:10px 12px;border-radius:10px;color:var(--nink);font-size:15px}
 .dd a small{display:block;font-size:12px;color:var(--nmute);margin-top:2px}
 .dd a:hover{background:rgba(255,255,255,.06)}
-@media(max-width:1000px){.mg{width:100%}.mt{display:none}.dd{display:grid;position:static;box-shadow:none;border:0;background:transparent;padding:0 0 6px;min-width:0}.dd a{padding:12px 10px}.dd::before{content:attr(data-g);font-size:12px;font-weight:600;color:var(--gold);padding:10px 10px 2px}}
+@media(max-width:1000px){.mg{width:100%}.mt{display:flex;width:100%;justify-content:space-between;font-size:17px;padding:14px 10px;border-radius:10px;color:var(--nink)}.mt:hover,.mg:hover .mt{background:none}.mg .dd,.mg:hover .dd,.mg:focus-within .dd{display:none;position:static;box-shadow:none;border:0;border-left:2px solid rgba(245,197,66,.35);border-radius:0;background:transparent;padding:0 0 6px 6px;margin:0 0 6px 10px;min-width:0}.mg.open .dd{display:grid}.dd a{padding:11px 10px;font-size:16px}.mt[aria-expanded=true]{color:var(--gold);background:none}}
+html.menuopen #selamBtn,html.menuopen #snudge{display:none!important}
+@media(max-width:1000px){.menu>a{color:var(--nink)}}
 .menu>a{display:inline-flex;align-items:center;min-height:44px}
 .menu a{white-space:nowrap;text-decoration:none;font-size:15px;padding:10px 12px;border-radius:999px;color:var(--nmute)}
 .menu a:hover{color:var(--nink);background:rgba(255,255,255,.06)}
@@ -981,6 +983,9 @@ addEventListener("appinstalled",()=>btns.forEach(x=>x.hidden=true));
 
 /* close the dropdowns once a menu link is chosen */
 document.querySelectorAll(".dd a").forEach(a=>a.addEventListener("click",()=>{document.querySelectorAll(".mg .mt[aria-expanded='true']").forEach(b=>{b.setAttribute("aria-expanded","false");b.parentElement.classList.remove("open")});document.activeElement&&document.activeElement.blur()}));
+
+/* phone menu: hide Selam while the menu is open */
+(function(){const m=document.querySelector(".menu");if(!m)return;new MutationObserver(()=>document.documentElement.classList.toggle("menuopen",m.classList.contains("open"))).observe(m,{attributes:true,attributeFilter:["class"]})})();
 </script>
 </body>
 </html>
