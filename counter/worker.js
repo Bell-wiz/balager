@@ -177,7 +177,38 @@ const PAGE_CSS = "body{margin:0;background:#0b0f0c;color:#f2f1ec;font:15px/1.5 s
 const html = (body, extra = {}) => new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Balager inbox</title><style>${PAGE_CSS}</style></head><body>${body}</body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "X-Frame-Options": "DENY", ...extra } });
 const loginPage = (err, next = "/inbox") => html(`<form class="login" method="post" action="/inbox/login"><input type="hidden" name="next" value="${next === "/stats" ? "/stats" : "/inbox"}"><h1 style="margin:0">Balager admin</h1><small>Visits and buyer experiences · private</small>${err ? `<p class="err">${err}</p>` : ""}<input type="password" name="key" autocomplete="current-password" placeholder="Admin password" required autofocus><button class="go">Sign in</button></form>`);
 
-async function submit(request, env, cors) {
+// ---------- Email alert through the Hostinger mailbox (SMTP over TLS, port 465) ----------
+// Secrets/variables: SMTP_PASS (mailbox password, required), SMTP_USER (default hello@balagerhub.com),
+// NOTIFY_TO (default: same address). Without SMTP_PASS no email is sent; submissions are still saved.
+const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+async function sendMail(env, subject, text) {
+  if (!env.SMTP_PASS) return "skipped";
+  const user = env.SMTP_USER || "hello@balagerhub.com", to = env.NOTIFY_TO || user;
+  const connect = env._connect || (await import("cloudflare:sockets")).connect;
+  const sock = connect({ hostname: env.SMTP_HOST || "smtp.hostinger.com", port: 465 }, { secureTransport: "on" });
+  const wr = sock.writable.getWriter(), rd = sock.readable.getReader(), dec = new TextDecoder();
+  let buf = "";
+  const reply = async () => { // read one full (possibly multi-line) reply
+    for (;;) {
+      const lines = buf.split("\r\n");
+      for (let i = 0; i < lines.length - 1; i++) if (/^\d{3} /.test(lines[i])) { buf = lines.slice(i + 1).join("\r\n"); return lines[i]; }
+      const { value, done } = await rd.read(); if (done) throw new Error("SMTP closed"); buf += dec.decode(value, { stream: true });
+    }
+  };
+  const cmd = async (line, want) => { if (line != null) await wr.write(new TextEncoder().encode(line + "\r\n")); const r = await reply(); if (!r.startsWith(want)) throw new Error("SMTP " + r); return r; };
+  try {
+    await cmd(null, "220"); await cmd("EHLO balagerhub.com", "250");
+    await cmd("AUTH LOGIN", "334"); await cmd(b64(user), "334"); await cmd(b64(env.SMTP_PASS), "235");
+    await cmd(`MAIL FROM:<${user}>`, "250"); await cmd(`RCPT TO:<${to}>`, "250"); await cmd("DATA", "354");
+    const body = b64(text).replace(/.{1,76}/g, "$&\r\n");
+    const msg = [`From: "Balager" <${user}>`, `To: <${to}>`, `Subject: =?UTF-8?B?${b64(subject)}?=`, `Date: ${new Date().toUTCString().replace("GMT", "+0000")}`,
+      `Message-ID: <${crypto.randomUUID()}@balagerhub.com>`, "MIME-Version: 1.0", "Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: base64", "", body].join("\r\n");
+    await cmd(msg + "\r\n.", "250"); await cmd("QUIT", "221").catch(() => {});
+    return "sent";
+  } finally { try { await sock.close(); } catch (e) {} }
+}
+
+async function submit(request, env, cors, ctx) {
   const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": cors } });
   let f;
   try { f = await request.formData(); } catch (e) { return j({ ok: false, error: "bad form" }, 400); }
@@ -211,6 +242,22 @@ async function submit(request, env, cors) {
   } catch (e) {
     return j({ ok: false, error: "We couldn't save it right now. Please email hello@balagerhub.com." }, 503);
   }
+  const alert = `New buyer experience on Balager
+
+Developer: ${rec.dev}${rec.site ? " · " + rec.site : ""}
+Year bought: ${rec.year || "—"}
+What happened: ${rec.status || "—"}
+From: ${rec.name || "—"}, ${rec.city || "—"} (${rec.country || "?"})
+Publish: ${rec.publish || "—"}
+Files attached: ${rec.files.length}
+
+${rec.story.slice(0, 600)}${rec.story.length > 600 ? "…" : ""}
+
+Read it, with any contract, after signing in:
+https://balager-counter.felleke.workers.dev/inbox
+`;
+  const job = sendMail(env, `New buyer experience: ${rec.dev}`, alert).catch(e => console.log("email failed:", e.message));
+  if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
   return j({ ok: true });
 }
 
@@ -263,11 +310,11 @@ async function inbox(request, url, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
     const url = new URL(request.url);
     const cors = ORIGINS.includes(origin) ? origin : ORIGINS[0];
-    if (url.pathname === "/submit" && request.method === "POST") return submit(request, env, cors);
+    if (url.pathname === "/submit" && request.method === "POST") return submit(request, env, cors, ctx);
     if (url.pathname.startsWith("/inbox")) return inbox(request, url, env);
     if (url.pathname === "/apps") {
       return new Response(JSON.stringify(await appRates(env)), {
