@@ -158,6 +158,25 @@ async function allSubs(env) {
   return out;
 }
 
+// Sign-in for /inbox: password typed once into a form, then a signed, HttpOnly cookie for 8 hours.
+const SESSION_HOURS = 8;
+async function hmac(env, msg) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.ADMIN_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg));
+  return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function sessionOk(request, env) {
+  if (!env.ADMIN_KEY) return false;
+  const c = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)bsess=([0-9]+)\.([0-9a-f]{64})/);
+  if (!c || Date.now() > +c[1]) return false;
+  const want = await hmac(env, "inbox:" + c[1]);
+  const a = new TextEncoder().encode(c[2]), b = new TextEncoder().encode(want);
+  return a.length === b.length && crypto.subtle.timingSafeEqual(a, b);
+}
+const PAGE_CSS = "body{margin:0;background:#0b0f0c;color:#f2f1ec;font:15px/1.5 system-ui,sans-serif}main{max-width:860px;margin:auto;padding:28px 18px}h1{font-size:24px}article{background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:16px 18px;margin:0 0 14px}header span{color:#a9b2aa}small{color:#a9b2aa}.tags{color:#f5c542;margin:6px 0}.story{background:#0b0f0c;border-radius:10px;padding:10px 12px}a{color:#f5c542}.files{margin:8px 0}.del{background:none;border:0;color:#f0954a;font-size:13px;cursor:pointer;padding:0}form.login{max-width:360px;margin:12vh auto;background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:26px}input{width:100%;box-sizing:border-box;font:16px system-ui;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#0b0f0c;color:#f2f1ec;margin:10px 0 14px}button.go{width:100%;background:#f5c542;color:#141814;border:0;border-radius:999px;padding:12px;font:600 15px system-ui;cursor:pointer}.err{color:#f0954a}";
+const html = (body, extra = {}) => new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Balager inbox</title><style>${PAGE_CSS}</style></head><body>${body}</body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "X-Frame-Options": "DENY", ...extra } });
+const loginPage = err => html(`<form class="login" method="post" action="/inbox/login"><h1 style="margin:0">Balager inbox</h1><small>Buyer experiences · private</small>${err ? `<p class="err">${err}</p>` : ""}<input type="password" name="key" autocomplete="current-password" placeholder="Admin password" required autofocus><button class="go">Sign in</button></form>`);
+
 async function submit(request, env, cors) {
   const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": cors } });
   let f;
@@ -195,18 +214,24 @@ async function submit(request, env, cors) {
   return j({ ok: true });
 }
 
-async function inbox(url, env) {
-  const key = url.searchParams.get("key") || "";
-  if (!(await keyOk(env, key))) return new Response("Not found", { status: 404 });
-  const k = encodeURIComponent(key);
+async function inbox(request, url, env) {
+  if (!env.ADMIN_KEY) return new Response("Inbox is not set up yet: add the ADMIN_KEY secret.", { status: 503 });
+  if (url.pathname === "/inbox/login" && request.method === "POST") {
+    const f = await request.formData().catch(() => null);
+    if (!(await keyOk(env, String((f && f.get("key")) || "")))) { await new Promise(r => setTimeout(r, 1200)); return loginPage("Wrong password."); }
+    const exp = Date.now() + SESSION_HOURS * 3600e3;
+    return new Response(null, { status: 303, headers: { Location: "/inbox", "Set-Cookie": `bsess=${exp}.${await hmac(env, "inbox:" + exp)}; Path=/inbox; Max-Age=${SESSION_HOURS * 3600}; HttpOnly; Secure; SameSite=Strict`, "Cache-Control": "no-store" } });
+  }
+  if (url.pathname === "/inbox/logout") return new Response(null, { status: 303, headers: { Location: "/inbox", "Set-Cookie": "bsess=; Path=/inbox; Max-Age=0; HttpOnly; Secure; SameSite=Strict" } });
+  if (!(await sessionOk(request, env))) return loginPage("");
   if (url.pathname === "/inbox/file") {
     const v = await env.COUNTER.getWithMetadata(`file:${url.searchParams.get("id")}:${url.searchParams.get("n")}`, { type: "arrayBuffer" });
     if (!v || !v.value) return new Response("Not found", { status: 404 });
     const m = v.metadata || {};
     return new Response(v.value, { headers: { "Content-Type": m.type || "application/octet-stream", "Content-Disposition": `inline; filename="${String(m.name || "file").replace(/"/g, "")}"`, "Cache-Control": "no-store" } });
   }
-  if (url.pathname === "/inbox/delete") {
-    const id = url.searchParams.get("id") || "";
+  if (url.pathname === "/inbox/delete" && request.method === "POST") {
+    const id = String((await request.formData().catch(() => new FormData())).get("id") || "");
     const D = await db(env);
     let r = null;
     if (D) { r = await D.prepare("SELECT files FROM submissions WHERE id = ?").bind(id).first(); if (r) r.files = JSON.parse(r.files || "[]"); }
@@ -215,7 +240,7 @@ async function inbox(url, env) {
       for (let n = 0; n < (r.files || []).length; n++) await env.COUNTER.delete(`file:${id}:${n}`);
       if (D) await D.prepare("DELETE FROM submissions WHERE id = ?").bind(id).run(); else await env.COUNTER.delete(`sub:${id}`);
     }
-    return Response.redirect(`${url.origin}/inbox?key=${k}`, 303);
+    return new Response(null, { status: 303, headers: { Location: "/inbox" } });
   }
   const subs = await allSubs(env);
   if (url.pathname === "/inbox/export.csv") {
@@ -227,15 +252,13 @@ async function inbox(url, env) {
   const rows = [];
   for (const r of subs) {
     const id = r.id;
-    const files = (r.files || []).map((x, n) => `<a href="/inbox/file?id=${id}&n=${n}&key=${k}" target="_blank">📎 ${esc(x.name)}</a> <small>${Math.round(x.size / 1024)} KB</small>`).join("<br>") || "<small>No files</small>";
+    const files = (r.files || []).map((x, n) => `<a href="/inbox/file?id=${id}&n=${n}" target="_blank">📎 ${esc(x.name)}</a> <small>${Math.round(x.size / 1024)} KB</small>`).join("<br>") || "<small>No files</small>";
     rows.push(`<article><header><b>${esc(r.dev)}</b> <span>${esc(r.site)}</span> <small>${esc(r.at.slice(0, 16).replace("T", " "))} UTC · ${esc(r.country)}</small></header>
 <p class="tags">${esc(r.status) || "—"} · bought ${esc(r.year) || "—"}</p><p class="story">${esc(r.story).replace(/\n/g, "<br>")}</p>
 <p><b>From:</b> ${esc(r.name) || "—"}, ${esc(r.city) || "—"} · <b>Contact:</b> ${esc(r.contact) || "—"}<br><b>Publish:</b> ${esc(r.publish) || "—"}</p><div class="files">${files}</div>
-<a class="del" href="/inbox/delete?id=${id}&key=${k}" onclick="return confirm('Delete this submission and its files for good?')">Delete</a></article>`);
+<form method="post" action="/inbox/delete" onsubmit="return confirm('Delete this submission and its files for good?')"><input type="hidden" name="id" value="${esc(id)}"><button class="del">Delete</button></form></article>`);
   }
-  return new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Balager inbox</title>
-<style>body{margin:0;background:#0b0f0c;color:#f2f1ec;font:15px/1.5 system-ui,sans-serif}main{max-width:860px;margin:auto;padding:28px 18px}h1{font-size:24px}article{background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:16px 18px;margin:0 0 14px}header span{color:#a9b2aa}small{color:#a9b2aa}.tags{color:#f5c542;margin:6px 0}.story{white-space:normal;background:#0b0f0c;border-radius:10px;padding:10px 12px}a{color:#f5c542}.files{margin:8px 0}.del{color:#f0954a;font-size:13px}</style></head>
-<body><main><h1>Buyer experiences · ${rows.length}</h1><p><small>Newest first. Contact details are private: never publish them. Stored in ${env.DB ? "the D1 database" : "KV (no database bound yet)"} · <a href="/inbox/export.csv?key=${k}">Download all as a spreadsheet (CSV)</a></small></p>${rows.join("") || "<p>No submissions yet.</p>"}</main></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+  return html(`<main><p style="float:right;margin:6px 0"><a href="/inbox/logout">Sign out</a></p><h1>Buyer experiences · ${rows.length}</h1><p><small>Newest first. Contact details are private: never publish them. Stored in ${env.DB ? "the D1 database" : "KV (no database bound yet)"} · <a href="/inbox/export.csv">Download all as a spreadsheet (CSV)</a></small></p>${rows.join("") || "<p>No submissions yet.</p>"}</main>`);
 }
 
 export default {
@@ -244,7 +267,7 @@ export default {
     const url = new URL(request.url);
     const cors = ORIGINS.includes(origin) ? origin : ORIGINS[0];
     if (url.pathname === "/submit" && request.method === "POST") return submit(request, env, cors);
-    if (url.pathname.startsWith("/inbox")) return inbox(url, env);
+    if (url.pathname.startsWith("/inbox")) return inbox(request, url, env);
     if (url.pathname === "/apps") {
       return new Response(JSON.stringify(await appRates(env)), {
         headers: { "Content-Type": "application/json", "Cache-Control": "max-age=600", "Access-Control-Allow-Origin": cors },
