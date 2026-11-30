@@ -120,11 +120,95 @@ function statsPage(d) {
 ${srcTable(d)}<h2 style="font-size:18px;margin:26px 0 10px">Countries</h2><table><thead><tr><th>Country</th><th class="n">Visits</th><th class="n">Unique</th><th class="n">Share</th><th></th></tr></thead><tbody>${tr || '<tr><td colspan="5">No visits yet</td></tr>'}</tbody></table></main></body></html>`;
 }
 
+
+// ---------- Buyer experience submissions (form on balagerhub.com) ----------
+// Stored in the same KV namespace: "sub:<id>" (JSON) and "file:<id>:<n>" (the uploaded contract or photo).
+// Read them at /inbox?key=YOUR_ADMIN_KEY  (ADMIN_KEY is a secret set in the Cloudflare dashboard).
+const MAX_FILES = 3, MAX_FILE = 8 * 1024 * 1024;
+const OK_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function keyOk(env, k) {
+  if (!env.ADMIN_KEY || !k) return false;
+  const a = new TextEncoder().encode(k), b = new TextEncoder().encode(env.ADMIN_KEY);
+  if (a.length !== b.length) return false;
+  return crypto.subtle.timingSafeEqual(a, b);
+}
+
+async function submit(request, env, cors) {
+  const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": cors } });
+  let f;
+  try { f = await request.formData(); } catch (e) { return j({ ok: false, error: "bad form" }, 400); }
+  if (f.get("website")) return j({ ok: true }); // honeypot: bots fill hidden fields
+  const g = (k, n = 300) => String(f.get(k) || "").trim().slice(0, n);
+  const rec = {
+    at: new Date().toISOString(), country: (request.cf && request.cf.country) || "",
+    dev: g("dev", 120), site: g("site"), year: g("year", 20), status: g("status"), story: g("story", 6000),
+    name: g("name", 80), city: g("city", 80), contact: g("contact", 160), publish: g("publish", 80), files: [],
+  };
+  if (!rec.dev || rec.story.length < 10) return j({ ok: false, error: "Please choose the developer and write a few words." }, 400);
+  const files = f.getAll("files").filter(x => x && typeof x === "object" && x.size > 0).slice(0, MAX_FILES);
+  for (const x of files) {
+    if (x.size > MAX_FILE) return j({ ok: false, error: `${x.name} is larger than 8 MB.` }, 400);
+    if (!OK_TYPES.includes(x.type)) return j({ ok: false, error: `${x.name}: please send a PDF or a photo.` }, 400);
+  }
+  const id = String(9999999999999 - Date.now()).padStart(13, "0") + "-" + crypto.randomUUID().slice(0, 8);
+  try {
+    for (let n = 0; n < files.length; n++) {
+      const x = files[n];
+      await env.COUNTER.put(`file:${id}:${n}`, await x.arrayBuffer(), { metadata: { name: x.name.slice(0, 120), type: x.type, size: x.size } });
+      rec.files.push({ name: x.name.slice(0, 120), type: x.type, size: x.size });
+    }
+    await env.COUNTER.put(`sub:${id}`, JSON.stringify(rec));
+  } catch (e) {
+    return j({ ok: false, error: "We couldn't save it right now. Please email hello@balagerhub.com." }, 503);
+  }
+  return j({ ok: true });
+}
+
+async function inbox(url, env) {
+  const key = url.searchParams.get("key") || "";
+  if (!(await keyOk(env, key))) return new Response("Not found", { status: 404 });
+  const k = encodeURIComponent(key);
+  if (url.pathname === "/inbox/file") {
+    const v = await env.COUNTER.getWithMetadata(`file:${url.searchParams.get("id")}:${url.searchParams.get("n")}`, { type: "arrayBuffer" });
+    if (!v || !v.value) return new Response("Not found", { status: 404 });
+    const m = v.metadata || {};
+    return new Response(v.value, { headers: { "Content-Type": m.type || "application/octet-stream", "Content-Disposition": `inline; filename="${String(m.name || "file").replace(/"/g, "")}"`, "Cache-Control": "no-store" } });
+  }
+  if (url.pathname === "/inbox/delete") {
+    const id = url.searchParams.get("id") || "";
+    const raw = await env.COUNTER.get(`sub:${id}`);
+    if (raw) {
+      const r = JSON.parse(raw);
+      for (let n = 0; n < (r.files || []).length; n++) await env.COUNTER.delete(`file:${id}:${n}`);
+      await env.COUNTER.delete(`sub:${id}`);
+    }
+    return Response.redirect(`${url.origin}/inbox?key=${k}`, 303);
+  }
+  const list = await env.COUNTER.list({ prefix: "sub:", limit: 200 });
+  const rows = [];
+  for (const it of list.keys) {
+    const r = JSON.parse((await env.COUNTER.get(it.name)) || "null"); if (!r) continue;
+    const id = it.name.slice(4);
+    const files = (r.files || []).map((x, n) => `<a href="/inbox/file?id=${id}&n=${n}&key=${k}" target="_blank">📎 ${esc(x.name)}</a> <small>${Math.round(x.size / 1024)} KB</small>`).join("<br>") || "<small>No files</small>";
+    rows.push(`<article><header><b>${esc(r.dev)}</b> <span>${esc(r.site)}</span> <small>${esc(r.at.slice(0, 16).replace("T", " "))} UTC · ${esc(r.country)}</small></header>
+<p class="tags">${esc(r.status) || "—"} · bought ${esc(r.year) || "—"}</p><p class="story">${esc(r.story).replace(/\n/g, "<br>")}</p>
+<p><b>From:</b> ${esc(r.name) || "—"}, ${esc(r.city) || "—"} · <b>Contact:</b> ${esc(r.contact) || "—"}<br><b>Publish:</b> ${esc(r.publish) || "—"}</p><div class="files">${files}</div>
+<a class="del" href="/inbox/delete?id=${id}&key=${k}" onclick="return confirm('Delete this submission and its files for good?')">Delete</a></article>`);
+  }
+  return new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Balager inbox</title>
+<style>body{margin:0;background:#0b0f0c;color:#f2f1ec;font:15px/1.5 system-ui,sans-serif}main{max-width:860px;margin:auto;padding:28px 18px}h1{font-size:24px}article{background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:16px 18px;margin:0 0 14px}header span{color:#a9b2aa}small{color:#a9b2aa}.tags{color:#f5c542;margin:6px 0}.story{white-space:normal;background:#0b0f0c;border-radius:10px;padding:10px 12px}a{color:#f5c542}.files{margin:8px 0}.del{color:#f0954a;font-size:13px}</style></head>
+<body><main><h1>Buyer experiences · ${rows.length}</h1><p><small>Newest first. Contact details are private: never publish them.</small></p>${rows.join("") || "<p>No submissions yet.</p>"}</main></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
     const url = new URL(request.url);
     const cors = ORIGINS.includes(origin) ? origin : ORIGINS[0];
+    if (url.pathname === "/submit" && request.method === "POST") return submit(request, env, cors);
+    if (url.pathname.startsWith("/inbox")) return inbox(url, env);
     if (url.pathname === "/apps") {
       return new Response(JSON.stringify(await appRates(env)), {
         headers: { "Content-Type": "application/json", "Cache-Control": "max-age=600", "Access-Control-Allow-Origin": cors },

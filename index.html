@@ -189,6 +189,8 @@ html.standalone .navcta{display:none}
 .jcard b{font:600 18px Sora,sans-serif;color:var(--nink);margin-top:16px}
 .jd{font-size:14px;line-height:1.55;color:var(--nmute);margin-top:6px}
 #share{scroll-margin-top:90px}
+.xfile{font:14px Inter,sans-serif;color:var(--mute);background:#0b0f0c;border:1px dashed var(--line);border-radius:12px;padding:12px;width:100%}
+.xfile::file-selector-button{font:600 13px Inter,sans-serif;background:var(--gold);color:#141814;border:0;border-radius:999px;padding:8px 14px;margin-right:12px;cursor:pointer}
 .xh{font:600 clamp(22px,2.6vw,30px) Sora,sans-serif;margin:6px 0 0;letter-spacing:-.02em}
 .qrow>div{display:grid;gap:6px}
 tr.ref td{color:var(--nmute);border-top:1px dashed var(--nline)}
@@ -534,21 +536,26 @@ footer a{color:var(--gold)}
 <div class="qa">
 <form class="qform" id="xform">
 <div class="qrow"><div><label for="xdev">Developer</label><select id="xdev" required><option value="">Choose…</option></select></div><div><label for="xsite">Project or site (optional)</label><input id="xsite" type="text" placeholder="e.g. Noah Garden, CMC"></div></div>
-<div class="qrow"><div><label for="xyear">Year you bought (optional)</label><input id="xyear" type="text" inputmode="numeric" placeholder="2019"></div><div id="xotherw" hidden><label for="xother">Developer’s name</label><input id="xother" type="text"></div></div>
+<div id="xotherw" hidden><label for="xother">Other developer’s name</label><input id="xother" type="text" placeholder="Name of the developer"></div>
+<div class="qrow"><div><label for="xyear">Year you bought</label><select id="xyear"><option value="">Choose…</option><option>2026</option><option>2025</option><option>2024</option><option>2023</option><option>2022</option><option>2021</option><option>2020</option><option>2019</option><option>2018</option><option>2017</option><option>2016</option><option>2015</option><option>2014</option><option>2013</option><option>2012</option><option>2011</option><option>2010</option><option>2009</option><option>2008</option><option>2007</option><option>2006</option><option>2005</option><option>2004</option><option>2003</option><option>2002</option><option>2001</option><option>2000</option><option>Before 2000</option></select></div><div><label for="xcontact">Email or WhatsApp (never published)</label><input id="xcontact" type="text" autocomplete="email" placeholder="So we can follow up"></div></div>
 <label>What happened?</label>
 <div class="qtopics" id="xstat"><button type="button" aria-pressed="false">Handed over on time</button><button type="button" aria-pressed="false">Handed over late</button><button type="button" aria-pressed="false">Not handed over yet</button><button type="button" aria-pressed="false">Dispute or court case</button><button type="button" aria-pressed="false">Title deed problems</button></div>
-<label for="xtext">Your story</label>
+<label for="xtext">Share your experience</label>
 <textarea id="xtext" required placeholder="What you were promised, what you got, how the developer dealt with problems…"></textarea>
+<label for="xfiles">Attach your contract (optional)</label>
+<input id="xfiles" type="file" accept="application/pdf,image/*" multiple class="xfile">
+<div class="small" style="margin-top:-6px">PDF or photos, up to 3 files, 8 MB each. Only Balager staff can see them; they are never published.</div>
+<input type="text" id="xhp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
 <div class="qrow"><div><label for="xname">First name (optional)</label><input id="xname" type="text" autocomplete="given-name"></div><div><label for="xcity">City where you live (optional)</label><input id="xcity" type="text" placeholder="Washington DC"></div></div>
 <label>May we publish it?</label>
 <div class="qtopics" id="xpub"><button type="button" aria-pressed="true">Yes, with my first name and city</button><button type="button" aria-pressed="false">Yes, anonymously</button><button type="button" aria-pressed="false">No, only use it for the rating</button></div>
 <button class="btn" type="submit">Send my experience</button>
-<div class="small" id="xmsg" role="status">Your email app opens with your story ready. You can attach contracts, receipts or photos before sending.</div>
+<div class="small" id="xmsg" role="status"></div>
 </form>
 <div class="qempty">
 <h3>What happens next</h3>
-<ol><li>Your story reaches a real person at hello@balagerhub.com.</li><li>We check it against documents, and never publish a claim we can’t support.</li><li>The developer gets a right of reply before anything about them goes public.</li><li>Confirmed experiences count toward the developer’s score, with your permission.</li></ol>
-<p class="small" style="margin-top:14px">Your contact details are never published.</p>
+<ol><li>Your story and documents reach a real person at Balager, privately.</li><li>We check it against documents, and never publish a claim we can’t support.</li><li>The developer gets a right of reply before anything about them goes public.</li><li>Confirmed experiences count toward the developer’s score, with your permission.</li></ol>
+<p class="small" style="margin-top:14px">Your contact details and documents are never published. Ask us any time to delete what you sent: hello@balagerhub.com.</p>
 </div>
 </div>
 </div>
@@ -989,12 +996,22 @@ $("qmsg").textContent="Your email app should open with the question ready. Press
 sel.addEventListener("change",()=>{$("xotherw").hidden=sel.value!=="Other"});
 $("xstat").addEventListener("click",e=>{const b=e.target.closest("button");if(b)b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")==="true"?"false":"true")});
 $("xpub").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;[...$("xpub").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
-$("xform").addEventListener("submit",e=>{e.preventDefault();const t=$("xtext").value.trim();let d=sel.value;if(!t||!d)return;if(d==="Other")d=$("xother").value.trim()||"Other";
-const st=[...$("xstat").children].filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>b.textContent).join(", ")||"(not given)";
-const pub=([...$("xpub").children].find(b=>b.getAttribute("aria-pressed")==="true")||{}).textContent||"(not given)";
-const body=`Developer: ${d}\nProject or site: ${$("xsite").value.trim()||"(not given)"}\nYear bought: ${$("xyear").value.trim()||"(not given)"}\nWhat happened: ${st}\n\nMy story:\n${t}\n\nFirst name: ${$("xname").value.trim()||"(not given)"}\nCity: ${$("xcity").value.trim()||"(not given)"}\nPublish: ${pub}\n\n(You can attach contracts, receipts or photos to this email.)\n`;
-location.href="mailto:hello@balagerhub.com?subject="+encodeURIComponent("Buyer experience: "+d)+"&body="+encodeURIComponent(body);
-$("xmsg").textContent="Your email app should open with your story ready. Attach any documents, then press Send. If nothing opens, email it to hello@balagerhub.com."})}
+$("xform").addEventListener("submit",async e=>{e.preventDefault();const t=$("xtext").value.trim(),msg=$("xmsg"),btn=$("xform").querySelector("button[type=submit]");let d=sel.value;
+if(!d){msg.textContent="Please choose the developer.";sel.focus();return}if(t.length<10){msg.textContent="Please write a few words about your experience.";$("xtext").focus();return}
+if(d==="Other")d=$("xother").value.trim()||"Other";
+const files=[...$("xfiles").files];if(files.length>3){msg.textContent="Please attach up to 3 files.";return}
+if(files.some(f=>f.size>8*1024*1024)){msg.textContent="Each file must be 8 MB or smaller.";return}
+const fd=new FormData();fd.set("dev",d);fd.set("site",$("xsite").value);fd.set("year",$("xyear").value);
+fd.set("status",[...$("xstat").children].filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>b.textContent).join(", "));
+fd.set("story",t);fd.set("name",$("xname").value);fd.set("city",$("xcity").value);fd.set("contact",$("xcontact").value);
+fd.set("publish",([...$("xpub").children].find(b=>b.getAttribute("aria-pressed")==="true")||{}).textContent||"");fd.set("website",$("xhp").value);
+files.forEach(f=>fd.append("files",f));
+btn.disabled=true;msg.textContent=files.length?"Sending your story and documents…":"Sending…";
+try{const r=await fetch("https://balager-counter.felleke.workers.dev/submit",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){$("xform").reset();$("xotherw").hidden=true;[...$("xstat").children].forEach(b=>b.setAttribute("aria-pressed","false"));msg.innerHTML="<b style='color:#34d399'>Thank you. Your experience reached us.</b> We’ll check it, and contact you if we need anything.";}
+else msg.textContent=j.error||"Sorry, it didn’t go through. Please try again, or email hello@balagerhub.com.";}
+catch(x){msg.textContent="Sorry, it didn’t go through (no connection?). Please try again, or email hello@balagerhub.com."}
+btn.disabled=false})}
 /* ---------- Selam nudge ---------- */
 {const nd=$("snudge");let seen=false;try{seen=!!sessionStorage.getItem("snudge")}catch(e){}
 const hide=()=>{nd.classList.remove("show");try{sessionStorage.setItem("snudge","1")}catch(e){}};
