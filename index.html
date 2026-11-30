@@ -188,6 +188,9 @@ html.standalone .navcta{display:none}
 .jd{margin-bottom:16px}
 .jcard b{font:600 18px Sora,sans-serif;color:var(--nink);margin-top:16px}
 .jd{font-size:14px;line-height:1.55;color:var(--nmute);margin-top:6px}
+#share{scroll-margin-top:90px}
+.xh{font:600 clamp(22px,2.6vw,30px) Sora,sans-serif;margin:6px 0 0;letter-spacing:-.02em}
+.qrow>div{display:grid;gap:6px}
 tr.ref td{color:var(--nmute);border-top:1px dashed var(--nline)}
 .hsep{font-size:11px;letter-spacing:.08em;color:var(--nmute);padding:10px 0 0;border-top:1px dashed var(--nline);margin-top:4px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
@@ -304,7 +307,7 @@ footer a{color:var(--gold)}
 .qa{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px;margin-top:26px;align-items:start}
 .qform{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,28px);display:grid;gap:12px}
 .qform label{font-size:13px;color:var(--mute);font-weight:600}
-.qform textarea,.qform input[type=text],.qform input[type=email]{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:#0b0f0c;border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px}
+.qform select,.qform textarea,.qform input[type=text],.qform input[type=email]{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:#0b0f0c;border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px}
 .qform textarea{min-height:110px;resize:vertical}
 .qtopics{display:flex;gap:6px;flex-wrap:wrap}
 .qtopics button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:0 14px;min-height:40px;font:600 13px Inter,sans-serif;cursor:pointer}
@@ -392,6 +395,7 @@ footer a{color:var(--gold)}
 <div class="mg"><button class="mt" type="button" aria-expanded="false">Buying property<span aria-hidden="true">▾</span></button><div class="dd" data-g="Buying property">
 <a href="#ratings">Developer ratings<small>Scores out of 100, with evidence</small></a>
 <a href="#stories">Real stories<small>What buyers lived through</small></a>
+<a href="#share">Share your experience<small>Bought from one of them? Tell us</small></a>
 <a href="#verify">How we check<small>Scoring and the seven levels</small></a></div></div>
 <div class="mg"><button class="mt" type="button" aria-expanded="false">Our services<span aria-hidden="true">▾</span></button><div class="dd" data-g="Our services">
 <a href="#visit">Site visits<small>An inspector goes for you · ~$100</small></a>
@@ -523,6 +527,31 @@ footer a{color:var(--gold)}
 <div class="devs" id="devs"></div>
 <div class="detail" id="ddetail"></div>
 <p class="small" style="margin-top:14px">Provisional desk review, 23–30 Nov 2026. So far only handover and court records have been checked (50 of 100 points); grades are based on the points checked. Licence, permit, escrow and site-visit checks come next. “No dispute found” earns 20 of 25 until court registries are searched directly. Developers can submit evidence or a reply at hello@balagerhub.com.</p>
+
+<div class="xwrap" id="share">
+<div class="eyebrow" style="margin-top:54px">Bought from one of these developers?</div>
+<h3 class="xh">Share your experience. <em class="s">It helps the next buyer.</em></h3>
+<div class="qa">
+<form class="qform" id="xform">
+<div class="qrow"><div><label for="xdev">Developer</label><select id="xdev" required><option value="">Choose…</option></select></div><div><label for="xsite">Project or site (optional)</label><input id="xsite" type="text" placeholder="e.g. Noah Garden, CMC"></div></div>
+<div class="qrow"><div><label for="xyear">Year you bought (optional)</label><input id="xyear" type="text" inputmode="numeric" placeholder="2019"></div><div id="xotherw" hidden><label for="xother">Developer’s name</label><input id="xother" type="text"></div></div>
+<label>What happened?</label>
+<div class="qtopics" id="xstat"><button type="button" aria-pressed="false">Handed over on time</button><button type="button" aria-pressed="false">Handed over late</button><button type="button" aria-pressed="false">Not handed over yet</button><button type="button" aria-pressed="false">Dispute or court case</button><button type="button" aria-pressed="false">Title deed problems</button></div>
+<label for="xtext">Your story</label>
+<textarea id="xtext" required placeholder="What you were promised, what you got, how the developer dealt with problems…"></textarea>
+<div class="qrow"><div><label for="xname">First name (optional)</label><input id="xname" type="text" autocomplete="given-name"></div><div><label for="xcity">City where you live (optional)</label><input id="xcity" type="text" placeholder="Washington DC"></div></div>
+<label>May we publish it?</label>
+<div class="qtopics" id="xpub"><button type="button" aria-pressed="true">Yes, with my first name and city</button><button type="button" aria-pressed="false">Yes, anonymously</button><button type="button" aria-pressed="false">No, only use it for the rating</button></div>
+<button class="btn" type="submit">Send my experience</button>
+<div class="small" id="xmsg" role="status">Your email app opens with your story ready. You can attach contracts, receipts or photos before sending.</div>
+</form>
+<div class="qempty">
+<h3>What happens next</h3>
+<ol><li>Your story reaches a real person at hello@balagerhub.com.</li><li>We check it against documents, and never publish a claim we can’t support.</li><li>The developer gets a right of reply before anything about them goes public.</li><li>Confirmed experiences count toward the developer’s score, with your permission.</li></ol>
+<p class="small" style="margin-top:14px">Your contact details are never published.</p>
+</div>
+</div>
+</div>
 </div></section>
 
 <section class="band" id="how" style="background:#0e130f"><div class="wrap">
@@ -955,6 +984,17 @@ $("qform").addEventListener("submit",e=>{e.preventDefault();const q=$("qtext").v
 const body=`Topic: ${qtopic}\n\nQuestion:\n${q}\n\nFirst name: ${$("qname").value.trim()||"(not given)"}\nCity: ${$("qcity").value.trim()||"(not given)"}\nPublish with name and city: ${$("qok").checked?"Yes":"No, publish anonymously"}\n`;
 location.href="mailto:hello@balagerhub.com?subject="+encodeURIComponent("Community question: "+qtopic)+"&body="+encodeURIComponent(body);
 $("qmsg").textContent="Your email app should open with the question ready. Press Send. If nothing opens, email it to hello@balagerhub.com."});
+/* ---------- buyer experience form ---------- */
+{const sel=$("xdev");DEV.map(d=>d.n).sort().concat(["Other"]).forEach(n=>{const o=document.createElement("option");o.textContent=n;sel.appendChild(o)});
+sel.addEventListener("change",()=>{$("xotherw").hidden=sel.value!=="Other"});
+$("xstat").addEventListener("click",e=>{const b=e.target.closest("button");if(b)b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")==="true"?"false":"true")});
+$("xpub").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;[...$("xpub").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
+$("xform").addEventListener("submit",e=>{e.preventDefault();const t=$("xtext").value.trim();let d=sel.value;if(!t||!d)return;if(d==="Other")d=$("xother").value.trim()||"Other";
+const st=[...$("xstat").children].filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>b.textContent).join(", ")||"(not given)";
+const pub=([...$("xpub").children].find(b=>b.getAttribute("aria-pressed")==="true")||{}).textContent||"(not given)";
+const body=`Developer: ${d}\nProject or site: ${$("xsite").value.trim()||"(not given)"}\nYear bought: ${$("xyear").value.trim()||"(not given)"}\nWhat happened: ${st}\n\nMy story:\n${t}\n\nFirst name: ${$("xname").value.trim()||"(not given)"}\nCity: ${$("xcity").value.trim()||"(not given)"}\nPublish: ${pub}\n\n(You can attach contracts, receipts or photos to this email.)\n`;
+location.href="mailto:hello@balagerhub.com?subject="+encodeURIComponent("Buyer experience: "+d)+"&body="+encodeURIComponent(body);
+$("xmsg").textContent="Your email app should open with your story ready. Attach any documents, then press Send. If nothing opens, email it to hello@balagerhub.com."})}
 /* ---------- Selam nudge ---------- */
 {const nd=$("snudge");let seen=false;try{seen=!!sessionStorage.getItem("snudge")}catch(e){}
 const hide=()=>{nd.classList.remove("show");try{sessionStorage.setItem("snudge","1")}catch(e){}};
