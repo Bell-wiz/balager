@@ -1004,6 +1004,15 @@ const sStep=d=>{const w=((sg.firstElementChild||{}).offsetWidth||300)+14;sg.scro
 $("sprev").onclick=()=>sStep(-1);$("snext").onclick=()=>sStep(1);
 sg.addEventListener("scroll",()=>requestAnimationFrame(sNav),{passive:true});addEventListener("resize",sNav);
 sg.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){e.preventDefault();sStep(1)}if(e.key==="ArrowLeft"){e.preventDefault();sStep(-1)}});sNav();
+/* auto-slide every 5 s; pauses on hover, touch, focus, when off screen, after a manual move, and for reduced-motion users */
+{let hold=false,vis=false,quietUntil=0;const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const quiet=()=>{quietUntil=Date.now()+12000};
+["mouseenter","focusin","touchstart"].forEach(ev=>sg.parentElement.addEventListener(ev,()=>{hold=true;quiet()},{passive:true}));
+["mouseleave","focusout","touchend"].forEach(ev=>sg.parentElement.addEventListener(ev,()=>{hold=false;quiet()},{passive:true}));
+$("sprev").addEventListener("click",quiet);$("snext").addEventListener("click",quiet);$("schips").addEventListener("click",quiet);
+if("IntersectionObserver" in window)new IntersectionObserver(es=>{vis=es[0].isIntersecting},{threshold:.4}).observe(sg);else vis=true;
+if(!reduce)setInterval(()=>{if(hold||!vis||document.hidden||Date.now()<quietUntil)return;
+const max=sg.scrollWidth-sg.clientWidth-4;if(sg.scrollLeft>=max)sg.scrollTo({left:0,behavior:"smooth"});else sStep(1)},5000)}
 /* ---------- community q&a ---------- */
 let qtopic="Property & building";
 $("qtopics").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;qtopic=b.textContent;document.querySelectorAll("#qtopics button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
