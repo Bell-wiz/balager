@@ -135,6 +135,29 @@ async function keyOk(env, k) {
   return crypto.subtle.timingSafeEqual(a, b);
 }
 
+// D1 database (binding "DB"): one row per submission. Falls back to KV if no database is bound.
+const SCHEMA = `CREATE TABLE IF NOT EXISTS submissions (
+  id TEXT PRIMARY KEY, at TEXT NOT NULL, country TEXT, dev TEXT NOT NULL, site TEXT, year TEXT, status TEXT,
+  story TEXT NOT NULL, name TEXT, city TEXT, contact TEXT, publish TEXT, files TEXT, review TEXT DEFAULT 'new')`;
+let schemaReady = false;
+async function db(env) {
+  if (!env.DB) return null;
+  if (!schemaReady) { await env.DB.prepare(SCHEMA).run(); schemaReady = true; }
+  return env.DB;
+}
+const COLS = ["id", "at", "country", "dev", "site", "year", "status", "story", "name", "city", "contact", "publish", "files"];
+async function allSubs(env) {
+  const D = await db(env);
+  if (D) {
+    const r = await D.prepare("SELECT * FROM submissions ORDER BY at DESC LIMIT 500").all();
+    return (r.results || []).map(x => ({ ...x, files: JSON.parse(x.files || "[]") }));
+  }
+  const list = await env.COUNTER.list({ prefix: "sub:", limit: 200 });
+  const out = [];
+  for (const it of list.keys) { const r = JSON.parse((await env.COUNTER.get(it.name)) || "null"); if (r) out.push({ id: it.name.slice(4), ...r }); }
+  return out;
+}
+
 async function submit(request, env, cors) {
   const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": cors } });
   let f;
@@ -159,7 +182,13 @@ async function submit(request, env, cors) {
       await env.COUNTER.put(`file:${id}:${n}`, await x.arrayBuffer(), { metadata: { name: x.name.slice(0, 120), type: x.type, size: x.size } });
       rec.files.push({ name: x.name.slice(0, 120), type: x.type, size: x.size });
     }
-    await env.COUNTER.put(`sub:${id}`, JSON.stringify(rec));
+    const D = await db(env);
+    if (D) {
+      const row = { id, ...rec, files: JSON.stringify(rec.files) };
+      await D.prepare(`INSERT INTO submissions (${COLS.join(",")}) VALUES (${COLS.map(() => "?").join(",")})`).bind(...COLS.map(c => row[c] ?? "")).run();
+    } else {
+      await env.COUNTER.put(`sub:${id}`, JSON.stringify(rec));
+    }
   } catch (e) {
     return j({ ok: false, error: "We couldn't save it right now. Please email hello@balagerhub.com." }, 503);
   }
@@ -178,19 +207,26 @@ async function inbox(url, env) {
   }
   if (url.pathname === "/inbox/delete") {
     const id = url.searchParams.get("id") || "";
-    const raw = await env.COUNTER.get(`sub:${id}`);
-    if (raw) {
-      const r = JSON.parse(raw);
+    const D = await db(env);
+    let r = null;
+    if (D) { r = await D.prepare("SELECT files FROM submissions WHERE id = ?").bind(id).first(); if (r) r.files = JSON.parse(r.files || "[]"); }
+    else { const raw = await env.COUNTER.get(`sub:${id}`); r = raw ? JSON.parse(raw) : null; }
+    if (r) {
       for (let n = 0; n < (r.files || []).length; n++) await env.COUNTER.delete(`file:${id}:${n}`);
-      await env.COUNTER.delete(`sub:${id}`);
+      if (D) await D.prepare("DELETE FROM submissions WHERE id = ?").bind(id).run(); else await env.COUNTER.delete(`sub:${id}`);
     }
     return Response.redirect(`${url.origin}/inbox?key=${k}`, 303);
   }
-  const list = await env.COUNTER.list({ prefix: "sub:", limit: 200 });
+  const subs = await allSubs(env);
+  if (url.pathname === "/inbox/export.csv") {
+    const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+    const head = ["id", "at", "country", "developer", "site", "year", "status", "story", "name", "city", "contact", "publish", "files"];
+    const lines = [head.join(",")].concat(subs.map(r => [r.id, r.at, r.country, r.dev, r.site, r.year, r.status, r.story, r.name, r.city, r.contact, r.publish, (r.files || []).map(f => f.name).join("; ")].map(q).join(",")));
+    return new Response("\ufeff" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="balager-buyer-experiences.csv"', "Cache-Control": "no-store" } });
+  }
   const rows = [];
-  for (const it of list.keys) {
-    const r = JSON.parse((await env.COUNTER.get(it.name)) || "null"); if (!r) continue;
-    const id = it.name.slice(4);
+  for (const r of subs) {
+    const id = r.id;
     const files = (r.files || []).map((x, n) => `<a href="/inbox/file?id=${id}&n=${n}&key=${k}" target="_blank">📎 ${esc(x.name)}</a> <small>${Math.round(x.size / 1024)} KB</small>`).join("<br>") || "<small>No files</small>";
     rows.push(`<article><header><b>${esc(r.dev)}</b> <span>${esc(r.site)}</span> <small>${esc(r.at.slice(0, 16).replace("T", " "))} UTC · ${esc(r.country)}</small></header>
 <p class="tags">${esc(r.status) || "—"} · bought ${esc(r.year) || "—"}</p><p class="story">${esc(r.story).replace(/\n/g, "<br>")}</p>
@@ -199,7 +235,7 @@ async function inbox(url, env) {
   }
   return new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Balager inbox</title>
 <style>body{margin:0;background:#0b0f0c;color:#f2f1ec;font:15px/1.5 system-ui,sans-serif}main{max-width:860px;margin:auto;padding:28px 18px}h1{font-size:24px}article{background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:16px 18px;margin:0 0 14px}header span{color:#a9b2aa}small{color:#a9b2aa}.tags{color:#f5c542;margin:6px 0}.story{white-space:normal;background:#0b0f0c;border-radius:10px;padding:10px 12px}a{color:#f5c542}.files{margin:8px 0}.del{color:#f0954a;font-size:13px}</style></head>
-<body><main><h1>Buyer experiences · ${rows.length}</h1><p><small>Newest first. Contact details are private: never publish them.</small></p>${rows.join("") || "<p>No submissions yet.</p>"}</main></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+<body><main><h1>Buyer experiences · ${rows.length}</h1><p><small>Newest first. Contact details are private: never publish them. Stored in ${env.DB ? "the D1 database" : "KV (no database bound yet)"} · <a href="/inbox/export.csv?key=${k}">Download all as a spreadsheet (CSV)</a></small></p>${rows.join("") || "<p>No submissions yet.</p>"}</main></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 }
 
 export default {
