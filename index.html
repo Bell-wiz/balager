@@ -193,6 +193,18 @@ html.standalone .navcta{display:none}
 .xfile::file-selector-button{font:600 13px Inter,sans-serif;background:var(--gold);color:#141814;border:0;border-radius:999px;padding:8px 14px;margin-right:12px;cursor:pointer}
 .xh{font:600 clamp(22px,2.6vw,30px) Sora,sans-serif;margin:6px 0 0;letter-spacing:-.02em}
 .qrow>div{display:grid;gap:6px}
+.slidewrap{position:relative}
+#storygrid{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:4px 2px 10px;scrollbar-width:none;overscroll-behavior-x:contain}
+#storygrid::-webkit-scrollbar{display:none}
+#storygrid .story{flex:0 0 calc((100% - 28px)/3);scroll-snap-align:start}
+@media(max-width:1000px){#storygrid .story{flex-basis:calc((100% - 14px)/2)}}
+@media(max-width:640px){#storygrid .story{flex-basis:86%}}
+.snav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(11,15,12,.92);color:var(--ink);font:600 24px/1 Inter,sans-serif;cursor:pointer;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:2}
+.snav.prev{left:-18px}.snav.next{right:-18px}.snav[disabled]{opacity:0;pointer-events:none}
+@media(max-width:640px){.snav{display:none}}
+.sdots{display:flex;gap:6px;justify-content:center;margin-top:10px}
+.sdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.18);transition:background .2s,width .2s}
+.sdots i.on{background:#ff9bb3;width:18px;border-radius:4px}
 tr.ref td{color:var(--nmute);border-top:1px dashed var(--nline)}
 .hsep{font-size:11px;letter-spacing:.08em;color:var(--nmute);padding:10px 0 0;border-top:1px dashed var(--nline);margin-top:4px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
@@ -688,7 +700,7 @@ footer a{color:var(--gold)}
 <h2>Real stories. Real money. <em class="s">Never again.</em></h2>
 <p class="lede">What diaspora families and homebuyers have lived through, as reported in the Ethiopian press, and the check that could have protected them.</p>
 <div class="schips" id="schips"><button aria-pressed="true" data-c="all">All stories</button><button aria-pressed="false" data-c="dev">Developers</button><button aria-pressed="false" data-c="cost">Hidden costs</button><button aria-pressed="false" data-c="scam">Scams</button></div>
-<div class="stories" id="storygrid"></div>
+<div class="slidewrap"><div class="stories" id="storygrid" tabindex="0" aria-label="Real stories, scroll sideways"></div><button class="snav prev" type="button" id="sprev" aria-label="Previous stories">‹</button><button class="snav next" type="button" id="snext" aria-label="More stories">›</button></div><div class="sdots" id="sdots" aria-hidden="true"></div>
 <div class="shareband"><div><h3>Has this happened to you or your family?</h3><p class="small" style="margin:6px 0 0">Share your story, anonymously if you prefer. We publish only with your written permission, and never show faces or full names.</p></div><a class="btn rose" href="mailto:hello@balagerhub.com?subject=My%20story%20for%20Balager">Share your story</a></div>
 <p class="small" style="margin-top:14px">Quotes and figures come from the published articles linked on each story. People are named only where the press already named them. Developers named here can send a reply to hello@balagerhub.com.</p>
 </div></section>
@@ -983,7 +995,15 @@ const ST=[
 let sc="all";
 function drawStories(){$("storygrid").innerHTML=ST.filter(x=>sc==="all"||x.c===sc).map(x=>`<article class="story"><div class="who">${x.w}</div><div class="co">${x.co}</div><q>${x.q}</q><div class="fig">${x.f}</div><div class="fl">${x.fl}</div><div class="help">✓ Balager: ${x.h}</div><div class="src"><a href="${x.u}" target="_blank" rel="noopener">${x.s} ↗</a></div></article>`).join("");
 document.querySelectorAll("#schips button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.c===sc)))}
-$("schips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){sc=b.dataset.c;drawStories()}});drawStories();
+$("schips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){sc=b.dataset.c;drawStories();$("storygrid").scrollLeft=0;sNav()}});drawStories();
+const sg=$("storygrid");
+function sNav(){const max=sg.scrollWidth-sg.clientWidth-4;$("sprev").disabled=sg.scrollLeft<=4;$("snext").disabled=sg.scrollLeft>=max;
+const cards=sg.children.length,per=Math.max(1,Math.round(sg.clientWidth/((sg.firstElementChild||{}).offsetWidth||1))),pages=Math.max(1,cards-per+1),cur=Math.min(pages-1,Math.round(sg.scrollLeft/(((sg.firstElementChild||{}).offsetWidth||1)+14)));
+$("sdots").innerHTML=pages>1?Array.from({length:pages},(_,i)=>`<i class="${i===cur?"on":""}"></i>`).join(""):""}
+const sStep=d=>{const w=((sg.firstElementChild||{}).offsetWidth||300)+14;sg.scrollBy({left:d*w,behavior:"smooth"})};
+$("sprev").onclick=()=>sStep(-1);$("snext").onclick=()=>sStep(1);
+sg.addEventListener("scroll",()=>requestAnimationFrame(sNav),{passive:true});addEventListener("resize",sNav);
+sg.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){e.preventDefault();sStep(1)}if(e.key==="ArrowLeft"){e.preventDefault();sStep(-1)}});sNav();
 /* ---------- community q&a ---------- */
 let qtopic="Property & building";
 $("qtopics").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;qtopic=b.textContent;document.querySelectorAll("#qtopics button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
