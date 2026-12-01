@@ -1087,10 +1087,13 @@ const hide=()=>{nd.classList.remove("show");try{sessionStorage.setItem("snudge",
 if(!seen)setTimeout(()=>{if(!sp.classList.contains("open")&&!$("simple").classList.contains("open"))nd.classList.add("show")},8000);
 $("snyes").addEventListener("click",()=>{hide();openS(true)});$("snno").addEventListener("click",hide);sb.addEventListener("click",hide)}
 /* ---------- waiting list ---------- */
-$("wl").addEventListener("submit",e=>{e.preventDefault();const em=$("wlem").value.trim();
-const body=`Please add me to the waiting list for a Balager site verification visit.\n\nMy email: ${em}\nProperty location (area, city): \nWhat I want checked (progress, title, floors, other): \n`;
-location.href="mailto:hello@balagerhub.com?subject="+encodeURIComponent("Site visit waiting list")+"&body="+encodeURIComponent(body);
-$("wlmsg").textContent="Your email app should open with the message ready. Press Send. If nothing opens, write to hello@balagerhub.com."});
+$("wl").addEventListener("submit",async e=>{e.preventDefault();const em=$("wlem").value.trim(),msg=$("wlmsg"),btn=$("wl").querySelector("button");
+const fd=new FormData();fd.set("email",em);fd.set("services","1");btn.disabled=true;msg.textContent="Joining…";
+try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){$("wl").reset();msg.innerHTML="<b style='color:#34d399'>You’re on the list.</b> We’ll email you when our services open.";}
+else msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";}
+catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again."}
+btn.disabled=false});
 }
 
 /* App: installable from the site (PWA) */
