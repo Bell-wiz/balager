@@ -348,7 +348,7 @@ footer a{color:var(--gold)}
 @media(max-width:520px){.qrow{grid-template-columns:minmax(0,1fr)}}
 #snudge{position:fixed;right:18px;bottom:84px;z-index:29;width:min(300px,calc(100vw - 36px));background:var(--night2);color:var(--nink);border:1px solid rgba(245,197,66,.4);border-radius:16px;padding:14px;box-shadow:0 12px 34px rgba(0,0,0,.4);display:none;font-size:15px}
 #snudge.show{display:block}
-#snudge .row{display:flex;gap:8px;margin-top:10px}
+#snudge .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #snudge button{min-height:40px;border-radius:999px;padding:0 14px;font:600 14px Inter,sans-serif;cursor:pointer;border:1px solid var(--nline);background:transparent;color:var(--nink)}
 #snudge button.y{background:var(--gold);color:#141814;border-color:var(--gold)}
 #selam{position:fixed;right:18px;bottom:18px;z-index:31;width:min(400px,calc(100vw - 24px));height:min(620px,calc(100dvh - 36px));background:var(--night);color:var(--nink);border:1px solid var(--nline);border-radius:22px;display:none;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45)}
@@ -756,7 +756,7 @@ footer a{color:var(--gold)}
 
 <button id="selamBtn" class="mini" aria-label="Ask Selam" aria-controls="selam" aria-expanded="false"><span class="av flag"><svg width="66" height="44" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="6.67" fill="#078930"/><rect y="6.67" width="30" height="6.67" fill="#FCDD09"/><rect y="13.33" width="30" height="6.67" fill="#DA121A"/><circle cx="15" cy="10" r="5" fill="#0F47AF"/><path d="M15 6.4 L16.1 9.6 L19.4 9.6 L16.7 11.6 L17.7 14.8 L15 12.9 L12.3 14.8 L13.3 11.6 L10.6 9.6 L13.9 9.6 Z" fill="none" stroke="#FCDD09" stroke-width="0.7"/></svg><i></i></span><span><b>Ask Selam</b><small>Guide · a person on email</small></span></button>
 <div id="iosTip" role="dialog" aria-label="Install on iPhone" hidden><b>Install Balager on your iPhone</b><ol><li>Tap the <b>Share</b> button <span aria-hidden="true">⎋</span> in Safari</li><li>Choose <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li></ol><button type="button" id="iosTipX">Got it</button></div>
-<div id="snudge" role="status"><b>Selam!</b> Want me to check an offer or find the cheapest way to send money?<div class="row"><button class="y" type="button" id="snyes">Yes, help me</button><button type="button" id="snno">Later</button></div></div>
+<div id="snudge" role="status"><b>Selam!</b> Want me to check an offer or find the cheapest way to send money?<div class="row"><button class="y" type="button" id="snyes">Yes, help me</button><button type="button" id="snmem">Be a member</button><button type="button" id="snno">Later</button></div></div>
 <div id="selam" role="dialog" aria-label="Ask Selam">
 <div class="sh"><span class="av flag"><svg width="66" height="44" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="6.67" fill="#078930"/><rect y="6.67" width="30" height="6.67" fill="#FCDD09"/><rect y="13.33" width="30" height="6.67" fill="#DA121A"/><circle cx="15" cy="10" r="5" fill="#0F47AF"/><path d="M15 6.4 L16.1 9.6 L19.4 9.6 L16.7 11.6 L17.7 14.8 L15 12.9 L12.3 14.8 L13.3 11.6 L10.6 9.6 L13.9 9.6 Z" fill="none" stroke="#FCDD09" stroke-width="0.7"/></svg><i></i></span><div><b>Selam <span class="am" style="font-weight:500">ሰላም</span></b><small>Answers from Balager’s own pages · a person by email</small></div><button id="sclose" aria-label="Close">×</button></div>
 <div id="slog" aria-live="polite"></div>
@@ -1092,7 +1092,7 @@ btn.disabled=false});
 {const nd=$("snudge");let seen=false;try{seen=!!sessionStorage.getItem("snudge")}catch(e){}
 const hide=()=>{nd.classList.remove("show");try{sessionStorage.setItem("snudge","1")}catch(e){}};
 if(!seen)setTimeout(()=>{if(!sp.classList.contains("open")&&!$("simple").classList.contains("open"))nd.classList.add("show")},8000);
-$("snyes").addEventListener("click",()=>{hide();openS(true)});$("snno").addEventListener("click",hide);sb.addEventListener("click",hide)}
+$("snyes").addEventListener("click",()=>{hide();openS(true)});$("snno").addEventListener("click",hide);$("snmem").addEventListener("click",()=>{hide();openS(true);setTimeout(()=>{say("Be a member",null,true);answer("be a member")},350)});sb.addEventListener("click",hide)}
 /* ---------- waiting list ---------- */
 $("wl").addEventListener("submit",async e=>{e.preventDefault();const em=$("wlem").value.trim(),msg=$("wlmsg"),btn=$("wl").querySelector("button");
 const fd=new FormData();fd.set("email",em);fd.set("services","1");btn.disabled=true;msg.textContent="Joining…";
