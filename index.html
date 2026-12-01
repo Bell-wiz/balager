@@ -683,10 +683,8 @@ footer a{color:var(--gold)}
 <label for="memail">Email</label>
 <input id="memail" type="email" required autocomplete="email" placeholder="you@example.com">
 <div class="qrow"><div><label for="mname">First name (optional)</label><input id="mname" type="text" autocomplete="given-name"></div><div><label for="mcity">City where you live (optional)</label><input id="mcity" type="text" placeholder="Toronto"></div></div>
-<label class="mchk"><input type="checkbox" id="mnl" checked> <span><b>Newsletter</b> · property insights and service updates</span></label>
-<label class="mchk"><input type="checkbox" id="mwl" checked> <span><b>Membership waiting list</b> · be first in when it opens</span></label>
 <input type="text" id="mhp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
-<button class="btn" type="submit">Join</button>
+<button class="btn" type="submit">Join the Membership waiting list</button>
 <div class="small" id="mmsg" role="status">No spam. Unsubscribe any time by replying to any email. See our <a href="privacy.html" style="color:var(--gold)">privacy page</a>.</div>
 </form>
 </div>
@@ -1072,12 +1070,11 @@ catch(x){msg.textContent="Sorry, it didn’t go through (no connection?). Please
 btn.disabled=false})}
 /* ---------- Be a member: newsletter + membership waiting list ---------- */
 $("mform").addEventListener("submit",async e=>{e.preventDefault();const msg=$("mmsg"),btn=$("mform").querySelector("button[type=submit]");
-if(!$("mnl").checked&&!$("mwl").checked){msg.textContent="Choose the newsletter, the waiting list, or both.";return}
 const fd=new FormData();fd.set("email",$("memail").value.trim());fd.set("name",$("mname").value);fd.set("city",$("mcity").value);
-fd.set("newsletter",$("mnl").checked?"1":"0");fd.set("waitlist",$("mwl").checked?"1":"0");fd.set("website",$("mhp").value);
+fd.set("newsletter","1");fd.set("waitlist","1");fd.set("website",$("mhp").value);
 btn.disabled=true;msg.textContent="Joining…";
 try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){$("mform").reset();$("mnl").checked=$("mwl").checked=true;msg.innerHTML="<b style='color:#34d399'>You’re in. Thank you!</b> We’ll be in touch with the first newsletter.";}
+if(r.ok&&j.ok){$("mform").reset();msg.innerHTML="<b style='color:#34d399'>You’re in. Thank you!</b> You’re on the membership waiting list and will get our newsletter.";}
 else msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";}
 catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again."}
 btn.disabled=false});
