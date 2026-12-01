@@ -1092,7 +1092,7 @@ btn.disabled=false});
 {const nd=$("snudge");let seen=false;try{seen=!!sessionStorage.getItem("snudge")}catch(e){}
 const hide=()=>{nd.classList.remove("show");try{sessionStorage.setItem("snudge","1")}catch(e){}};
 if(!seen)setTimeout(()=>{if(!sp.classList.contains("open")&&!$("simple").classList.contains("open"))nd.classList.add("show")},8000);
-$("snyes").addEventListener("click",()=>{hide();openS(true)});$("snno").addEventListener("click",hide);$("snmem").addEventListener("click",()=>{hide();openS(true);setTimeout(()=>{say("Be a member",null,true);answer("be a member")},350)});sb.addEventListener("click",hide)}
+$("snyes").addEventListener("click",()=>{hide();openS(true)});$("snno").addEventListener("click",hide);$("snmem").addEventListener("click",()=>{hide();const m=$("member");m.scrollIntoView({behavior:"smooth",block:"start"});history.replaceState(null,"","#member");setTimeout(()=>{try{$("memail").focus({preventScroll:true})}catch(x){}},700)});sb.addEventListener("click",hide)}
 /* ---------- waiting list ---------- */
 $("wl").addEventListener("submit",async e=>{e.preventDefault();const em=$("wlem").value.trim(),msg=$("wlmsg"),btn=$("wl").querySelector("button");
 const fd=new FormData();fd.set("email",em);fd.set("services","1");btn.disabled=true;msg.textContent="Joining…";
