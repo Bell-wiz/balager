@@ -103,7 +103,22 @@ function srcTable(d) {
     `</tbody></table>`;
 }
 
-function statsPage(d) {
+// ---------- admin navigation (same bar on every admin page) ----------
+const LISTS = { membership: ["Membership waiting list", "waitlist"], services: ["Services waiting list", "services"], newsletter: ["Newsletter", "newsletter"] };
+const NAV_CSS = ".anav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 22px}.anav a{color:#f2f1ec;text-decoration:none;background:#121813;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:8px 14px;font-size:14px}.anav a.on{background:#f5c542;color:#141814;border-color:#f5c542;font-weight:600}.anav a b{font-weight:600;opacity:.75;margin-left:4px}.anav .out{margin-left:auto;background:none;border:0;color:#a9b2aa}.dl{display:inline-block;background:#f5c542;color:#141814!important;text-decoration:none;border-radius:999px;padding:9px 16px;font-weight:600;font-size:14px;margin:4px 0 16px}.lt{width:100%;border-collapse:collapse;background:#121813;border-radius:12px;overflow:hidden}.lt td,.lt th{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;font-size:14px}.lt th{color:#a9b2aa;font-weight:500}";
+function adminNav(active, c = {}) {
+  const n = k => (c[k] != null ? `<b>${c[k]}</b>` : "");
+  const a = (k, href, label) => `<a href="${href}" class="${active === k ? "on" : ""}">${label}${n(k)}</a>`;
+  return `<style>${NAV_CSS}</style><nav class="anav">${a("visits", "/stats", "Visits")}${a("membership", "/inbox/list?l=membership", "Membership waiting list")}${a("services", "/inbox/list?l=services", "Services waiting list")}${a("buyers", "/inbox", "Buyer experiences")}${a("newsletter", "/inbox/list?l=newsletter", "Newsletter")}<a class="out" href="/inbox/logout">Sign out</a></nav>`;
+}
+async function navCounts(env) {
+  try {
+    const ms = await allMembers(env), subs = await allSubs(env);
+    return { membership: ms.filter(m => m.waitlist).length, services: ms.filter(m => m.services).length, newsletter: ms.filter(m => m.newsletter).length, buyers: subs.length };
+  } catch (e) { return {}; }
+}
+
+function statsPage(d, nav = "") {
   const fmt = n => n.toLocaleString("en-US");
   const counted = Object.values(d.countries).reduce((a, b) => a + b.v, 0);
   const rows = Object.entries(d.countries).sort((a, b) => b[1].v - a[1].v);
@@ -114,8 +129,8 @@ function statsPage(d) {
     return `<tr><td>${name}</td><td class="n">${fmt(x.v)}</td><td class="n">${c === "--" ? "–" : fmt(x.u)}</td><td class="n">${pct}%</td><td><i style="width:${pct}%"></i></td></tr>`;
   }).join("");
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Balager visits</title>
-<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:24px 16px;background:#0b0f0c;color:#f2f1ec}main{max-width:760px;margin:auto}.k{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 8px}.k div{background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:14px 18px;min-width:150px}.k b{display:block;font-size:32px}.k span{color:#a9b2aa;font-size:13px}p{color:#a9b2aa;margin:8px 0 20px;font-size:14px}table{width:100%;border-collapse:collapse;background:#121813;border-radius:12px;overflow:hidden}td,th{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}th{font-size:13px;color:#a9b2aa;font-weight:500}.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td:last-child{width:24%}i{display:block;height:8px;border-radius:4px;background:#f5c542}</style></head>
-<body><main><p style="text-align:right;margin:0 0 10px;font-size:14px"><a href="/inbox" style="color:#f5c542">Buyer experiences</a> · <a href="/inbox/logout" style="color:#f5c542">Sign out</a></p><div class="k"><div><b>${fmt(d.visits)}</b><span>visits</span></div><div><b>${fmt(d.uniques)}</b><span>unique visitors since ${d.uniquesSince}</span></div><div><b>${Object.keys(d.countries).filter(c => c !== "XX" && c !== "T1").length}</b><span>countries</span></div></div>
+<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:24px 16px;background:#0b0f0c;color:#f2f1ec}main{max-width:900px;margin:auto}.k{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 8px}.k div{background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:14px 18px;min-width:150px}.k b{display:block;font-size:32px}.k span{color:#a9b2aa;font-size:13px}p{color:#a9b2aa;margin:8px 0 20px;font-size:14px}table{width:100%;border-collapse:collapse;background:#121813;border-radius:12px;overflow:hidden}td,th{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}th{font-size:13px;color:#a9b2aa;font-weight:500}.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td:last-child{width:24%}i{display:block;height:8px;border-radius:4px;background:#f5c542}</style></head>
+<body><main>${nav}<h1 style="font-size:24px;margin:0 0 14px">Visits</h1><div class="k"><div><b>${fmt(d.visits)}</b><span>visits</span></div><div><b>${fmt(d.uniques)}</b><span>unique visitors since ${d.uniquesSince}</span></div><div><b>${Object.keys(d.countries).filter(c => c !== "XX" && c !== "T1").length}</b><span>countries</span></div></div>
 <p>balagerhub.com · a visit = one browser session · a unique visitor = a browser seen for the first time · your own marked devices are not counted · no IP addresses stored</p>
 ${srcTable(d)}<h2 style="font-size:18px;margin:26px 0 10px">Countries</h2><table><thead><tr><th>Country</th><th class="n">Visits</th><th class="n">Unique</th><th class="n">Share</th><th></th></tr></thead><tbody>${tr || '<tr><td colspan="5">No visits yet</td></tr>'}</tbody></table></main></body></html>`;
 }
@@ -179,7 +194,7 @@ async function sessionOk(request, env) {
 }
 const PAGE_CSS = "body{margin:0;background:#0b0f0c;color:#f2f1ec;font:15px/1.5 system-ui,sans-serif}main{max-width:860px;margin:auto;padding:28px 18px}h1{font-size:24px}article{background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:16px 18px;margin:0 0 14px}header span{color:#a9b2aa}small{color:#a9b2aa}.tags{color:#f5c542;margin:6px 0}.story{background:#0b0f0c;border-radius:10px;padding:10px 12px}a{color:#f5c542}.files{margin:8px 0}.del{background:none;border:0;color:#f0954a;font-size:13px;cursor:pointer;padding:0}form.login{max-width:360px;margin:12vh auto;background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:26px}input{width:100%;box-sizing:border-box;font:16px system-ui;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#0b0f0c;color:#f2f1ec;margin:10px 0 14px}button.go{width:100%;background:#f5c542;color:#141814;border:0;border-radius:999px;padding:12px;font:600 15px system-ui;cursor:pointer}.err{color:#f0954a}";
 const html = (body, extra = {}) => new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Balager inbox</title><style>${PAGE_CSS}</style></head><body>${body}</body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "X-Frame-Options": "DENY", ...extra } });
-const loginPage = (err, next = "/inbox") => html(`<form class="login" method="post" action="/inbox/login"><input type="hidden" name="next" value="${next === "/stats" ? "/stats" : "/inbox"}"><h1 style="margin:0">Balager admin</h1><small>Visits and buyer experiences · private</small>${err ? `<p class="err">${err}</p>` : ""}<input type="password" name="key" autocomplete="current-password" placeholder="Admin password" required autofocus><button class="go">Sign in</button></form>`);
+const loginPage = (err, next = "/inbox") => html(`<form class="login" method="post" action="/inbox/login"><input type="hidden" name="next" value="${esc(next)}"><h1 style="margin:0">Balager admin</h1><small>Visits and buyer experiences · private</small>${err ? `<p class="err">${err}</p>` : ""}<input type="password" name="key" autocomplete="current-password" placeholder="Admin password" required autofocus><button class="go">Sign in</button></form>`);
 
 // ---------- Email alert through the Hostinger mailbox (SMTP over TLS, port 465) ----------
 // Secrets/variables: SMTP_PASS (mailbox password, required), SMTP_USER (default hello@balagerhub.com),
@@ -303,13 +318,13 @@ async function inbox(request, url, env) {
   if (!env.ADMIN_KEY) return new Response("Inbox is not set up yet: add the ADMIN_KEY secret.", { status: 503 });
   if (url.pathname === "/inbox/login" && request.method === "POST") {
     const f = await request.formData().catch(() => null);
-    const next = (f && f.get("next")) === "/stats" ? "/stats" : "/inbox";
+    const nx = String((f && f.get("next")) || ""), next = /^\/(stats|inbox(\/list\?l=(membership|services|newsletter))?)$/.test(nx) ? nx : "/inbox";
     if (!(await keyOk(env, String((f && f.get("key")) || "")))) { await new Promise(r => setTimeout(r, 1200)); return loginPage("Wrong password.", next); }
     const exp = Date.now() + SESSION_HOURS * 3600e3;
     return new Response(null, { status: 303, headers: { Location: next, "Set-Cookie": `bsess=${exp}.${await hmac(env, "inbox:" + exp)}; Path=/; Max-Age=${SESSION_HOURS * 3600}; HttpOnly; Secure; SameSite=Strict`, "Cache-Control": "no-store" } });
   }
   if (url.pathname === "/inbox/logout") return new Response(null, { status: 303, headers: { Location: "/inbox", "Set-Cookie": "bsess=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict" } });
-  if (!(await sessionOk(request, env))) return loginPage("");
+  if (!(await sessionOk(request, env))) return loginPage("", url.pathname + url.search);
   if (url.pathname === "/inbox/file") {
     const v = await env.COUNTER.getWithMetadata(`file:${url.searchParams.get("id")}:${url.searchParams.get("n")}`, { type: "arrayBuffer" });
     if (!v || !v.value) return new Response("Not found", { status: 404 });
@@ -331,9 +346,19 @@ async function inbox(request, url, env) {
   const subs = await allSubs(env);
   if (url.pathname === "/inbox/members.csv") {
     const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-    const ms = await allMembers(env);
+    const L = LISTS[url.searchParams.get("l")];
+    const ms = (await allMembers(env)).filter(m => !L || m[L[1]]);
     const lines = [["email", "name", "city", "newsletter", "membership waiting list", "services waiting list", "country", "joined"].join(",")].concat(ms.map(m => [m.email, m.name, m.city, m.newsletter ? "yes" : "no", m.waitlist ? "yes" : "no", m.services ? "yes" : "no", m.country, m.at].map(q).join(",")));
-    return new Response("\ufeff" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="balager-members.csv"', "Cache-Control": "no-store" } });
+    return new Response("\ufeff" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="balager-${L ? url.searchParams.get("l") : "members"}.csv"`, "Cache-Control": "no-store" } });
+  }
+  if (url.pathname === "/inbox/list") {
+    const l = url.searchParams.get("l"), L = LISTS[l];
+    if (!L) return new Response(null, { status: 303, headers: { Location: "/inbox/list?l=membership" } });
+    const ms = (await allMembers(env)).filter(m => m[L[1]]);
+    const trs = ms.map(m => `<tr><td>${esc(m.email)}</td><td>${esc(m.name) || "—"}</td><td>${esc(m.city) || "—"}</td><td>${esc(m.country) || "—"}</td><td>${esc((m.at || "").slice(0, 10))}</td></tr>`).join("");
+    return html(`<main>${adminNav(l, await navCounts(env))}<h1>${L[0]} · ${ms.length}</h1>
+<a class="dl" href="/inbox/members.csv?l=${l}">⬇ Download the list (CSV)</a>
+<table class="lt"><thead><tr><th>Email</th><th>Name</th><th>City</th><th>Country</th><th>Joined</th></tr></thead><tbody>${trs || '<tr><td colspan="5">No one yet.</td></tr>'}</tbody></table></main>`);
   }
   if (url.pathname === "/inbox/export.csv") {
     const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
@@ -350,11 +375,7 @@ async function inbox(request, url, env) {
 <p><b>From:</b> ${esc(r.name) || "—"}, ${esc(r.city) || "—"} · <b>Contact:</b> ${esc(r.contact) || "—"}<br><b>Publish:</b> ${esc(r.publish) || "—"}</p><div class="files">${files}</div>
 <form method="post" action="/inbox/delete" onsubmit="return confirm('Delete this submission and its files for good?')"><input type="hidden" name="id" value="${esc(id)}"><button class="del">Delete</button></form></article>`);
   }
-  const ms = await allMembers(env);
-  const nlN = ms.filter(m => m.newsletter).length, wlN = ms.filter(m => m.waitlist).length, svN = ms.filter(m => m.services).length;
-  const memBox = `<article><header><b>Members · ${ms.length}</b> <small>newsletter ${nlN} · membership waiting list ${wlN} · services waiting list ${svN}</small></header>
-<p><a href="/inbox/members.csv">Download the email list (CSV)</a></p>${ms.slice(0, 8).map(m => `<small>${esc(m.email)} · ${esc(m.name) || "—"} · ${[m.newsletter && "newsletter", m.waitlist && "membership", m.services && "services"].filter(Boolean).join(" + ")} · ${esc((m.at || "").slice(0, 10))}</small>`).join("<br>")}${ms.length > 8 ? "<br><small>…</small>" : ""}</article>`;
-  return html(`<main><p style="float:right;margin:6px 0"><a href="/stats">Visits</a> · <a href="/inbox/logout">Sign out</a></p>${memBox}<h1>Buyer experiences · ${rows.length}</h1><p><small>Newest first. Contact details are private: never publish them. Stored in ${env.DB ? "the D1 database" : "KV (no database bound yet)"} · <a href="/inbox/export.csv">Download all as a spreadsheet (CSV)</a></small></p>${rows.join("") || "<p>No submissions yet.</p>"}</main>`);
+  return html(`<main>${adminNav("buyers", await navCounts(env))}<h1>Buyer experiences · ${rows.length}</h1><a class="dl" href="/inbox/export.csv">⬇ Download the list (CSV)</a><p><small>Newest first. Contact details are private: never publish them. Stored in ${env.DB ? "the D1 database" : "KV (no database bound yet)"}.</small></p>${rows.join("") || "<p>No submissions yet.</p>"}</main>`);
 }
 
 export default {
@@ -385,7 +406,7 @@ export default {
     if (url.pathname === "/stats") {
       if (!env.ADMIN_KEY) return new Response("Stats are private: add the ADMIN_KEY secret, then sign in.", { status: 503 });
       if (!(await sessionOk(request, env))) return loginPage("", "/stats");
-      return new Response(statsPage(d), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+      return new Response(statsPage(d, adminNav("visits", await navCounts(env))), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
     return new Response(JSON.stringify({ visits: d.visits }), {
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": ORIGINS.includes(origin) ? origin : ORIGINS[0] },
