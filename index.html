@@ -516,6 +516,7 @@ footer a{color:var(--gold)}
 <div id="panA" role="tabpanel" aria-labelledby="tabA">
 <div class="tbl"><table><thead><tr><th>App or service</th><th class="mhide">Arrives in</th><th>Rate · fee</th><th class="r">Recipient gets</th></tr></thead><tbody id="mtable"></tbody></table></div>
 <p class="small" style="margin-top:12px">App rates are checked hourly from each app’s own calculator, for a transfer from the US. CBE Connect and telebirr Remit take card payments but don’t publish their rates yet. We’ve asked them to. App links go to each company’s own site; Balager earns nothing from them.</p>
+<p class="small" style="margin-top:8px"><b>Transfer stuck?</b> Complain to the app first. If it isn’t solved within 10 business days, the National Bank of Ethiopia takes complaints: <a href="https://nbe.gov.et/fcpe/complaint/" target="_blank" rel="noopener" style="color:var(--gold)">how to file</a> · complaintoffice@nbe.gov.et · call 6230. Always double-check the phone number: a transfer to a wrong number usually can’t be reversed.</p>
 </div>
 <div id="panE" role="tabpanel" aria-labelledby="tabE" hidden>
 <div class="split">
@@ -792,7 +793,7 @@ const NAMES={ammann:"Ammann",ayotan:"Ayotan",dbh:"DBH",ethio:"Ethio",fourx:"Four
 let R={date:"2026-11-26",nbe:160.79,bureaus:[["Rooha",183.08,186.74,""],["Ammann",183,186.66,""],["Ethio",183,186.29,""],["Global",183,186.66,""],["Walia",183,186.66,""],["Taypay",183,186.66,""],["DBH",182.34,185.99,""],["Haron",182,185.64,"23 Nov"]]};
 const apps=[
 {n:"Taptap Send",url:"https://www.taptapsend.com/",k:"International app",to:"Bank, mobile wallet",rate:180.75,fee:0,note:"180.75, no fee (28 Nov)"},
-{n:"Xe",url:"https://www.xe.com/send-money/",k:"International app",to:"Bank",rate:181,fee:0,feePct:5,note:"181.00, 5% fee (28 Nov)"},
+{n:"Xe",url:"https://www.xe.com/send-money/",k:"Via Ria (NBE-licensed)",to:"Bank",rate:181,fee:0,feePct:5,note:"181.00, 5% fee (28 Nov)"},
 {n:"CBE Connect",k:"CBE with StarPay",to:"Banks, USD wallet",rate:null,note:"In-app quote"},
 {n:"CBE EthioDirect",k:"CBE",to:"Bank, CBE Birr",rate:null,note:"In-app quote"},
 {n:"telebirr Remit",k:"Ethio Telecom",to:"telebirr wallet",rate:null,note:"In-app quote"},
