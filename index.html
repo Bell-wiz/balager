@@ -216,6 +216,7 @@ tr.best .got{color:#34d399}
 .mchk{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--mute);cursor:pointer;margin:4px 0}
 .mchk input{width:18px;height:18px;margin-top:2px;accent-color:var(--gold);flex:none}
 .mchk b{color:var(--ink)}
+.sjoin{display:flex;gap:6px;margin:10px 0 4px}.sjoin input{flex:1;min-width:0;font:15px Inter,sans-serif;padding:9px 12px;border-radius:999px;border:1px solid var(--line);background:#0b0f0c;color:var(--ink)}.sjoin button{background:var(--gold);color:#141814;border:0;border-radius:999px;padding:0 16px;font:600 14px Inter,sans-serif;cursor:pointer}.sjmsg{display:block;margin:4px 0 8px;color:var(--mute)}
 tr.ref td{color:var(--nmute);border-top:1px dashed var(--nline)}
 .hsep{font-size:11px;letter-spacing:.08em;color:var(--nmute);padding:10px 0 0;border-top:1px dashed var(--nline);margin-top:4px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
@@ -919,9 +920,15 @@ let lastQ="";
 function say(html,chips,me){const d=document.createElement("div");d.className="msg "+(me?"me":"bot");d.innerHTML=html;slog.appendChild(d);
 if(chips&&chips.length){const c=document.createElement("div");c.className="chips";c.innerHTML=chips.map(x=>`<button type="button">${x}</button>`).join("");slog.appendChild(c)}slog.scrollTop=slog.scrollHeight}
 const go=id=>`<a href="#${id}" data-go="${id}">`;
-function greet(){say("Selam! I’m Selam, Balager’s guide. I answer from the site’s own pages: today’s rates, the developer ratings, checklists and the rules for moving home. Anything I can’t answer goes to a person.",["How does it work?","Cheapest way to send $500","Check a developer","Check an offer","Yellow Card","Talk to a person"])}
+slog.addEventListener("submit",async e=>{const f=e.target.closest(".sjoin");if(!f)return;e.preventDefault();const inp=f.querySelector("input"),msg=f.nextElementSibling,btn=f.querySelector("button");
+const fd=new FormData();fd.set("email",inp.value.trim());fd.set("newsletter","1");fd.set("waitlist","1");btn.disabled=true;msg.textContent="Joining…";
+try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){f.remove();msg.innerHTML="<b style='color:#34d399'>You’re in. Thank you!</b> You’re on the membership waiting list and will get our newsletter.";window.bev&&bev("join_member",1)}
+else{msg.textContent=j.error||"Sorry, that didn’t work. Please try again.";btn.disabled=false}}catch(x){msg.textContent="No connection? Please try again.";btn.disabled=false}});
+function greet(){say("Selam! I’m Selam, Balager’s guide. I answer from the site’s own pages: today’s rates, the developer ratings, checklists and the rules for moving home. Anything I can’t answer goes to a person.",["How does it work?","Cheapest way to send $500","Check a developer","Check an offer","Be a member","Talk to a person"])}
 function bestSend(a){return apps.filter(x=>x.rate!=null).map(x=>({n:x.n,v:(a*(1-(x.feePct||0)/100)-x.fee)*x.rate,note:x.note})).sort((x,y)=>y.v-x.v)}
 function answer(q){const t=q.toLowerCase();if(!/person|human|talk|contact/.test(t))lastQ=q;
+if(/\bmember|membership|join|newsletter|waiting ?list|sign ?up|subscribe|አባል/.test(t))return say(`Join the Balager membership waiting list and get our newsletter: property insights and service updates, and first access when membership opens. Leave your email here:<form class="sjoin"><input type="email" required placeholder="you@example.com" aria-label="Your email"><button type="submit">Join</button></form><small class="sjmsg"></small>Or ${go("member")}open the full form →</a>`,["Cheapest way to send $500","Check a developer"]);
 const dev=DEV.find(d=>t.includes(d.n.split(" ")[0].toLowerCase()));
 if(dev){return say(`<b>${esc(dev.n)}</b>: ${dev.g?`provisional grade <b>${dev.g}</b> (${dev.pct}% of the ${dev.max} points checked)`:"not enough evidence for a grade yet"}. ${esc(dev.sum)} ${go("ratings")}See the evidence →</a>`,["Book a site visit","Check an offer"])}
 if(/offer|negotiat|price per|asking|counter/.test(t))return say(`I don’t negotiate for you: Balager never earns from the price you pay. To check an offer: 1) look up the developer’s grade, 2) work out the price per m² and compare it with other listings in the same area, 3) check the agreement for a repricing clause, a handover date with a delay penalty, and payments tied to construction stages. ${go("roadmap")}Open the agreement checklist →</a>`,["Check a developer","Book a site visit","Talk to a person"]);
