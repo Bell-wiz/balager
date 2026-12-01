@@ -109,7 +109,7 @@ const NAV_CSS = ".anav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;ma
 function adminNav(active, c = {}) {
   const n = k => (c[k] != null ? `<b>${c[k]}</b>` : "");
   const a = (k, href, label) => `<a href="${href}" class="${active === k ? "on" : ""}">${label}${n(k)}</a>`;
-  return `<style>${NAV_CSS}</style><nav class="anav">${a("visits", "/stats", "Visits")}${a("membership", "/inbox/list?l=membership", "Membership waiting list")}${a("services", "/inbox/list?l=services", "Services waiting list")}${a("buyers", "/inbox", "Buyer experiences")}${a("newsletter", "/inbox/list?l=newsletter", "Newsletter")}<a class="out" href="/inbox/logout">Sign out</a></nav>`;
+  return `<style>${NAV_CSS}</style><nav class="anav">${a("visits", "/stats", "Visits")}${a("membership", "/inbox/list?l=membership", "Membership waiting list")}${a("services", "/inbox/list?l=services", "Services waiting list")}${a("buyers", "/inbox", "Buyer experiences")}<a class="out" href="/inbox/logout">Sign out</a></nav>`;
 }
 async function navCounts(env) {
   try {
