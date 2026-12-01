@@ -4,6 +4,7 @@
 // GET /hit?new=1   -> the same, and also counts a new unique visitor (first visit ever on that browser)
 // GET /hit?src=X   -> also tallies where the visit came from (Telegram, WhatsApp, Facebook, Google...)
 // GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe), cached for an hour
+// GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
@@ -75,6 +76,63 @@ async function appRates(env) {
   return out;
 }
 
+// ---------- analytics in D1 ----------
+const SECTIONS = { money: "Exchange rates", problem: "The problem", ratings: "Developer ratings", how: "How it works", roadmap: "Checklist", verify: "How we check", moving: "Moving home", ask: "Community", member: "Be a member", pricing: "Our services", stories: "Real stories" };
+const ACTIONS = { get_app: "Clicked “Get the app” (money apps)", mofa: "Opened Digital MoFA", member_btn: "Clicked “Be a member”", selam_open: "Opened Selam", install: "Installed / install button", simple_mode: "Opened Simple mode", tab_ethiopia: "Switched to “In Ethiopia” rates" };
+const CONVERSIONS = { join_member: "Joined membership waiting list", join_services: "Joined services waiting list", buyer_story: "Sent a buyer experience", ask_question: "Asked a community question" };
+const today = () => new Date().toISOString().slice(0, 10);
+async function bump(env, rows) { // rows: [kind, key]
+  const D = await db(env), d = today();
+  const st = D.prepare("INSERT INTO counts (day, kind, k, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, kind, k) DO UPDATE SET n = n + 1");
+  await D.batch(rows.map(([kind, k]) => st.bind(d, kind, String(k || "").slice(0, 80))));
+}
+async function totals(env) { // all-time sums from D1, added to the frozen KV figures from before the database
+  const D = await db(env);
+  const r = (await D.prepare("SELECT kind, k, SUM(n) s FROM counts WHERE kind IN ('visit','unique','country','country_u','source','source_u') GROUP BY kind, k").all()).results || [];
+  return r;
+}
+function merge(d, rows) {
+  for (const { kind, k, s } of rows) {
+    if (kind === "visit") d.visits += s; else if (kind === "unique") d.uniques += s;
+    else if (kind === "country" || kind === "country_u") { const x = d.countries[k] || (d.countries[k] = { v: 0, u: 0 }); x[kind === "country" ? "v" : "u"] += s; }
+    else { const src = k || "Direct or app", x = d.sources[src] || (d.sources[src] = { v: 0, u: 0 }); x[kind === "source" ? "v" : "u"] += s; }
+  }
+  return d;
+}
+async function recent(env, days = 30) {
+  const D = await db(env), from = new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10);
+  return (await D.prepare("SELECT day, kind, k, n FROM counts WHERE day >= ? AND kind IN ('visit','unique','sec','act','conv','convsrc','source','device')").bind(from).all()).results || [];
+}
+function chartSvg(rows, days = 30) {
+  const map = {}; for (const r of rows) if (r.kind === "visit" || r.kind === "unique") (map[r.day] || (map[r.day] = { v: 0, u: 0 }))[r.kind === "visit" ? "v" : "u"] += r.n;
+  const list = []; for (let i = days - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); list.push([d, map[d] || { v: 0, u: 0 }]); }
+  const max = Math.max(4, ...list.map(x => x[1].v)), W = 860, H = 190, bw = W / days;
+  const bars = list.map(([d, x], i) => { const h = (x.v / max) * (H - 30), hu = (x.u / max) * (H - 30);
+    return `<g><title>${d}: ${x.v} visits, ${x.u} new visitors</title><rect x="${i * bw + 2}" y="${H - 18 - h}" width="${bw - 4}" height="${h}" rx="3" fill="#f5c542" opacity=".85"/><rect x="${i * bw + 2}" y="${H - 18 - hu}" width="${bw - 4}" height="${hu}" rx="3" fill="#34d399" opacity=".9"/>${i % 5 === 4 || i === days - 1 ? `<text x="${i * bw + bw / 2}" y="${H - 3}" fill="#a9b2aa" font-size="11" text-anchor="middle">${d.slice(5)}</text>` : ""}</g>`; }).join("");
+  const sum = list.reduce((a, x) => a + x[1].v, 0);
+  return `<h2 style="font-size:18px;margin:26px 0 6px">Visits per day · last ${days} days <small style="color:#a9b2aa;font-weight:400">(${sum.toLocaleString("en-US")} visits · <span style="color:#f5c542">■</span> visits <span style="color:#34d399">■</span> new visitors · highest ${max})</small></h2>
+<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:#121813;border-radius:12px;padding:8px 0">${bars}</svg>`;
+}
+function insightTables(rows, visits30) {
+  const fmt = n => n.toLocaleString("en-US"), pct = (a, b) => (b ? ((a / b) * 100).toFixed(0) + "%" : "–");
+  const sum = (kind) => { const m = {}; for (const r of rows) if (r.kind === kind) m[r.k] = (m[r.k] || 0) + r.n; return m; };
+  const sec = sum("sec"), act = sum("act"), conv = sum("conv"), cs = sum("convsrc"), src = sum("source"), dev = sum("device");
+  const t = (title, head, body, note = "") => `<h2 style="font-size:18px;margin:26px 0 10px">${title}</h2>${note ? `<p>${note}</p>` : ""}<table><thead><tr>${head}</tr></thead><tbody>${body || '<tr><td colspan="4">Nothing yet</td></tr>'}</tbody></table>`;
+  const secRows = Object.entries(SECTIONS).map(([k, l]) => [l, sec[k] || 0]).sort((a, b) => b[1] - a[1])
+    .map(([l, n]) => `<tr><td>${l}</td><td class="n">${fmt(n)}</td><td class="n">${pct(n, visits30)}</td><td><i style="width:${visits30 ? Math.min(100, (n / visits30) * 100) : 0}%"></i></td></tr>`).join("");
+  const actRows = Object.entries({ ...CONVERSIONS, ...ACTIONS }).map(([k, l]) => [l, (conv[k] || 0) + (act[k] || 0), k in CONVERSIONS]).filter(x => x[1]).sort((a, b) => b[1] - a[1])
+    .map(([l, n, c]) => `<tr><td>${c ? "★ " : ""}${l}</td><td class="n">${fmt(n)}</td><td class="n">${pct(n, visits30)}</td><td></td></tr>`).join("");
+  const bySrc = {}; for (const [key, n] of Object.entries(cs)) { const [, s] = key.split("|"); bySrc[s || "Direct or app"] = (bySrc[s || "Direct or app"] || 0) + n; }
+  const srcRows = Object.entries(src).map(([s, v]) => [s || "Direct or app", v, bySrc[s || "Direct or app"] || 0]).sort((a, b) => b[1] - a[1])
+    .map(([s, v, c]) => `<tr><td>${esc(s)}</td><td class="n">${fmt(v)}</td><td class="n">${fmt(c)}</td><td class="n">${pct(c, v)}</td></tr>`).join("");
+  const devRows = Object.entries({ m: "Phone", d: "Computer", a: "Installed app" }).map(([k, l]) => [l, dev[k] || 0]).filter(x => x[1])
+    .map(([l, n]) => `<tr><td>${l}</td><td class="n">${fmt(n)}</td><td class="n">${pct(n, visits30)}</td><td></td></tr>`).join("");
+  return t("How far people get · last 30 days", '<th>Section reached</th><th class="n">Visits</th><th class="n">Of all visits</th><th></th>', secRows, "Counted once per visit, when at least a third of the section is on screen.")
+    + t("What people do · last 30 days", '<th>Action</th><th class="n">Times</th><th class="n">Per 100 visits</th><th></th>', actRows, "★ = a sign-up or submission.")
+    + t("Sign-ups by source · last 30 days", '<th>Source</th><th class="n">Visits</th><th class="n">Sign-ups ★</th><th class="n">Rate</th>', srcRows)
+    + t("Devices · last 30 days", '<th>Device</th><th class="n">Visits</th><th class="n">Share</th><th></th>', devRows);
+}
+
 async function load(env) {
   let d = null;
   try { d = JSON.parse((await env.COUNTER.get("stats")) || "null"); } catch (e) {}
@@ -118,7 +176,7 @@ async function navCounts(env) {
   } catch (e) { return {}; }
 }
 
-function statsPage(d, nav = "") {
+function statsPage(d, nav = "", extra = "") {
   const fmt = n => n.toLocaleString("en-US");
   const counted = Object.values(d.countries).reduce((a, b) => a + b.v, 0);
   const rows = Object.entries(d.countries).sort((a, b) => b[1].v - a[1].v);
@@ -132,7 +190,7 @@ function statsPage(d, nav = "") {
 <style>body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:24px 16px;background:#0b0f0c;color:#f2f1ec}main{max-width:900px;margin:auto}.k{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 8px}.k div{background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:14px 18px;min-width:150px}.k b{display:block;font-size:32px}.k span{color:#a9b2aa;font-size:13px}p{color:#a9b2aa;margin:8px 0 20px;font-size:14px}table{width:100%;border-collapse:collapse;background:#121813;border-radius:12px;overflow:hidden}td,th{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}th{font-size:13px;color:#a9b2aa;font-weight:500}.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td:last-child{width:24%}i{display:block;height:8px;border-radius:4px;background:#f5c542}</style></head>
 <body><main>${nav}<h1 style="font-size:24px;margin:0 0 14px">Visits</h1><div class="k"><div><b>${fmt(d.visits)}</b><span>visits</span></div><div><b>${fmt(d.uniques)}</b><span>unique visitors since ${d.uniquesSince}</span></div><div><b>${Object.keys(d.countries).filter(c => c !== "XX" && c !== "T1").length}</b><span>countries</span></div></div>
 <p>balagerhub.com · a visit = one browser session · a unique visitor = a browser seen for the first time · your own marked devices are not counted · no IP addresses stored</p>
-${srcTable(d)}<h2 style="font-size:18px;margin:26px 0 10px">Countries</h2><table><thead><tr><th>Country</th><th class="n">Visits</th><th class="n">Unique</th><th class="n">Share</th><th></th></tr></thead><tbody>${tr || '<tr><td colspan="5">No visits yet</td></tr>'}</tbody></table></main></body></html>`;
+${extra}${srcTable(d).replace("Where visitors came from", "Where visitors came from · all time")}<h2 style="font-size:18px;margin:26px 0 10px">Countries · all time</h2><table><thead><tr><th>Country</th><th class="n">Visits</th><th class="n">Unique</th><th class="n">Share</th><th></th></tr></thead><tbody>${tr || '<tr><td colspan="5">No visits yet</td></tr>'}</tbody></table></main></body></html>`;
 }
 
 
@@ -156,11 +214,14 @@ const SCHEMA = `CREATE TABLE IF NOT EXISTS submissions (
   story TEXT NOT NULL, name TEXT, city TEXT, contact TEXT, publish TEXT, files TEXT, review TEXT DEFAULT 'new')`;
 const MEMBERS_SCHEMA = `CREATE TABLE IF NOT EXISTS members (
   email TEXT PRIMARY KEY, name TEXT, city TEXT, newsletter INTEGER, waitlist INTEGER, country TEXT, at TEXT NOT NULL, updated TEXT)`;
+// Daily tallies: visits, unique visitors, countries, sources, devices, sections reached and actions.
+const COUNTS_SCHEMA = "CREATE TABLE IF NOT EXISTS counts (day TEXT NOT NULL, kind TEXT NOT NULL, k TEXT NOT NULL DEFAULT '', n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, k))";
 let schemaReady = false;
 async function db(env) {
   if (!env.DB) return null;
   if (!schemaReady) { await env.DB.prepare(SCHEMA).run(); await env.DB.prepare(MEMBERS_SCHEMA).run();
     try { await env.DB.prepare("ALTER TABLE members ADD COLUMN services INTEGER DEFAULT 0").run(); } catch (e) {} // already there
+    await env.DB.prepare(COUNTS_SCHEMA).run();
     schemaReady = true; }
   return env.DB;
 }
@@ -391,8 +452,27 @@ export default {
         headers: { "Content-Type": "application/json", "Cache-Control": "max-age=600", "Access-Control-Allow-Origin": cors },
       });
     }
+    if (url.pathname === "/ev") { // section reached, action or sign-up, sent by the site with navigator.sendBeacon
+      const e = (url.searchParams.get("e") || "").slice(0, 40), src = (url.searchParams.get("src") || "").slice(0, 40);
+      if (env.DB) {
+        const s = e.startsWith("sec:") ? e.slice(4) : "";
+        const rows = s && SECTIONS[s] ? [["sec", s]] : ACTIONS[e] ? [["act", e]] : CONVERSIONS[e] ? [["conv", e], ["convsrc", e + "|" + src]] : [];
+        if (rows.length) { const job = bump(env, rows).catch(() => {}); if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job; }
+      }
+      return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": cors } });
+    }
     const d = await load(env);
-    if (url.pathname === "/hit") {
+    if (env.DB && url.pathname === "/hit") {
+      // counting lives in D1 now (100,000 writes a day on the free plan); the KV figures stay frozen as the "before" total
+      const c = (request.cf && request.cf.country) || "XX", isNew = url.searchParams.get("new") === "1";
+      const src = (url.searchParams.get("src") || "").slice(0, 40), dev = ({ m: "m", d: "d", a: "a" })[url.searchParams.get("dev")] || "";
+      const rows = [["visit", ""], ["country", c], ["source", src]];
+      if (isNew) rows.push(["unique", ""], ["country_u", c], ["source_u", src]);
+      if (dev) rows.push(["device", dev]);
+      try { await bump(env, rows); } catch (e) {}
+    }
+    if (env.DB) { try { merge(d, await totals(env)); } catch (e) {} }
+    if (!env.DB && url.pathname === "/hit") {
       const c = (request.cf && request.cf.country) || "XX";
       const isNew = url.searchParams.get("new") === "1";
       const x = d.countries[c] || (d.countries[c] = { v: 0, u: 0 });
@@ -406,7 +486,10 @@ export default {
     if (url.pathname === "/stats") {
       if (!env.ADMIN_KEY) return new Response("Stats are private: add the ADMIN_KEY secret, then sign in.", { status: 503 });
       if (!(await sessionOk(request, env))) return loginPage("", "/stats");
-      return new Response(statsPage(d, adminNav("visits", await navCounts(env))), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+      let extra = "";
+      if (env.DB) { try { const rr = await recent(env); const v30 = rr.filter(r => r.kind === "visit").reduce((a, r) => a + r.n, 0); extra = chartSvg(rr) + insightTables(rr, v30); } catch (e) { extra = `<p>Charts unavailable: ${esc(e.message)}</p>`; } }
+      else extra = "<p>Bind the D1 database as DB to see daily charts, sections and actions.</p>";
+      return new Response(statsPage(d, adminNav("visits", await navCounts(env)), extra), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
     return new Response(JSON.stringify({ visits: d.visits }), {
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": ORIGINS.includes(origin) ? origin : ORIGINS[0] },

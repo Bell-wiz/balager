@@ -957,7 +957,9 @@ const vsrc=visitSource();
 if(COUNTER_URL){let first=true,isNew=false,owner=false;
 try{const q=new URLSearchParams(location.search);if(q.has("me")){if(q.get("me")==="0")localStorage.removeItem("bowner");else localStorage.setItem("bowner","1");history.replaceState(null,"",location.pathname+location.hash)}
 owner=!!localStorage.getItem("bowner");first=!sessionStorage.getItem("bv");sessionStorage.setItem("bv","1");if(!owner){isNew=!localStorage.getItem("bu");localStorage.setItem("bu","1")}}catch(e){}
-fetch(COUNTER_URL+(first&&!owner?"/hit?"+(isNew?"new=1&":"")+(vsrc?"src="+encodeURIComponent(vsrc):""):"/"),{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(j&&j.visits>0){const v=$("visits");v.textContent=j.visits.toLocaleString("en-US")+" visits since launch"+(owner?" · your visits aren’t counted":"");v.hidden=false}}).catch(()=>{})}
+const dev=(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"a":(matchMedia("(pointer:coarse)").matches||innerWidth<800)?"m":"d";
+try{if(first)sessionStorage.setItem("bsrc",vsrc||"")}catch(e){}
+fetch(COUNTER_URL+(first&&!owner?"/hit?"+(isNew?"new=1&":"")+"dev="+dev+(vsrc?"&src="+encodeURIComponent(vsrc):""):"/"),{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(j&&j.visits>0){const v=$("visits");v.textContent=j.visits.toLocaleString("en-US")+" visits since launch"+(owner?" · your visits aren’t counted":"");v.hidden=false}}).catch(()=>{})}
 /* ---------- how it works + simple mode ---------- */
 const FLOW={
 house:{en:"Check a house",am:"ቤት ማረጋገጥ",c:"#f5c542",ic:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',s:[["Tell us the address","አድራሻውን ይንገሩን","Send the location, the developer or seller, and what you want checked."],["We send an independent inspector","ገለልተኛ ተቆጣጣሪ እንልካለን","Never chosen by the seller. Trained, rotated and spot-checked."],["Photos and video from the site","ፎቶና ቪዲዮ ከቦታው","Every photo has GPS and time. Live video if you want."],["Signed report in 72 hours","በ72 ሰዓት የተፈረመ ሪፖርት","What was checked, what was found, and what we could not check."],["You decide","እርስዎ ይወስናሉ","Pay, negotiate or walk away, with evidence in your hand."]]},
@@ -1043,7 +1045,7 @@ const max=sg.scrollWidth-sg.clientWidth-4;if(sg.scrollLeft>=max)sg.scrollTo({lef
 /* ---------- community q&a ---------- */
 let qtopic="Property & building";
 $("qtopics").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;qtopic=b.textContent;document.querySelectorAll("#qtopics button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
-$("qform").addEventListener("submit",e=>{e.preventDefault();const q=$("qtext").value.trim();if(!q)return;
+$("qform").addEventListener("submit",e=>{e.preventDefault();const q=$("qtext").value.trim();if(!q)return;bev("ask_question",1);
 const body=`Topic: ${qtopic}\n\nQuestion:\n${q}\n\nFirst name: ${$("qname").value.trim()||"(not given)"}\nCity: ${$("qcity").value.trim()||"(not given)"}\nPublish with name and city: ${$("qok").checked?"Yes":"No, publish anonymously"}\n`;
 location.href="mailto:hello@balagerhub.com?subject="+encodeURIComponent("Community question: "+qtopic)+"&body="+encodeURIComponent(body);
 $("qmsg").textContent="Your email app should open with the question ready. Press Send. If nothing opens, email it to hello@balagerhub.com."});
@@ -1064,7 +1066,7 @@ fd.set("publish",([...$("xpub").children].find(b=>b.getAttribute("aria-pressed")
 files.forEach(f=>fd.append("files",f));
 btn.disabled=true;msg.textContent=files.length?"Sending your story and documents…":"Sending…";
 try{const r=await fetch("https://balager-counter.felleke.workers.dev/submit",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){$("xform").reset();$("xotherw").hidden=true;[...$("xstat").children].forEach(b=>b.setAttribute("aria-pressed","false"));msg.innerHTML="<b style='color:#34d399'>Thank you. Your experience reached us.</b> We’ll check it, and contact you if we need anything.";}
+if(r.ok&&j.ok){$("xform").reset();$("xotherw").hidden=true;[...$("xstat").children].forEach(b=>b.setAttribute("aria-pressed","false"));bev("buyer_story",1);msg.innerHTML="<b style='color:#34d399'>Thank you. Your experience reached us.</b> We’ll check it, and contact you if we need anything.";}
 else msg.textContent=j.error||"Sorry, it didn’t go through. Please try again, or email hello@balagerhub.com.";}
 catch(x){msg.textContent="Sorry, it didn’t go through (no connection?). Please try again, or email hello@balagerhub.com."}
 btn.disabled=false})}
@@ -1074,7 +1076,7 @@ const fd=new FormData();fd.set("email",$("memail").value.trim());fd.set("name",$
 fd.set("newsletter","1");fd.set("waitlist","1");fd.set("website",$("mhp").value);
 btn.disabled=true;msg.textContent="Joining…";
 try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){$("mform").reset();msg.innerHTML="<b style='color:#34d399'>You’re in. Thank you!</b> You’re on the membership waiting list and will get our newsletter.";}
+if(r.ok&&j.ok){$("mform").reset();bev("join_member",1);msg.innerHTML="<b style='color:#34d399'>You’re in. Thank you!</b> You’re on the membership waiting list and will get our newsletter.";}
 else msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";}
 catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again."}
 btn.disabled=false});
@@ -1087,7 +1089,7 @@ $("snyes").addEventListener("click",()=>{hide();openS(true)});$("snno").addEvent
 $("wl").addEventListener("submit",async e=>{e.preventDefault();const em=$("wlem").value.trim(),msg=$("wlmsg"),btn=$("wl").querySelector("button");
 const fd=new FormData();fd.set("email",em);fd.set("services","1");btn.disabled=true;msg.textContent="Joining…";
 try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){$("wl").reset();msg.innerHTML="<b style='color:#34d399'>You’re on the list.</b> We’ll email you when our services open.";}
+if(r.ok&&j.ok){$("wl").reset();bev("join_services",1);msg.innerHTML="<b style='color:#34d399'>You’re on the list.</b> We’ll email you when our services open.";}
 else msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";}
 catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again."}
 btn.disabled=false});
@@ -1119,6 +1121,23 @@ document.querySelectorAll(".dd a").forEach(a=>a.addEventListener("click",()=>{do
 
 /* phone menu: hide Selam while the menu is open */
 (function(){const m=document.querySelector(".menu");if(!m)return;new MutationObserver(()=>document.documentElement.classList.toggle("menuopen",m.classList.contains("open"))).observe(m,{attributes:true,attributeFilter:["class"]})})();
+
+/* ---------- what people do: sections reached, clicks and sign-ups (counted once per visit, no personal data) ---------- */
+window.bev=function(name,always){try{if(localStorage.getItem("bowner"))return;const k="be:"+name;if(!always&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");
+const u="https://balager-counter.felleke.workers.dev/ev?e="+encodeURIComponent(name)+"&src="+encodeURIComponent(sessionStorage.getItem("bsrc")||"");
+if(navigator.sendBeacon)navigator.sendBeacon(u);else fetch(u,{method:"POST",keepalive:true,mode:"no-cors"})}catch(e){}};
+(function(){
+if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){bev("sec:"+e.target.id);io.unobserve(e.target)}}),{threshold:.33});
+["money","problem","ratings","how","roadmap","verify","moving","ask","member","pricing","stories"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.hidden)io.observe(el)})}
+document.addEventListener("click",e=>{const t=e.target.closest("a,button");if(!t)return;
+if(t.classList.contains("getapp"))bev("get_app");
+else if((t.getAttribute("href")||"").includes("digitalmofa.com"))bev("mofa");
+else if(t.classList.contains("navcta"))bev("member_btn");
+else if(t.id==="selamBtn")bev("selam_open");
+else if(t.hasAttribute("data-install"))bev("install");
+else if(t.hasAttribute("data-simple"))bev("simple_mode");
+else if(t.id==="tabE")bev("tab_ethiopia")},true);
+})();
 </script>
 </body>
 </html>
