@@ -165,7 +165,8 @@ tr.best .got{color:#34d399}
 .getapp{color:var(--gold);text-decoration:none;white-space:nowrap}.getapp:hover{text-decoration:underline}
 #iosTip{position:fixed;left:16px;right:16px;bottom:18px;z-index:90;background:#121813;border:1px solid var(--gold);border-radius:18px;padding:16px 18px;color:var(--nink);box-shadow:0 18px 50px rgba(0,0,0,.5);max-width:420px;margin:auto}
 #iosTip ol{margin:8px 0 12px 20px;padding:0;color:var(--nmute);font-size:14px}#iosTip button{background:var(--gold);color:#141814;border:0;border-radius:999px;padding:9px 18px;font:600 14px Sora,sans-serif;cursor:pointer}
-html.standalone .navcta{display:none}
+.menu .menucta{display:none}
+@media(max-width:1000px){.menu .menucta{display:flex;justify-content:center;margin:10px 0 0 8px;color:#141814!important;font-weight:600}}
 [hidden]{display:none!important}
 @media(max-width:700px){#selamBtn.mini{padding:6px;gap:0}#selamBtn.mini>span:not(.av){display:none}}
 #selamBtn{transition:padding .2s}
@@ -430,7 +431,7 @@ footer a{color:var(--gold)}
 <a href="#moving">Moving home<small>Rules in plain words</small></a>
 <a href="#poa">Power of attorney<small>Online via Digital MoFA</small></a></div></div>
 <a href="#ask">Community</a>
-<button class="simplebtn" type="button" data-simple style="margin:6px 0 0 8px">Simple mode · ቀላል</button><button class="simplebtn instbtn" type="button" data-install hidden style="margin:6px 0 0 8px">📲 Install the app</button></nav>
+<a class="btn navcta menucta" href="#member">Be a member</a><button class="simplebtn" type="button" data-simple style="margin:6px 0 0 8px">Simple mode · ቀላል</button><button class="simplebtn instbtn" type="button" data-install hidden style="margin:6px 0 0 8px">📲 Install the app</button></nav>
 <button class="simplebtn navs" type="button" data-simple>Simple · ቀላል</button><a class="btn navcta" href="#member">Be a member</a>
 <button id="mbtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span></span></button>
 </div>
