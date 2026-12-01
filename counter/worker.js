@@ -139,10 +139,12 @@ async function keyOk(env, k) {
 const SCHEMA = `CREATE TABLE IF NOT EXISTS submissions (
   id TEXT PRIMARY KEY, at TEXT NOT NULL, country TEXT, dev TEXT NOT NULL, site TEXT, year TEXT, status TEXT,
   story TEXT NOT NULL, name TEXT, city TEXT, contact TEXT, publish TEXT, files TEXT, review TEXT DEFAULT 'new')`;
+const MEMBERS_SCHEMA = `CREATE TABLE IF NOT EXISTS members (
+  email TEXT PRIMARY KEY, name TEXT, city TEXT, newsletter INTEGER, waitlist INTEGER, country TEXT, at TEXT NOT NULL, updated TEXT)`;
 let schemaReady = false;
 async function db(env) {
   if (!env.DB) return null;
-  if (!schemaReady) { await env.DB.prepare(SCHEMA).run(); schemaReady = true; }
+  if (!schemaReady) { await env.DB.prepare(SCHEMA).run(); await env.DB.prepare(MEMBERS_SCHEMA).run(); schemaReady = true; }
   return env.DB;
 }
 const COLS = ["id", "at", "country", "dev", "site", "year", "status", "story", "name", "city", "contact", "publish", "files"];
@@ -206,6 +208,40 @@ async function sendMail(env, subject, text) {
     await cmd(msg + "\r\n.", "250"); await cmd("QUIT", "221").catch(() => {});
     return "sent";
   } finally { try { await sock.close(); } catch (e) {} }
+}
+
+// ---------- "Be a member": newsletter and membership waiting list ----------
+async function join(request, env, cors) {
+  const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": cors } });
+  const f = await request.formData().catch(() => null);
+  if (!f) return j({ ok: false, error: "bad form" }, 400);
+  if (f.get("website")) return j({ ok: true });
+  const email = String(f.get("email") || "").trim().toLowerCase().slice(0, 160);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return j({ ok: false, error: "Please enter a valid email address." }, 400);
+  const nl = f.get("newsletter") === "1" ? 1 : 0, wl = f.get("waitlist") === "1" ? 1 : 0;
+  if (!nl && !wl) return j({ ok: false, error: "Choose the newsletter, the waiting list, or both." }, 400);
+  const name = String(f.get("name") || "").trim().slice(0, 80), city = String(f.get("city") || "").trim().slice(0, 80);
+  const now = new Date().toISOString(), country = (request.cf && request.cf.country) || "";
+  try {
+    const D = await db(env);
+    if (D) {
+      await D.prepare(`INSERT INTO members (email,name,city,newsletter,waitlist,country,at,updated) VALUES (?,?,?,?,?,?,?,?)
+        ON CONFLICT(email) DO UPDATE SET name=COALESCE(NULLIF(excluded.name,''),name), city=COALESCE(NULLIF(excluded.city,''),city),
+        newsletter=MAX(newsletter,excluded.newsletter), waitlist=MAX(waitlist,excluded.waitlist), updated=excluded.updated`)
+        .bind(email, name, city, nl, wl, country, now, now).run();
+    } else {
+      const old = JSON.parse((await env.COUNTER.get("mem:" + email)) || "null") || { at: now };
+      await env.COUNTER.put("mem:" + email, JSON.stringify({ ...old, name: name || old.name || "", city: city || old.city || "", newsletter: nl || old.newsletter || 0, waitlist: wl || old.waitlist || 0, country, updated: now }));
+    }
+  } catch (e) { return j({ ok: false, error: "We couldn't save it right now. Please email hello@balagerhub.com." }, 503); }
+  return j({ ok: true });
+}
+async function allMembers(env) {
+  const D = await db(env);
+  if (D) return (await D.prepare("SELECT * FROM members ORDER BY at DESC LIMIT 5000").all()).results || [];
+  const out = [], list = await env.COUNTER.list({ prefix: "mem:", limit: 1000 });
+  for (const k of list.keys) { const r = JSON.parse((await env.COUNTER.get(k.name)) || "null"); if (r) out.push({ email: k.name.slice(4), ...r }); }
+  return out.sort((a, b) => (b.at || "").localeCompare(a.at || ""));
 }
 
 async function submit(request, env, cors, ctx) {
@@ -291,6 +327,12 @@ async function inbox(request, url, env) {
     return new Response(null, { status: 303, headers: { Location: "/inbox" } });
   }
   const subs = await allSubs(env);
+  if (url.pathname === "/inbox/members.csv") {
+    const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+    const ms = await allMembers(env);
+    const lines = [["email", "name", "city", "newsletter", "membership waiting list", "country", "joined"].join(",")].concat(ms.map(m => [m.email, m.name, m.city, m.newsletter ? "yes" : "no", m.waitlist ? "yes" : "no", m.country, m.at].map(q).join(",")));
+    return new Response("\ufeff" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="balager-members.csv"', "Cache-Control": "no-store" } });
+  }
   if (url.pathname === "/inbox/export.csv") {
     const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
     const head = ["id", "at", "country", "developer", "site", "year", "status", "story", "name", "city", "contact", "publish", "files"];
@@ -306,7 +348,11 @@ async function inbox(request, url, env) {
 <p><b>From:</b> ${esc(r.name) || "—"}, ${esc(r.city) || "—"} · <b>Contact:</b> ${esc(r.contact) || "—"}<br><b>Publish:</b> ${esc(r.publish) || "—"}</p><div class="files">${files}</div>
 <form method="post" action="/inbox/delete" onsubmit="return confirm('Delete this submission and its files for good?')"><input type="hidden" name="id" value="${esc(id)}"><button class="del">Delete</button></form></article>`);
   }
-  return html(`<main><p style="float:right;margin:6px 0"><a href="/stats">Visits</a> · <a href="/inbox/logout">Sign out</a></p><h1>Buyer experiences · ${rows.length}</h1><p><small>Newest first. Contact details are private: never publish them. Stored in ${env.DB ? "the D1 database" : "KV (no database bound yet)"} · <a href="/inbox/export.csv">Download all as a spreadsheet (CSV)</a></small></p>${rows.join("") || "<p>No submissions yet.</p>"}</main>`);
+  const ms = await allMembers(env);
+  const nlN = ms.filter(m => m.newsletter).length, wlN = ms.filter(m => m.waitlist).length;
+  const memBox = `<article><header><b>Members · ${ms.length}</b> <small>newsletter ${nlN} · membership waiting list ${wlN}</small></header>
+<p><a href="/inbox/members.csv">Download the email list (CSV)</a></p>${ms.slice(0, 8).map(m => `<small>${esc(m.email)} · ${esc(m.name) || "—"} · ${m.newsletter ? "newsletter" : ""}${m.newsletter && m.waitlist ? " + " : ""}${m.waitlist ? "waiting list" : ""} · ${esc((m.at || "").slice(0, 10))}</small>`).join("<br>")}${ms.length > 8 ? "<br><small>…</small>" : ""}</article>`;
+  return html(`<main><p style="float:right;margin:6px 0"><a href="/stats">Visits</a> · <a href="/inbox/logout">Sign out</a></p>${memBox}<h1>Buyer experiences · ${rows.length}</h1><p><small>Newest first. Contact details are private: never publish them. Stored in ${env.DB ? "the D1 database" : "KV (no database bound yet)"} · <a href="/inbox/export.csv">Download all as a spreadsheet (CSV)</a></small></p>${rows.join("") || "<p>No submissions yet.</p>"}</main>`);
 }
 
 export default {
@@ -315,6 +361,7 @@ export default {
     const url = new URL(request.url);
     const cors = ORIGINS.includes(origin) ? origin : ORIGINS[0];
     if (url.pathname === "/submit" && request.method === "POST") return submit(request, env, cors, ctx);
+    if (url.pathname === "/join" && request.method === "POST") return join(request, env, cors);
     if (url.pathname.startsWith("/inbox")) return inbox(request, url, env);
     if (url.pathname === "/apps") {
       return new Response(JSON.stringify(await appRates(env)), {

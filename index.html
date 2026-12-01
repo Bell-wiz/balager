@@ -207,6 +207,14 @@ html.standalone .navcta{display:none}
 .sdots i.on{background:#ff9bb3;width:18px;border-radius:4px}
 .gtitle{display:flex;align-items:center;gap:9px;font:600 17px Sora,sans-serif;color:var(--nink);margin:0 0 12px;letter-spacing:-.01em}
 .gtitle i{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 0 4px rgba(52,211,153,.18);flex:none}
+#member{scroll-margin-top:70px}
+.memgrid{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+@media(max-width:860px){.memgrid{grid-template-columns:1fr;gap:22px}}
+.mtick{margin-top:18px}
+.memform{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px}
+.mchk{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--mute);cursor:pointer;margin:4px 0}
+.mchk input{width:18px;height:18px;margin-top:2px;accent-color:var(--gold);flex:none}
+.mchk b{color:var(--ink)}
 tr.ref td{color:var(--nmute);border-top:1px dashed var(--nline)}
 .hsep{font-size:11px;letter-spacing:.08em;color:var(--nmute);padding:10px 0 0;border-top:1px dashed var(--nline);margin-top:4px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
@@ -423,7 +431,7 @@ footer a{color:var(--gold)}
 <a href="#poa">Power of attorney<small>Online via Digital MoFA</small></a></div></div>
 <a href="#ask">Community</a>
 <button class="simplebtn" type="button" data-simple style="margin:6px 0 0 8px">Simple mode · ቀላል</button><button class="simplebtn instbtn" type="button" data-install hidden style="margin:6px 0 0 8px">📲 Install the app</button></nav>
-<button class="simplebtn navs" type="button" data-simple>Simple · ቀላል</button><a class="btn navcta" href="#roadmap">Get started</a>
+<button class="simplebtn navs" type="button" data-simple>Simple · ቀላል</button><a class="btn navcta" href="#member">Get started</a>
 <button id="mbtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span></span></button>
 </div>
 <svg class="tibeb" aria-hidden="true"><rect width="100%" height="14" fill="url(#tb)"/></svg>
@@ -661,6 +669,27 @@ footer a{color:var(--gold)}
 <a class="jcard" href="mailto:hello@balagerhub.com?subject=Becoming%20a%20Balager%20ambassador&amp;body=My%20name%3A%0APhone%20/%20WhatsApp%3A%0ACommunity%20or%20association%3A%0ACity%20/%20country%3A%0AAbout%20how%20many%20members%3A%0A"><span class="jtop"><span class="jic"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="#34D399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><b>Become an ambassador</b><span class="jd">Bring Balager to your church, mosque or association.</span><span class="jtag" style="color:#34D399">Earn per member</span></a>
 </div>
 <p class="small" style="margin-top:14px">Each card opens an email to hello@balagerhub.com. We check every story before anything is published, and nothing goes public without your permission.</p>
+</div></section>
+
+<section class="band" id="member"><div class="wrap">
+<div class="memgrid">
+<div>
+<div class="eyebrow">Be a member</div>
+<h2>Stay close to home, <em class="s">from anywhere.</em></h2>
+<p class="lede">Subscribe to our newsletter for property insights and service updates, and join the waiting list for Balager membership.</p>
+<ul class="ticklist mtick"><li>Developer ratings and new evidence as it comes in</li><li>Rate changes worth knowing about</li><li>First access when membership and site visits open</li></ul>
+</div>
+<form class="qform memform" id="mform">
+<label for="memail">Email</label>
+<input id="memail" type="email" required autocomplete="email" placeholder="you@example.com">
+<div class="qrow"><div><label for="mname">First name (optional)</label><input id="mname" type="text" autocomplete="given-name"></div><div><label for="mcity">City where you live (optional)</label><input id="mcity" type="text" placeholder="Toronto"></div></div>
+<label class="mchk"><input type="checkbox" id="mnl" checked> <span><b>Newsletter</b> · property insights and service updates</span></label>
+<label class="mchk"><input type="checkbox" id="mwl" checked> <span><b>Membership waiting list</b> · be first in when it opens</span></label>
+<input type="text" id="mhp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+<button class="btn" type="submit">Join</button>
+<div class="small" id="mmsg" role="status">No spam. Unsubscribe any time by replying to any email. See our <a href="privacy.html" style="color:var(--gold)">privacy page</a>.</div>
+</form>
+</div>
 </div></section>
 
 <section class="band dark" id="pricing"><div class="wrap">
@@ -1041,6 +1070,17 @@ if(r.ok&&j.ok){$("xform").reset();$("xotherw").hidden=true;[...$("xstat").childr
 else msg.textContent=j.error||"Sorry, it didn’t go through. Please try again, or email hello@balagerhub.com.";}
 catch(x){msg.textContent="Sorry, it didn’t go through (no connection?). Please try again, or email hello@balagerhub.com."}
 btn.disabled=false})}
+/* ---------- Be a member: newsletter + membership waiting list ---------- */
+$("mform").addEventListener("submit",async e=>{e.preventDefault();const msg=$("mmsg"),btn=$("mform").querySelector("button[type=submit]");
+if(!$("mnl").checked&&!$("mwl").checked){msg.textContent="Choose the newsletter, the waiting list, or both.";return}
+const fd=new FormData();fd.set("email",$("memail").value.trim());fd.set("name",$("mname").value);fd.set("city",$("mcity").value);
+fd.set("newsletter",$("mnl").checked?"1":"0");fd.set("waitlist",$("mwl").checked?"1":"0");fd.set("website",$("mhp").value);
+btn.disabled=true;msg.textContent="Joining…";
+try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){$("mform").reset();$("mnl").checked=$("mwl").checked=true;msg.innerHTML="<b style='color:#34d399'>You’re in. Thank you!</b> We’ll be in touch with the first newsletter.";}
+else msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";}
+catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again."}
+btn.disabled=false});
 /* ---------- Selam nudge ---------- */
 {const nd=$("snudge");let seen=false;try{seen=!!sessionStorage.getItem("snudge")}catch(e){}
 const hide=()=>{nd.classList.remove("show");try{sessionStorage.setItem("snudge","1")}catch(e){}};
