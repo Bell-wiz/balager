@@ -94,7 +94,8 @@ html.menuopen #selamBtn,html.menuopen #snudge{display:none!important}
 .ticks span::before{content:"✦ ";color:var(--gold)}
 .glass{background:rgba(17,22,18,.86);border:1px solid var(--nline);border-radius:20px;padding:20px 22px;backdrop-filter:blur(6px)}
 .glass+.glass{margin-top:14px}
-.ghead{display:flex;justify-content:space-between;font-size:12px;color:var(--nmute);margin-bottom:6px}
+#hamt::-webkit-inner-spin-button,#hamt::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}#hamt{-moz-appearance:textfield}
+.ghead{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--nmute);margin-bottom:6px}
 .hrow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-top:1px solid var(--nline)}
 .hrow:first-of-type{border-top:0}
 .hrow b{font-weight:600}.hrow small{color:var(--nmute);font-size:12px;margin-left:6px}
@@ -495,7 +496,7 @@ footer a{color:var(--gold)}
 <div>
 <div class="glass" aria-label="Birr received for 100 dollars">
 <div class="gtitle"><i></i>Best rate today</div>
-<div class="ghead"><span>YOU SEND $100</span><span>BIRR RECEIVED</span></div>
+<div class="ghead"><label for="hamt" style="display:flex;align-items:center;gap:4px">YOU SEND $<input id="hamt" type="number" inputmode="decimal" min="1" value="100" aria-label="Dollars to send" style="width:72px;background:rgba(255,255,255,.08);border:1px solid var(--gold);border-radius:6px;color:var(--nink);font:inherit;font-weight:700;padding:3px 6px"></label><span>BIRR RECEIVED</span></div>
 <div id="herorows"></div>
 <div class="small" style="margin-top:8px">Bureau rate live from the Addis Forex Board. App rates are checked hourly from each app’s own calculator.</div>
 </div>
@@ -813,6 +814,7 @@ function rows(){
 const b=best();
 const live=apps.filter(a=>a.rate!=null).map(a=>({...a,v:Math.max(0,(amt*(1-(a.feePct||0)/100)-a.fee)*a.rate)}));
 live.sort((x,y)=>y.v-x.v);return {live,b}}
+let hamt=100;document.getElementById("hamt").addEventListener("input",e=>{const v=parseFloat(e.target.value);hamt=v>0?v:0;drawMoney()});
 function drawMoney(){
 const {live,b}=rows();
 $("mtable").innerHTML=live.map((a,i)=>`<tr class="${i===0?"best":""}"><td><b>${a.n}</b><small>${a.k}${getApp(a)}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r got">${amt?br(a.v):"—"}</td></tr>`).join("")
@@ -822,8 +824,8 @@ $("btable").innerHTML=R.bureaus.map(([n,bu,se,st],i)=>`<tr class="${i===0&&!st?"
 +`<tr class="ref"><td><b>NBE official rate</b><small>${day(R.nbeDate||R.date)}</small></td><td class="r">${R.nbe.toFixed(2)}</td><td class="r mhide">—</td><td class="r">${amt?br(amt*R.nbe):"—"}</td></tr>`;
 const top=live[0];
 $("mstrip").innerHTML=(top?`<div class="g">Best from abroad<b>${top.n} ${top.rate.toFixed(2)}</b></div>`:"")+`<div class="g">Best in Ethiopia, cash<b>${b[0]} ${b[1].toFixed(2)}</b></div><div>Official NBE rate<b>${R.nbe.toFixed(2)}</b></div>`;
-$("herorows").innerHTML=apps.filter(a=>a.rate!=null).map(a=>({n:a.n,s:a.feePct?a.feePct+"% fee":a.fee?"+$"+a.fee+" fee":"no fee",v:(100*(1-(a.feePct||0)/100)-a.fee)*a.rate})).sort((x,y)=>y.v-x.v).slice(0,3).map((a,i)=>`<div class="hrow ${i===0?"best":""}"><span><b>${a.n}</b><small>${a.s}</small></span><strong>${Math.round(a.v).toLocaleString("en-US")}</strong></div>`).join("")
-+`<div class="hsep">IF YOU’RE IN ETHIOPIA</div><div class="hrow"><span><b>${b[0]} bureau</b><small>cash</small></span><strong>${Math.round(100*b[1]).toLocaleString("en-US")}</strong></div>`;
+$("herorows").innerHTML=apps.filter(a=>a.rate!=null).map(a=>({n:a.n,s:a.feePct?a.feePct+"% fee":a.fee?"+$"+a.fee+" fee":"no fee",v:Math.max(0,(hamt*(1-(a.feePct||0)/100)-a.fee)*a.rate)})).sort((x,y)=>y.v-x.v).slice(0,3).map((a,i)=>`<div class="hrow ${i===0?"best":""}"><span><b>${a.n}</b><small>${a.s}</small></span><strong>${Math.round(a.v).toLocaleString("en-US")}</strong></div>`).join("")
++`<div class="hsep">IF YOU’RE IN ETHIOPIA</div><div class="hrow"><span><b>${b[0]} bureau</b><small>cash</small></span><strong>${Math.round(hamt*b[1]).toLocaleString("en-US")}</strong></div>`;
 }
 function drawBureaus(){
 $("bdate").textContent="· "+day(R.date);
