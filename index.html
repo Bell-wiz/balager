@@ -241,7 +241,8 @@ tr.ref td{color:var(--nmute);border-top:1px dashed var(--nline)}
 .levels li::before{content:counter(l);width:28px;height:28px;flex:none;border-radius:50%;border:1.5px solid #34d399;color:#34d399;display:grid;place-items:center;font-size:13px;font-weight:600}
 .wl{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
 .wl input{flex:1 1 180px;min-height:48px;border-radius:999px;border:0;padding:0 16px;font:16px Inter}
-#wlmsg,#wlmsg2{font-size:13px;margin-top:8px;min-height:1.4em;color:#ffd9e3}
+.soonbar{margin-top:70px;display:grid;grid-template-columns:1fr 1.1fr;gap:18px 34px;align-items:center;scroll-margin-top:90px}@media(max-width:860px){.soonbar{grid-template-columns:1fr}}
+#wlmsg{font-size:13px;margin-top:8px;min-height:1.4em;color:#ffd9e3}
 /* rules */
 .rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:32px}
 .rule{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
@@ -706,6 +707,13 @@ footer a{color:var(--gold)}
 <div class="plan vis"><div class="k">SITE VISIT</div><div class="p">~$100</div><div class="small">$50–150 per visit</div><ul><li>Independent inspector</li><li>GPS photos and video</li><li>Signed report on an agreed timeline</li></ul></div>
 <div class="plan"><div class="k">FOR DEVELOPERS</div><div class="p">$500</div><div class="small">per year</div><ul><li>Profile and right of reply</li><li>Never changes your score</li><li>Labelled clearly</li></ul></div>
 </div>
+<div class="vcard visit soonbar" id="soon">
+<div><div class="price" style="font-size:clamp(26px,3vw,34px)">Coming soon</div>
+<div style="color:#ffd9e3">Contract review and site visits are opening soon. Join the waiting list and we’ll tell you first.</div></div>
+<div class="soonform"><form class="wl" id="wl"><input id="wlem" type="email" required placeholder="you@example.com" aria-label="Your email"><button class="btn rose" type="submit">Join the waiting list for our services</button></form>
+<div id="wlmsg" role="status"></div>
+<div style="font-size:13px;color:#ffd9e3">Or email <b>hello@balagerhub.com</b></div></div>
+</div>
 <div class="visitrow" id="contract">
 <div><div class="eyebrow" style="margin-top:0">Contract review · check the agreement</div>
 <h2 style="margin-top:6px">Check the agreement <em class="s">before</em> you pay.</h2>
@@ -713,12 +721,7 @@ footer a{color:var(--gold)}
 <p class="small">Good before you sign, before a down payment, or when a developer sends a new or changed agreement.</p></div>
 <div class="vcard visit">
 <div class="k">CONTRACT REVIEW</div>
-<div class="price" style="font-size:clamp(26px,3vw,34px)">Coming soon</div>
-<div style="color:#ffd9e3">Join the waiting list and we’ll tell you first.</div>
 <ul class="ticklist"><li>Independent and verified lawyer</li><li>Every cost and payment stage listed</li><li>Price-rise, penalty and fee clauses flagged</li><li>Documents checked against the contract</li><li>Plain-language summary of what you’re signing</li></ul>
-<form class="wl" id="wl2"><input id="wlem2" type="email" required placeholder="you@example.com" aria-label="Your email"><button class="btn rose" type="submit">Join the waiting list for our services</button></form>
-<div id="wlmsg2" role="status"></div>
-<div style="font-size:13px;color:#ffd9e3">Or email <b>hello@balagerhub.com</b></div>
 </div>
 </div>
 <div class="visitrow" id="visit">
@@ -728,12 +731,7 @@ footer a{color:var(--gold)}
 <p class="small">Good before a down payment, before each instalment, or when a family member’s report doesn’t add up.</p></div>
 <div class="vcard visit">
 <div class="k">SITE VERIFICATION VISIT</div>
-<div class="price" style="font-size:clamp(26px,3vw,34px)">Coming soon</div>
-<div style="color:#ffd9e3">Join the waiting list and we’ll tell you first.</div>
 <ul class="ticklist"><li>GPS and time-stamped photos and video</li><li>Standard checklist, findings, limits</li><li>With Credible Inspector on a signed report</li><li>Delivered within agreed timeline</li></ul>
-<form class="wl" id="wl"><input id="wlem" type="email" required placeholder="you@example.com" aria-label="Your email"><button class="btn rose" type="submit">Join the waiting list for our services</button></form>
-<div id="wlmsg" role="status"></div>
-<div style="font-size:13px;color:#ffd9e3">Or email <b>hello@balagerhub.com</b></div>
 </div>
 </div>
 <div class="eyebrow" style="margin-top:70px">Three rounds, like a coffee ceremony</div>
@@ -763,7 +761,7 @@ footer a{color:var(--gold)}
 <section class="band dark" style="padding-top:20px"><div class="wrap final">
 <h2>Come home with <em class="s">confidence.</em></h2>
 <p class="lede" style="margin-inline:auto">Daily rates and checklists are free. The first site visits open soon. Questions? Write to hello@balagerhub.com.</p>
-<div class="cta"><a class="btn" href="#visit">Join the waiting list</a><a class="btn ghost" href="#roadmap">Start my checklist</a></div>
+<div class="cta"><a class="btn" href="#soon">Join the waiting list</a><a class="btn ghost" href="#roadmap">Start my checklist</a></div>
 </div></section>
 
 <footer class="band" style="padding-top:0"><div class="wrap">
@@ -1120,7 +1118,7 @@ const hide=()=>{nd.classList.remove("show");try{sessionStorage.setItem("snudge",
 if(!seen)setTimeout(()=>{if(!sp.classList.contains("open")&&!$("simple").classList.contains("open"))nd.classList.add("show")},8000);
 $("snyes").addEventListener("click",()=>{hide();openS(true)});$("snno").addEventListener("click",hide);$("snmem").addEventListener("click",()=>{hide();const m=$("member");m.scrollIntoView({behavior:"smooth",block:"start"});history.replaceState(null,"","#member");setTimeout(()=>{try{$("memail").focus({preventScroll:true})}catch(x){}},700)});sb.addEventListener("click",hide)}
 /* ---------- waiting list ---------- */
-[["wl","wlem","wlmsg"],["wl2","wlem2","wlmsg2"]].forEach(([F,E,M])=>$(F).addEventListener("submit",async e=>{e.preventDefault();const em=$(E).value.trim(),msg=$(M),btn=$(F).querySelector("button");
+[["wl","wlem","wlmsg"]].forEach(([F,E,M])=>$(F).addEventListener("submit",async e=>{e.preventDefault();const em=$(E).value.trim(),msg=$(M),btn=$(F).querySelector("button");
 const fd=new FormData();fd.set("email",em);fd.set("services","1");btn.disabled=true;msg.textContent="Joining…";
 try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
 if(r.ok&&j.ok){$(F).reset();bev("join_services",1);msg.innerHTML="<b style='color:#34d399'>You’re on the list.</b> We’ll email you when our services open.";}
