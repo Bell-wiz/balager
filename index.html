@@ -493,9 +493,9 @@ footer a{color:var(--gold)}
 <div class="ticks"><span>Scores are never for sale</span><span>NBE-licensed channels only</span><span>Every check dated and signed</span></div>
 </div>
 <div>
-<div class="glass" aria-label="Birr received for 500 dollars">
+<div class="glass" aria-label="Birr received for 100 dollars">
 <div class="gtitle"><i></i>Best rate today</div>
-<div class="ghead"><span>YOU SEND $500</span><span>BIRR RECEIVED</span></div>
+<div class="ghead"><span>YOU SEND $100</span><span>BIRR RECEIVED</span></div>
 <div id="herorows"></div>
 <div class="small" style="margin-top:8px">Bureau rate live from the Addis Forex Board. App rates are checked hourly from each app’s own calculator.</div>
 </div>
@@ -822,8 +822,8 @@ $("btable").innerHTML=R.bureaus.map(([n,bu,se,st],i)=>`<tr class="${i===0&&!st?"
 +`<tr class="ref"><td><b>NBE official rate</b><small>${day(R.nbeDate||R.date)}</small></td><td class="r">${R.nbe.toFixed(2)}</td><td class="r mhide">—</td><td class="r">${amt?br(amt*R.nbe):"—"}</td></tr>`;
 const top=live[0];
 $("mstrip").innerHTML=(top?`<div class="g">Best from abroad<b>${top.n} ${top.rate.toFixed(2)}</b></div>`:"")+`<div class="g">Best in Ethiopia, cash<b>${b[0]} ${b[1].toFixed(2)}</b></div><div>Official NBE rate<b>${R.nbe.toFixed(2)}</b></div>`;
-$("herorows").innerHTML=apps.filter(a=>a.rate!=null).map(a=>({n:a.n,s:a.feePct?a.feePct+"% fee":a.fee?"+$"+a.fee+" fee":"no fee",v:(500*(1-(a.feePct||0)/100)-a.fee)*a.rate})).sort((x,y)=>y.v-x.v).slice(0,3).map((a,i)=>`<div class="hrow ${i===0?"best":""}"><span><b>${a.n}</b><small>${a.s}</small></span><strong>${Math.round(a.v).toLocaleString("en-US")}</strong></div>`).join("")
-+`<div class="hsep">IF YOU’RE IN ETHIOPIA</div><div class="hrow"><span><b>${b[0]} bureau</b><small>cash</small></span><strong>${Math.round(500*b[1]).toLocaleString("en-US")}</strong></div>`;
+$("herorows").innerHTML=apps.filter(a=>a.rate!=null).map(a=>({n:a.n,s:a.feePct?a.feePct+"% fee":a.fee?"+$"+a.fee+" fee":"no fee",v:(100*(1-(a.feePct||0)/100)-a.fee)*a.rate})).sort((x,y)=>y.v-x.v).slice(0,3).map((a,i)=>`<div class="hrow ${i===0?"best":""}"><span><b>${a.n}</b><small>${a.s}</small></span><strong>${Math.round(a.v).toLocaleString("en-US")}</strong></div>`).join("")
++`<div class="hsep">IF YOU’RE IN ETHIOPIA</div><div class="hrow"><span><b>${b[0]} bureau</b><small>cash</small></span><strong>${Math.round(100*b[1]).toLocaleString("en-US")}</strong></div>`;
 }
 function drawBureaus(){
 $("bdate").textContent="· "+day(R.date);
