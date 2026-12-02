@@ -241,7 +241,7 @@ tr.ref td{color:var(--nmute);border-top:1px dashed var(--nline)}
 .levels li::before{content:counter(l);width:28px;height:28px;flex:none;border-radius:50%;border:1.5px solid #34d399;color:#34d399;display:grid;place-items:center;font-size:13px;font-weight:600}
 .wl{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
 .wl input{flex:1 1 180px;min-height:48px;border-radius:999px;border:0;padding:0 16px;font:16px Inter}
-#wlmsg{font-size:13px;margin-top:8px;min-height:1.4em;color:#ffd9e3}
+#wlmsg,#wlmsg2{font-size:13px;margin-top:8px;min-height:1.4em;color:#ffd9e3}
 /* rules */
 .rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:32px}
 .rule{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
@@ -426,6 +426,7 @@ footer a{color:var(--gold)}
 <a href="#verify">How we check<small>Scoring and the seven levels</small></a></div></div>
 <div class="mg"><button class="mt" type="button" aria-expanded="false">Our services<span aria-hidden="true">▾</span></button><div class="dd" data-g="Our services">
 <a href="#visit">Site visits<small>An inspector goes for you · ~$100</small></a>
+<a href="#contract">Contract review<small>A verified lawyer checks it · know every cost</small></a>
 <a href="#pricing">Plans and prices<small>Free, Premium, for developers</small></a></div></div>
 <div class="mg"><button class="mt" type="button" aria-expanded="false">Guides<span aria-hidden="true">▾</span></button><div class="dd" data-g="Guides">
 <a href="#how">How it works<small>Step by step, six tasks</small></a>
@@ -717,6 +718,21 @@ footer a{color:var(--gold)}
 <ul class="ticklist"><li>GPS and time-stamped photos and video</li><li>Standard checklist, findings, limits</li><li>With Credible Inspector on a signed report</li><li>Delivered within agreed timeline</li></ul>
 <form class="wl" id="wl"><input id="wlem" type="email" required placeholder="you@example.com" aria-label="Your email"><button class="btn rose" type="submit">Join the waiting list for our services</button></form>
 <div id="wlmsg" role="status"></div>
+<div style="font-size:13px;color:#ffd9e3">Or email <b>hello@balagerhub.com</b></div>
+</div>
+</div>
+<div class="visitrow" id="contract">
+<div><div class="eyebrow" style="margin-top:0">Contract review · check the agreement</div>
+<h2 style="margin-top:6px">Check the agreement <em class="s">before</em> you pay.</h2>
+<p class="lede">An independent and verified lawyer reviews the contract and documents so you know every cost: no hidden price rises, fees or surprises.</p>
+<p class="small">Good before you sign, before a down payment, or when a developer sends a new or changed agreement.</p></div>
+<div class="vcard visit">
+<div class="k">CONTRACT REVIEW</div>
+<div class="price" style="font-size:clamp(26px,3vw,34px)">Coming soon</div>
+<div style="color:#ffd9e3">Join the waiting list and we’ll tell you first.</div>
+<ul class="ticklist"><li>Independent and verified lawyer</li><li>Every cost and payment stage listed</li><li>Price-rise, penalty and fee clauses flagged</li><li>Documents checked against the contract</li><li>Plain-language summary of what you’re signing</li></ul>
+<form class="wl" id="wl2"><input id="wlem2" type="email" required placeholder="you@example.com" aria-label="Your email"><button class="btn rose" type="submit">Join the waiting list for our services</button></form>
+<div id="wlmsg2" role="status"></div>
 <div style="font-size:13px;color:#ffd9e3">Or email <b>hello@balagerhub.com</b></div>
 </div>
 </div>
@@ -1104,13 +1120,13 @@ const hide=()=>{nd.classList.remove("show");try{sessionStorage.setItem("snudge",
 if(!seen)setTimeout(()=>{if(!sp.classList.contains("open")&&!$("simple").classList.contains("open"))nd.classList.add("show")},8000);
 $("snyes").addEventListener("click",()=>{hide();openS(true)});$("snno").addEventListener("click",hide);$("snmem").addEventListener("click",()=>{hide();const m=$("member");m.scrollIntoView({behavior:"smooth",block:"start"});history.replaceState(null,"","#member");setTimeout(()=>{try{$("memail").focus({preventScroll:true})}catch(x){}},700)});sb.addEventListener("click",hide)}
 /* ---------- waiting list ---------- */
-$("wl").addEventListener("submit",async e=>{e.preventDefault();const em=$("wlem").value.trim(),msg=$("wlmsg"),btn=$("wl").querySelector("button");
+[["wl","wlem","wlmsg"],["wl2","wlem2","wlmsg2"]].forEach(([F,E,M])=>$(F).addEventListener("submit",async e=>{e.preventDefault();const em=$(E).value.trim(),msg=$(M),btn=$(F).querySelector("button");
 const fd=new FormData();fd.set("email",em);fd.set("services","1");btn.disabled=true;msg.textContent="Joining…";
 try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){$("wl").reset();bev("join_services",1);msg.innerHTML="<b style='color:#34d399'>You’re on the list.</b> We’ll email you when our services open.";}
+if(r.ok&&j.ok){$(F).reset();bev("join_services",1);msg.innerHTML="<b style='color:#34d399'>You’re on the list.</b> We’ll email you when our services open.";}
 else msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";}
 catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again."}
-btn.disabled=false});
+btn.disabled=false}));
 }
 
 /* App: installable from the site (PWA) */
