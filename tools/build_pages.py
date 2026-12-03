@@ -14,6 +14,10 @@ PAGES = {
         "title": "Guides · ባላገር Balager · Fayda, Yellow Card, power of attorney, moving home",
         "desc": "Step-by-step guides for Ethiopians abroad: Fayda ID, Yellow Card, telebirr, power of attorney via Digital MoFA, buying a home and the rules for moving home.",
     },
+    "developers": {
+        "title": "Developer ratings · ባላገር Balager · Addis Ababa real estate developers scored",
+        "desc": "Independent ratings of Addis Ababa real estate developers for Ethiopians abroad: scores out of 100 from court records, licences, handover history and site visits, plus real buyer stories.",
+    },
 }
 
 def ver(name):

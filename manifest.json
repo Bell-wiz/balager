@@ -15,6 +15,6 @@
   ],
   "shortcuts": [
     { "name": "Exchange rates", "url": "/?src=app#money" },
-    { "name": "Developer ratings", "url": "/?src=app#ratings" }
+    { "name": "Developer ratings", "url": "/developers?src=app" }
   ]
 }

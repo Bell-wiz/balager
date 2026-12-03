@@ -1,11 +1,12 @@
 {
 const $=id=>document.getElementById(id)||document.createElement("div");
 /* ---------- pages: links to a section that lives on another page ---------- */
-const GUIDES=new Set(["how","roadmap","moving","poa","fayda"]),ONGUIDES=!!document.getElementById("gtop");
-const pageFor=id=>GUIDES.has(id)?"/guides":"/";
-if(!ONGUIDES&&GUIDES.has(location.hash.slice(1)))location.replace("/guides"+location.hash);
+const PAGEOF={how:"guides",roadmap:"guides",moving:"guides",poa:"guides",fayda:"guides",ratings:"developers",stories:"developers",verify:"developers",share:"developers"};
+const CUR=document.getElementById("gtop")?"guides":document.getElementById("dtop")?"developers":"";
+const pageOf=id=>PAGEOF[id]||"";
+if(!CUR&&pageOf(location.hash.slice(1)))location.replace("/"+pageOf(location.hash.slice(1))+location.hash);
 document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented)return;const id=a.getAttribute("href").slice(1);if(!id)return;
-const here=ONGUIDES?GUIDES.has(id):!GUIDES.has(id);if(here||document.getElementById(id))return;e.preventDefault();location.href=pageFor(id)+"#"+id});
+if(pageOf(id)===CUR||document.getElementById(id))return;e.preventDefault();location.href="/"+pageOf(id)+"#"+id});
 /* ---------- menu ---------- */
 const mb=$("mbtn"),menu=$("menu");
 mb.addEventListener("click",()=>{const o=menu.classList.toggle("open");mb.setAttribute("aria-expanded",String(o))});
