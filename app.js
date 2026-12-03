@@ -200,7 +200,7 @@ function liveFacts(){try{const b=best();const ap=bestSend(100).slice(0,3).map(x=
 function aiHtml(text,src){const byN={};(src||[]).forEach(s=>byN[s.n]=s);const link=s=>{const h=s.u.includes("#")?"#"+s.u.split("#")[1]:s.u;return `href="${esc(h)}" data-go="${esc(h.replace("#",""))}"`};
 let h=esc(text).replace(/\[(\d)\]/g,(m,n)=>byN[n]?`<a class="cite" ${link(byN[n])}>[${n}]</a>`:"");
 h=h.split(/\n+/).map(l=>/^\s*[-•*]\s+/.test(l)?"• "+l.replace(/^\s*[-•*]\s+/,""):l).join("<br>");
-if(src&&src.length)h+=`<div class="ssrc">From: ${src.map(s=>`<a ${link(s)}>${esc(s.t)}</a>`).join(" · ")}</div>`;return h}
+const uniq=(src||[]).filter((s,i,a)=>a.findIndex(x=>x.u===s.u)===i);if(uniq.length)h+=`<div class="ssrc">From: ${uniq.map(s=>`<a ${link(s)}>${esc(s.t)}</a>`).join(" · ")}</div>`;return h}
 async function answer(q){const t=q.toLowerCase();
 if(QUICK.test(t)||(/send|remit|\$\s?\d|dollar/.test(t)&&/\d/.test(t)&&!/fee (when|for) buy|property/.test(t)))return ruleAnswer(q);
 lastQ=q;const d=document.createElement("div");d.className="msg bot typing";d.innerHTML="<i></i><i></i><i></i>";slog.appendChild(d);slog.scrollTop=slog.scrollHeight;
