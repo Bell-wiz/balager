@@ -1,8 +1,8 @@
 {
 const $=id=>document.getElementById(id)||document.createElement("div");
 /* ---------- pages: links to a section that lives on another page ---------- */
-const PAGEOF={how:"guides",roadmap:"guides",moving:"guides",poa:"guides",fayda:"guides",ratings:"developers",stories:"developers",verify:"developers",share:"developers"};
-const CUR=document.getElementById("gtop")?"guides":document.getElementById("dtop")?"developers":"";
+const PAGEOF={how:"guides",roadmap:"guides",moving:"guides",poa:"guides",fayda:"guides",ratings:"developers",stories:"developers",verify:"developers",share:"developers",contract:"services",visit:"services",pricing:"services",soon:"services"};
+const CUR=document.getElementById("gtop")?"guides":document.getElementById("dtop")?"developers":document.getElementById("stop")?"services":"";
 const pageOf=id=>PAGEOF[id]||"";
 if(!CUR&&pageOf(location.hash.slice(1)))location.replace("/"+pageOf(location.hash.slice(1))+location.hash);
 document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented)return;const id=a.getAttribute("href").slice(1);if(!id)return;
@@ -332,7 +332,7 @@ btn.disabled=false});
 {const nd=$("snudge");let seen=false;try{seen=!!sessionStorage.getItem("snudge")}catch(e){}
 const hide=()=>{nd.classList.remove("show");try{sessionStorage.setItem("snudge","1")}catch(e){}};
 if(!seen)setTimeout(()=>{if(!sp.classList.contains("open")&&!$("simple").classList.contains("open"))nd.classList.add("show")},8000);
-$("snyes").addEventListener("click",()=>{hide();openS(true)});$("snno").addEventListener("click",hide);$("snmem").addEventListener("click",()=>{hide();const m=$("member");m.scrollIntoView({behavior:"smooth",block:"start"});history.replaceState(null,"","#member");setTimeout(()=>{try{$("memail").focus({preventScroll:true})}catch(x){}},700)});sb.addEventListener("click",hide)}
+$("snyes").addEventListener("click",()=>{hide();openS(true)});$("snno").addEventListener("click",hide);$("snmem").addEventListener("click",()=>{hide();if(!document.getElementById("member")){location.href="/#member";return}const m=$("member");m.scrollIntoView({behavior:"smooth",block:"start"});history.replaceState(null,"","#member");setTimeout(()=>{try{$("memail").focus({preventScroll:true})}catch(x){}},700)});sb.addEventListener("click",hide)}
 /* ---------- waiting list ---------- */
 [["wl","wlem","wlmsg"]].forEach(([F,E,M])=>$(F).addEventListener("submit",async e=>{e.preventDefault();const em=$(E).value.trim(),msg=$(M),btn=$(F).querySelector("button");
 const fd=new FormData();fd.set("email",em);fd.set("services","1");btn.disabled=true;msg.textContent="Joining…";

@@ -18,6 +18,10 @@ PAGES = {
         "title": "Developer ratings · ባላገር Balager · Addis Ababa real estate developers scored",
         "desc": "Independent ratings of Addis Ababa real estate developers for Ethiopians abroad: scores out of 100 from court records, licences, handover history and site visits, plus real buyer stories.",
     },
+    "services": {
+        "title": "Our services · ባላገር Balager · contract review and site visits in Ethiopia",
+        "desc": "Independent help on the ground for Ethiopians abroad: contract review by a verified lawyer, site verification visits by an inspector, and Balager plans and prices.",
+    },
 }
 
 def ver(name):
