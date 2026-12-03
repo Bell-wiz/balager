@@ -141,7 +141,9 @@ $("panel").innerHTML=`<h3>${x.t}<small>${x.a}</small></h3><p style="color:var(--
 ready()}
 function ready(){const d=done[tab+task];$("ready").textContent=d.filter(Boolean).length+" of "+d.length+" ready"}
 function openTask(name){for(const k of Object.keys(T)){const i=T[k].findIndex(x=>x.t===name);if(i>=0){tab=k;task=i;drawTabs();drawTasks();drawPanel();const r=$("roadmap");if(r)r.scrollIntoView({behavior:"smooth"});return true}}return false}
-const HASHTASK={"#poa":"Power of attorney","#fayda":"Fayda digital ID"};
+const HASHTASK={"#fayda":"Fayda digital ID"};
+{const pb=document.getElementById("poabox");let P=null;for(const k of Object.keys(T)){const x=T[k].find(x=>x.t==="Power of attorney");if(x)P=x}
+if(pb&&P)pb.innerHTML=`<div class="poagrid"><div class="rule"><h3>The facts</h3><ul>${P.f.map(([k,v])=>`<li><b>${k}:</b> ${v}</li>`).join("")}</ul></div><div class="rule"><h3>Do this</h3><ul>${P.c.map(x=>`<li>${x}</li>`).join("")}</ul></div><div class="rule warn"><h3>Watch out</h3><ul>${P.w.map(x=>`<li>${x}</li>`).join("")}</ul></div></div><div class="poalinks">${P.l.map(([t,u])=>`<a class="btn${u.includes("amh")?" ghost":""}" href="${u}" target="_blank" rel="noopener">${t}</a>`).join("")}</div>`}
 const fromHash=()=>{const n=HASHTASK[location.hash];if(n)setTimeout(()=>openTask(n),60)};
 addEventListener("hashchange",fromHash);fromHash();
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tab=b.textContent;task=tab==="Property"?2:0;drawTabs();drawTasks();drawPanel()});
