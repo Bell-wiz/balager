@@ -1,0 +1,385 @@
+{
+const $=id=>document.getElementById(id)||document.createElement("div");
+/* ---------- pages: links to a section that lives on another page ---------- */
+const GUIDES=new Set(["how","roadmap","moving","poa","fayda"]),ONGUIDES=!!document.getElementById("gtop");
+const pageFor=id=>GUIDES.has(id)?"/guides":"/";
+if(!ONGUIDES&&GUIDES.has(location.hash.slice(1)))location.replace("/guides"+location.hash);
+document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented)return;const id=a.getAttribute("href").slice(1);if(!id)return;
+const here=ONGUIDES?GUIDES.has(id):!GUIDES.has(id);if(here||document.getElementById(id))return;e.preventDefault();location.href=pageFor(id)+"#"+id});
+/* ---------- menu ---------- */
+const mb=$("mbtn"),menu=$("menu");
+mb.addEventListener("click",()=>{const o=menu.classList.toggle("open");mb.setAttribute("aria-expanded",String(o))});
+menu.addEventListener("click",e=>{if(e.target.tagName==="A"){menu.classList.remove("open");mb.setAttribute("aria-expanded","false")}});
+
+/* ---------- submenus ---------- */
+const mgs=[...document.querySelectorAll(".mg")];
+const closeMg=x=>mgs.forEach(g=>{if(g!==x){g.classList.remove("open");g.querySelector(".mt").setAttribute("aria-expanded","false")}});
+mgs.forEach(g=>{const b=g.querySelector(".mt");b.addEventListener("click",e=>{e.stopPropagation();const o=!g.classList.contains("open");closeMg(g);g.classList.toggle("open",o);b.setAttribute("aria-expanded",String(o))});
+g.querySelectorAll(".dd a").forEach(a=>a.addEventListener("click",()=>closeMg(null)))});
+document.addEventListener("click",e=>{if(!e.target.closest(".mg"))closeMg(null)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMg(null)});
+/* ---------- rates ---------- */
+const NAMES={ammann:"Ammann",ayotan:"Ayotan",dbh:"DBH",ethio:"Ethio",fourx:"Four X",global:"Global",grace:"Grace General",haron:"Haron",robust:"Robust",rooha:"Rooha",sheba:"Sheba",sibrat:"Sibrat",taypay:"Taypay",walia:"Walia",yoga:"Yoga"};
+let R={date:"2026-11-26",nbe:160.79,bureaus:[["Rooha",183.08,186.74,""],["Ammann",183,186.66,""],["Ethio",183,186.29,""],["Global",183,186.66,""],["Walia",183,186.66,""],["Taypay",183,186.66,""],["DBH",182.34,185.99,""],["Haron",182,185.64,"23 Nov"]]};
+const apps=[
+{n:"Taptap Send",url:"https://www.taptapsend.com/",k:"International app",to:"Bank, mobile wallet",rate:180.75,fee:0,note:"180.75, no fee (28 Nov)"},
+{n:"Xe",url:"https://www.xe.com/send-money/",k:"Via Ria (NBE-licensed)",to:"Bank",rate:181,fee:0,feePct:5,note:"181.00, 5% fee (28 Nov)"},
+{n:"CBE Connect",ios:"https://apps.apple.com/app/id6753888802",play:"CBE Connect",k:"CBE with StarPay",to:"Banks, USD wallet",rate:null,note:"In-app quote"},
+{n:"CBE EthioDirect",ios:"https://apps.apple.com/app/id1602064491",play:"EthioDirect CBE",web:"https://combanketh.et/ways-of-banking/cbe-ethio-direct",k:"CBE",to:"Bank, CBE Birr",rate:null,note:"In-app quote"},
+{n:"telebirr Remit",ios:"https://apps.apple.com/app/id6642675033",play:"telebirr Remit",k:"Ethio Telecom",to:"telebirr wallet",rate:null,note:"In-app quote"},
+{n:"Awash / Abyssinia Remit",k:"Ethiopian banks",to:"Bank account",rate:null,note:"Collecting"},
+{n:"Western Union",url:"https://www.westernunion.com/",k:"International",to:"Bank, cash pickup",rate:161.455,fee:0.99,note:"161.46, $0.99 fee (28 Nov)"}];
+let amt=500;
+/* app link: the company's own site, or the right store for this phone */
+const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),ANDROID=/android/i.test(navigator.userAgent);
+const appUrl=a=>a.url||(IOS&&a.ios)||(a.play&&(ANDROID||!a.web)?(ANDROID?"https://play.google.com/store/search?q="+encodeURIComponent(a.play)+"&c=apps":a.ios):a.web)||a.ios||"";
+const getApp=a=>{const u=appUrl(a);return u?` · <a class="getapp" href="${u}" target="_blank" rel="noopener nofollow">Get the app ↗</a>`:""};
+const day=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+const br=v=>"ETB "+Math.round(v).toLocaleString("en-US");
+const best=()=>R.bureaus.find(b=>!b[3])||R.bureaus[0];
+function rows(){
+const b=best();
+const live=apps.filter(a=>a.rate!=null).map(a=>({...a,v:Math.max(0,(amt*(1-(a.feePct||0)/100)-a.fee)*a.rate)}));
+live.sort((x,y)=>y.v-x.v);return {live,b}}
+let hamt=100;$("hamt").addEventListener("input",e=>{const v=parseFloat(e.target.value);hamt=v>0?v:0;drawMoney()});
+function drawMoney(){
+const {live,b}=rows();
+$("mtable").innerHTML=live.map((a,i)=>`<tr class="${i===0?"best":""}"><td><b>${a.n}</b><small>${a.k}${getApp(a)}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r got">${amt?br(a.v):"—"}</td></tr>`).join("")
++apps.filter(a=>a.rate==null).map(a=>`<tr><td><b>${a.n}</b><small>${a.k}${getApp(a)}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r soon">Live soon</td></tr>`).join("")
++`<tr class="ref"><td><b>NBE official rate</b><small>for comparison</small></td><td class="mhide">—</td><td>${R.nbe.toFixed(2)} (${day(R.nbeDate||R.date)})</td><td class="r">${amt?br(amt*R.nbe):"—"}</td></tr>`;
+$("btable").innerHTML=R.bureaus.map(([n,bu,se,st],i)=>`<tr class="${i===0&&!st?"best":""}"><td><b>${n}</b>${st?`<small>last update ${st}</small>`:""}</td><td class="r">${bu.toFixed(2)}</td><td class="r mhide">${se.toFixed(2)}</td><td class="r got">${amt?br(amt*bu):"—"}</td></tr>`).join("")
++`<tr class="ref"><td><b>NBE official rate</b><small>${day(R.nbeDate||R.date)}</small></td><td class="r">${R.nbe.toFixed(2)}</td><td class="r mhide">—</td><td class="r">${amt?br(amt*R.nbe):"—"}</td></tr>`;
+const top=live[0];
+$("mstrip").innerHTML=(top?`<div class="g">Best from abroad<b>${top.n} ${top.rate.toFixed(2)}</b></div>`:"")+`<div class="g">Best in Ethiopia, cash<b>${b[0]} ${b[1].toFixed(2)}</b></div><div>Official NBE rate<b>${R.nbe.toFixed(2)}</b></div>`;
+$("herorows").innerHTML=apps.filter(a=>a.rate!=null).map(a=>({n:a.n,s:a.feePct?a.feePct+"% fee":a.fee?"+$"+a.fee+" fee":"no fee",v:Math.max(0,(hamt*(1-(a.feePct||0)/100)-a.fee)*a.rate)})).sort((x,y)=>y.v-x.v).slice(0,3).map((a,i)=>`<div class="hrow ${i===0?"best":""}"><span><b>${a.n}</b><small>${a.s}</small></span><strong>${Math.round(a.v).toLocaleString("en-US")}</strong></div>`).join("")
++`<div class="hsep">IF YOU’RE IN ETHIOPIA</div><div class="hrow"><span><b>${b[0]} bureau</b><small>cash</small></span><strong>${Math.round(hamt*b[1]).toLocaleString("en-US")}</strong></div>`;
+}
+function drawBureaus(){
+$("bdate").textContent="· "+day(R.date);
+const b=best();$("prem").textContent=Math.round((b[1]/R.nbe-1)*100)+"%";
+const ba=apps.filter(x=>x.rate!=null).map(x=>({n:x.n,r:x.rate,v:(500*(1-(x.feePct||0)/100)-x.fee)*x.rate})).sort((x,y)=>y.v-x.v)[0];
+$("pilltxt").textContent=(ba?`Best from abroad: ${ba.n} ${ba.r.toFixed(2)} · `:"")+`Best bureau: ${b[0]} ${b[1].toFixed(2)} · NBE ${R.nbe.toFixed(2)} · ${day(R.date)}`;
+const items=R.bureaus.slice(0,5).map(x=>`<span><b>${x[0]}</b>${x[1].toFixed(2)} buys</span>`).concat([`<span><b>NBE</b>${R.nbe.toFixed(2)} · ${day(R.nbeDate||R.date)}</span>`,`<span><b>Western Union</b>${(apps.find(a=>a.n==="Western Union")||{rate:161.45}).rate.toFixed(2)}</span>`,`<span><b>Taptap Send</b>${(apps.find(a=>a.n==="Taptap Send")||{rate:180.75}).rate.toFixed(2)} · no fee</span>`,`<span><b>Remittances 2025/26</b>$8.2bn</span>`,`<span><b>Site visits</b>from ~$100</span>`]).join("");
+$("tick").innerHTML=items+items;
+}
+document.querySelectorAll("#amts button").forEach(bt=>bt.addEventListener("click",()=>{document.querySelectorAll("#amts button").forEach(x=>x.setAttribute("aria-pressed","false"));bt.setAttribute("aria-pressed","true");amt=parseFloat(bt.textContent.replace(/[^0-9.]/g,""));$("amt").value="";drawMoney()}));
+$("amt").addEventListener("input",e=>{const v=parseFloat(e.target.value.replace(/[^0-9.]/g,""));document.querySelectorAll("#amts button").forEach(x=>x.setAttribute("aria-pressed","false"));amt=v>0?v:0;drawMoney()});
+drawBureaus();drawMoney();
+const mtab=w=>{const e=w==="E";$("tabA").setAttribute("aria-selected",!e);$("tabE").setAttribute("aria-selected",e);$("panA").hidden=e;$("panE").hidden=!e;try{localStorage.setItem("btab",w)}catch(x){}};
+$("tabA").onclick=()=>mtab("A");$("tabE").onclick=()=>mtab("E");
+try{if(localStorage.getItem("btab")==="E")mtab("E")}catch(x){}
+fetch("https://forex.mabellesystems.com/rates.json",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+const days=(j.days||[]).slice(0,5);if(!days.length)return;const latest=days[0].date;
+const nd=days.find(d=>d.nbe&&d.nbe.USD);if(!nd)return;
+const seen={},bs=[];days.forEach(d=>Object.entries(d.quotes||{}).forEach(([k,q])=>{if(seen[k])return;const u=q.rates&&q.rates.USD;if(!u||!u.buy)return;seen[k]=1;const up=(q.updatedAt||d.date).slice(0,10);bs.push([NAMES[k]||k,u.buy,u.sell,up<latest?day(up):""])}));
+bs.sort((a,b)=>(a[3]?1:0)-(b[3]?1:0)||b[1]-a[1]);if(!bs.length)return;
+R={date:latest,nbe:nd.nbe.USD,nbeDate:nd.date,bureaus:bs};drawBureaus();drawMoney()}).catch(()=>{});
+/* Live app rates, fetched hourly by our Cloudflare worker (Taptap Send, Western Union, Xe) */
+fetch("https://balager-counter.felleke.workers.dev/apps").then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+let ch=0;[["taptap","Taptap Send",""],["westernunion","Western Union",""],["xe","Xe",""]].forEach(([k,n,via])=>{
+const e=j[k],t=e&&e.rates&&e.rates.US,a=apps.find(x=>x.n===n);if(!t||!a||!e.at)return;
+const d=e.at.slice(0,10),fresh=(Date.now()-new Date(e.at))<36e5*30;
+a.rate=t.rate;a.fee=t.fee;a.feePct=t.feePct||0;a.note=`${t.rate.toFixed(2)}, ${a.feePct?a.feePct+"% fee":t.fee?"$"+t.fee+" fee":"no fee"+via} (${fresh?"live, ":""}${day(d)})`;ch=1});
+if(ch){drawBureaus();drawMoney()}}).catch(()=>{});
+
+/* ---------- ratings ---------- */
+const GC={A:"#4fc1c6",B:"#9ad6a0",C:"#f7e463",D:"#f0954a"};
+const CAT=[["hand","Handover on time",25],["court","Court & dispute record",25],["lic","Licence & registration",15],["perm","Permits & compliance",15],["esc","Escrow / closed account",10],["visit","Our site-visit findings",10]];
+const DEV=[
+{n:"Sunshine Construction",m:"Since 1984 · own contractor",f:"Thousands of units handed over · no dispute found",s:{hand:20,court:20},sum:"Long record of delivered housing and a parent group with hotel and road income. No buyer dispute found in the press; court registries not yet searched.",e:[["14 Jun 2014 · Press","543 apartments and villas inaugurated at CMC and Bole Beshale","https://www.2merkato.com/news/alerts/3044-ethiopia-sunshines-newly-developed-real-estates-inaugurated"],["Press","Building 2,500 of 5,000 Ethiopian Airlines staff units with CCCC","https://www.thereporterethiopia.com/39133/"],["23 Nov 2026 · Press search","No buyer dispute found",""]]},
+{n:"Noah Real Estate",m:"10+ years · Addis Ababa",f:"About 10,000 homes built · court freeze in 2024",s:{hand:25,court:10},sum:"Largest delivery record in Addis, but buyers have taken it to court over cancelled contracts and unfinished units.",e:[["Oct 2024 · Press","About 10,000 homes built over the past decade","https://allafrica.com/stories/202410280651.html"],["Press","Court froze Noah Victory flats after buyers said contracts were cancelled for resale","https://addisfortune.news/court-freezes-noah-flats-as-buyers-open-second-front"],["Press","Buyers threatened legal action over unfinished units at Lemi Kura","https://www.thereporterethiopia.com/40320/"]]},
+{n:"Aman Properties",m:"5 years · Addis Ababa",f:"3 sites delivered · no dispute found",s:{hand:10,court:20},sum:"Young developer with a short delivery record. Most coverage so far is advertorial.",e:[["Sep 2026 · Press","Public debut: 3 sites delivered, Kazanchis twin tower under way","https://capitalethiopia.com/2026/09/03/aman-properties-makes-its-public-debut-and-announces-aman-addis-expo-2026/"],["23 Nov 2026 · Press search","No buyer dispute found",""]]},
+{n:"Jenboro Real Estate",m:"Addis Ababa",f:"3 of 6 projects delivered · no dispute found",s:{hand:10,court:20},sum:"Half of its projects delivered so far. No buyer dispute found in the press.",e:[["Press","Has delivered 3 of its 6 projects; diaspora discount with the Diaspora Association","https://capitalethiopia.com/?p=52886"],["23 Nov 2026 · Press search","No buyer dispute found",""]]},
+{n:"Ayat Real Estate",m:"Since 1997 · Ayat, CMC",f:"10,000+ houses · mall buyers waiting 16 years",s:{hand:25,court:5},sum:"One of the biggest house builders in Addis, but 550 Ayat Mall shop buyers are still waiting 16 years after paying, and it declared financial distress in 2015.",e:[["Encyclopedia","Offered more than 10,000 houses since 1997","https://en.wikipedia.org/wiki/Ayat_Real_Estate"],["Press","550 Ayat Mall shop buyers still waiting 16 years after paying","https://www.thereporterethiopia.com/43988/"],["Press","Told shop owners in 2015 it was in financial distress","https://addisfortune.news/ayat-mall-caught-in-limbo-as-owners-developer-clash-over-delayed-permits"]]},
+{n:"Tsehay Real Estate",m:"Since 2011 · CGCOC-backed",f:"Court loss to 300 homeowners · deed dispute",s:{hand:15,court:10},sum:"Delivered its Poly Lotus site, but lost in court to 300 homeowners and used title deeds as bank collateral.",e:[["Press","Court ordered Tsehay to respond to 300 homeowners’ demands","https://addisfortune.news/?p=19373"],["Press","Dispute over using title deeds as bank collateral without buyer consent","https://www.thereporterethiopia.com/42237/"]]},
+{n:"Flintstone Homes",m:"Since 2008 · 22 projects active",f:"Court repayment order · account frozen",s:{hand:15,court:5},sum:"Many active projects, but a court ordered repayment of over 50m birr, froze an account, and the Supreme Court let it reprice signed deals.",e:[["Press","Court ordered repayment of 50m+ birr and froze an account","https://www.thereporterethiopia.com/43134/"],["Press","Supreme Court let it reprice decade-old fixed-price sales","https://addisfortune.news/supreme-court-ruling-lets-developers-reprice-a-signed-deal"]]},
+{n:"Ovid Real Estate",m:"Ovid Group · Addis Ababa",f:"248 homes handed over · no dispute found",s:{hand:10,court:20},sum:"Arm of Ovid Group, picked for the biggest private housing project in the city’s history. Its documented handover so far is 248 homes built for the Army Foundation.",e:[["Press","Handed over 248 homes built for the Army Foundation","https://capitalethiopia.com/?p=57877"],["Press","City approved its 450bn birr housing project, the largest private one yet","https://www.thereporterethiopia.com/35615/"],["30 Nov 2026 · Press search","No buyer dispute found",""]]},
+{n:"Metropolitan Real Estate",m:"US-based · in Addis since 2008",f:"2 apartment projects inaugurated · no dispute found",s:{hand:10,court:20},sum:"Builds luxury apartments in Sarbet and Bole. Two projects inaugurated so far; most coverage is about launches rather than handovers.",e:[["Press","Sarbet Gabriel apartments inaugurated in 2017, Bole Midtown later; new 19-storey Sarbet tower planned","https://addisfortune.news/?p=16271"],["30 Nov 2026 · Press search","No buyer dispute found",""]]},
+{n:"Access Real Estate",m:"Since 2008 · projects stalled",f:"Homes undelivered to 2,000+ buyers · court ordered compensation",s:{hand:0,court:0},sum:"Collected billions of birr but failed to deliver homes to more than 2,000 buyers. In 2024 the Federal High Court ordered compensation, eight years after buyers sued.",e:[["Press","Fell short of delivering homes to more than 2,000 buyers","https://addisfortune.news/tag/amelga"],["Aug 2024 · Press","Federal High Court ordered compensation for undelivered homes","https://addisfortune.news/?p=26291"],["Press","Faced five refund suits at the Federal High Court","https://ethiosports.com/?p=18935"]]},
+{n:"Purpose Black",m:"Trading company · apartment sales",f:"Court ordered full refunds · fraud case",s:{hand:0,court:0},sum:"Buyers found they had bought company shares, not apartments. The High Court terminated the contracts and ordered full refunds with interest; its leaders face fraud charges.",e:[["Sep 2025 · Press","High Court terminated buyer contracts and ordered full refunds with interest","https://addisinsight.net/2025/09/01/purpose-black-loses-homebuyers-win-refunds-and-damages/"]]},
+{n:"Impero Real Estate",m:"Addis Ababa",f:"Court froze transfers after buyer suit",s:{court:5},sum:"51 buyers who say they paid 125m birr over seven years took it to court, and the Federal High Court froze its property. Handover record not found, so no grade.",e:[["Press","Federal High Court suspended the transfer of its apartments","https://www.thereporterethiopia.com/11815/"],["Press","Court injunction after 51 buyers said they paid 125m birr over seven years","https://addisfortune.news/judge-orders-tsehay-real-estate-to-transfer-deeds-to-homeowners"]]},
+{n:"MIDROC",m:"MIDROC Investment Group · Sarbet",f:"Handover record not found",s:{court:20},sum:"Large investment group that began its first major real estate project in Sarbet in 2022 and was chosen for the city’s big private housing scheme. No homes handed over yet that we could find, so no grade.",e:[["Sep 2022 · Press","Sarbet project is its first major real estate venture","https://addisfortune.news/midroc-embarks-on-mega-real-estate-project"],["Press","Chosen for the city’s large private housing scheme","https://www.thereporterethiopia.com/35615/"],["30 Nov 2026 · Press search","No buyer dispute found",""]]},
+{n:"Eniy Construction",m:"Addis Ababa",f:"Handover record not found",s:{court:20},sum:"Chosen with Ovid, Flintstone and Gift for the city’s big private housing scheme. We found no published record of homes handed over to buyers, so no grade yet.",e:[["Press","Chosen for the city’s large private housing scheme","https://www.thereporterethiopia.com/35615/"],["30 Nov 2026 · Press search","No buyer dispute found",""]]},
+{n:"Gift Real Estate",m:"Since 2005 · Addis Ababa",f:"Handover record not published",s:{court:20},sum:"Chosen for the city’s large housing scheme, but it doesn’t publish units handed over, so there isn’t enough evidence for a grade.",e:[["Press","Chosen for the city’s large private housing scheme","https://www.thereporterethiopia.com/35615/"],["23 Nov 2026 · Press search","No buyer dispute found",""]]},
+{n:"Temer Properties",m:"Since 2010 EC · several sites",f:"Handover record not published",s:{court:20},sum:"Active across Piassa, Sarbet, Ayat and other sites, mostly in sponsored coverage. Not enough independent evidence for a grade.",e:[["Developer site","Projects in Piassa, Sarbet, Ayat, Garment, Lycee","https://temerproperties.com/?p=20932"],["23 Nov 2026 · Press search","No buyer dispute found",""]]}];
+DEV.forEach(d=>{let got=0,max=0;CAT.forEach(([k,,w])=>{if(d.s[k]!=null){got+=d.s[k];max+=w}});d.got=got;d.max=max;d.pct=max?Math.round(got/max*100):0;d.g=max>=50?(d.pct>=85?"A":d.pct>=70?"B":d.pct>=55?"C":"D"):null});
+DEV.sort((a,b)=>(b.g?1:0)-(a.g?1:0)||b.pct-a.pct);
+let dsel=0;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ring=d=>{const r=22,C=2*Math.PI*r,v=d.g?d.pct/100:0;return `<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="${r}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="5"/><circle cx="26" cy="26" r="${r}" fill="none" stroke="${d.g?GC[d.g]:"transparent"}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-v)}" transform="rotate(-90 26 26)"/></svg>`};
+function drawDevs(){$("devs").innerHTML=DEV.map((d,i)=>`<button aria-pressed="${i===dsel}" data-i="${i}"><b>${d.n}</b><span class="gr">${ring(d)}<span>${d.g?d.pct:"–"}</span></span><span class="meta">${d.m}</span><span class="fact">${d.g?`<span class="chip" style="background:${GC[d.g]}">Grade ${d.g}</span> `:`<span class="chip" style="background:rgba(255,255,255,.1);color:var(--mute)">Not enough evidence</span> `}${d.f}</span></button>`).join("");
+const d=DEV[dsel];
+$("ddetail").innerHTML=`<div><div class="small">HOW ${esc(d.n.toUpperCase())} SCORES</div><div style="font:700 28px Sora,sans-serif;margin-top:6px">${d.g?`Grade ${d.g} · ${d.pct}%`:"Not enough evidence"}</div><div class="small">${d.got} of ${d.max} points earned on the ${d.max} checked so far</div><div class="bars">${CAT.map(([k,l,w])=>d.s[k]==null?`<div class="bar no"><div class="l"><span>${l}</span><span>Not checked yet · ${w}</span></div><div class="t"></div></div>`:`<div class="bar"><div class="l"><span>${l}</span><span><b>${d.s[k]}</b> / ${w}</span></div><div class="t"><i style="width:${d.s[k]/w*100}%"></i></div></div>`).join("")}</div><p style="margin:16px 0 0;color:var(--mute)">${esc(d.sum)}</p></div><div><div class="small">EVIDENCE TRAIL · EVERY ITEM SOURCED</div><ul class="trail">${d.e.map(([dt,t,u])=>`<li><div class="d">${esc(dt)}</div>${u?`<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t)}</li>`).join("")}</ul><p class="small" style="margin-top:14px">Right of reply: none submitted.</p></div>`}
+$("devs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;dsel=+b.dataset.i;drawDevs();if(innerWidth<960)$("ddetail").scrollIntoView({behavior:"smooth",block:"start"})});
+drawDevs();
+$("weights").innerHTML=CAT.map(([,l,w])=>`<div class="bar"><div class="l"><span>${l}</span><span><b>${w}</b> pts</span></div><div class="t"><i style="width:${w*4}%;background:var(--gold)"></i></div></div>`).join("");
+
+/* ---------- roadmap ---------- */
+const T={
+Property:[
+{t:"Developer scorecard",a:"የገንቢ ደረጃ",b:"Free",i:"Check a developer’s record before you sign: homes handed over, court cases and finances.",f:[["Developers rated","9 in Addis"],["Score","Out of 100"],["Updated","23 Nov 2026"],["Right of reply","Yes"]],c:["Find the developer in the ratings","Read the evidence trail behind the score","Ask for the developer’s licence number","Visit a building they have finished"],w:["A low dispute score means buyers have gone to court.","“No dispute found” is not a clean bill of health."]},
+{t:"Site verification visit",a:"የሳይት ምርመራ",b:"~$100",i:"An independent engineer visits your plot or building and reports within an agreed timeline.",f:[["Price","$50–150"],["Delivery","Agreed timeline"],["Evidence","GPS photos, video"],["Report","Signed, dated"]],c:["Send the address and your contract","Choose what to check: progress, title, floors","Receive the dated report","Share it with family or your lawyer"],w:["Never trust a “verified” badge without a date and a name."]},
+{t:"Buying a Home",a:"ቤት መግዛት",b:"Checklist",i:"Land stays state-owned: you buy the lease right and the building. Check the developer, the title and the money route first.",f:[["Licence","Developer licence required"],["Pre-sale money","Closed / escrow account"],["Handover","From 80% complete"],["Payments","Via banks only"]],c:["Developer licence and scorecard checked","Pre-sale money goes into a closed (escrow) account","Handover not before 80% completion","Karta / title and liens checked at the land office","Seller’s spousal consent","Price per m² compared with similar homes"],w:["Never pay a large deposit to an agent or relative.","Ask: who verified this, and when?"]},
+{t:"Property agreement",a:"ስምምነት",b:"Checklist",i:"Read the reservation or sale agreement clause by clause before you pay.",f:[["Price","Fixed, in writing"],["Payments","Tied to stages"],["Delay","Penalty stated"],["Review","Independent lawyer"]],c:["Total price fixed, with no input-cost repricing clause","Payment schedule tied to construction stages","Handover date and penalty for delay","Exact unit, floor and size in m²","Refund terms if the project stops","Reviewed by an independent lawyer"],w:["Courts have let developers reprice signed, fixed-price deals."]}],
+Money:[
+{t:"Send money home",a:"ገንዘብ መላክ",b:"Free",i:"Compare licensed channels by the birr that actually arrives after fees.",f:[["Channels","NBE-licensed only"],["Ranked by","Birr received"],["Updated","Daily"],["Benchmark","NBE indicative"]],c:["Enter your amount in the table below","Compare the fee and the rate together","Use a licensed app, never an informal agent","Keep the receipt"],w:["An informal “better rate” has no protection if the money disappears."]},
+{t:"Change cash on a visit",a:"የውጭ ምንዛሪ",b:"Free",i:"Licensed bureaus pay more for cash dollars than banks. Check today’s rates before you go.",f:[["Licensed bureaus","About 15"],["Staying 90+ days","Deposit within 90 days"],["Residents","Convert within 30 days"],["Fees","Some 0.5–2%"]],c:["Check today’s bureau rates","Bring clean, newer notes","Ask for a receipt","Deposit leftover foreign cash on time"],w:["Street dealers are illegal and offer no receipt or recourse."]},
+{t:"Large property payment",a:"ትልቅ ክፍያ",b:"Checklist",i:"On a big payment, one bad day’s rate can cost thousands of birr.",f:[["Route","Through a bank"],["Into","Closed / escrow account"],["Timing","Rate alerts"],["Hedging","Ask about forward rates"]],c:["Pay through a bank into the project’s closed account","Set a rate alert","Ask your bank about forward rates (FXD/04/2026)","Never pay cash to an agent"],w:["Cash payments leave you with no proof and no recourse."]}],
+Paperwork:[
+{t:"Yellow Card",a:"ቢጫ ካርድ",b:"Guide",i:"The Ethiopian Origin ID lets you live, work and invest without a visa or permits.",f:[["Issue / renew","$300"],["If lost","$340"],["Apply","Online"],["Law","Proclamation 270/2002"]],c:["Apply or renew online","Set a reminder before it expires","Keep a scan somewhere safe","Carry it when you visit"],w:["Late renewals have been penalised. Fees and steps change, so check before you apply."]},
+{t:"Power of attorney",a:"ውክልና",b:"Guide",i:"Give a trusted person power to act for you, narrowly and for a set time.",f:[["Apply","Digital MoFA, web or app"],["ID check","Video ID (teleSign)"],["Pay","telebirr"],["Time","About 24–48 hours"],["Embassy walk-in","Ended (US, Apr 2026)"],["Revoke","Online"]],l:[["Open Digital MoFA ↗","https://digitalmofa.com/"],["በአማርኛ ↗","https://amh.digitalmofa.com/"]],c:["Apply on Digital MoFA, the official service with Ethio Telecom","Limit it to one task","Set an end date","Revoke it when the task is done"],w:["A general, open-ended power of attorney is a common way families lose property.","Use only digitalmofa.com or the official Digital MoFA app. Embassies no longer take power of attorney in person, so anyone selling a “fast” paper route is a red flag."]},
+{t:"Fayda digital ID",a:"ፋይዳ",b:"Deadline",i:"Banks are expected to require Fayda for diaspora accounts. Registration is free and in person at a centre in Ethiopia.",f:[["Deadline","31 Dec 2026"],["Where","Walk-in centre, in Ethiopia"],["Bring","Yellow Card"],["At the centre","About 1–3 hours"],["Card","Printed via id.gov.et, 3–5 days (24 h expedited), telebirr only"]],c:["Check whether your bank account needs Fayda","Walk in to a registration centre with your Yellow Card","Give fingerprints, eye scan and photo","Receive your Fayda number by SMS","Print your ID card at id.gov.et","Link Fayda to your bank accounts"],w:["Deadlines have moved before. Confirm the current date with your bank."]}],
+"Moving home":[
+{t:"Household goods",a:"የቤት ዕቃ",b:"Guide",i:"Personal effects used for 12 months or more come in duty-free.",f:[["Used for","12+ months"],["Abroad","1+ year"],["Proof","Passport or embassy letter"],["Excluded","Vehicles"]],c:["Gather proof of a year or more abroad","List items with their age","Keep receipts for anything new"],w:["Older guides list allowances that have since changed."]},
+{t:"Bringing a car",a:"መኪና",b:"Warning",i:"Petrol and diesel car imports have been banned since January 2024.",f:[["Petrol, diesel","Banned"],["Returnee route","Closed"],["Electric, built","15% duty"],["Charging","Expanding"]],c:["Decide whether an EV suits your city","Price a locally assembled EV","Sell your current car before you move"],w:["Agents selling a “returnee car exemption” are offering something that no longer exists."]},
+{t:"Banking and cash",a:"ባንክ",b:"Guide",i:"Set up the right accounts before you move your money.",f:[["Account","Non-resident FCY"],["90-day rule","Deposit foreign cash"],["Residents","30 days to convert"],["Loans","Up to 80% for homes"]],c:["Open a non-resident foreign-currency account","Register for Fayda","Plan how and when to move large sums"],w:["Confirm tax on foreign pensions with an adviser first."]}]};
+let tab="Property",task=2;const done={};
+function drawTabs(){$("tabs").innerHTML=Object.keys(T).map(k=>`<button role="tab" aria-selected="${k===tab}">${k}</button>`).join("")}
+function drawTasks(){$("tasks").innerHTML=T[tab].map((x,i)=>`<button role="tab" aria-selected="${i===task}" data-i="${i}"><span><b>${x.t}</b><small class="am">${x.a}</small></span><span class="badge">${x.b}</span></button>`).join("")}
+function drawPanel(){const x=T[tab][task],key=tab+task,d=done[key]||(done[key]=x.c.map(()=>false));
+$("panel").innerHTML=`<h3>${x.t}<small>${x.a}</small></h3><p style="color:var(--mute);margin:10px 0 0">${x.i}</p><div class="facts">${x.f.map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join("")}</div>${x.l?`<div class="cardlinks">${x.l.map(([t,u])=>`<a class="btn${t.startsWith("Open")?"":" ghost"}" href="${u}" target="_blank" rel="noopener">${t}</a>`).join("")}</div>`:""}<div class="small" style="margin-bottom:8px">CHECKLIST <span class="ready" id="ready"></span></div><ul class="checks">${x.c.map((c,i)=>`<li><label><input type="checkbox" data-c="${i}" ${d[i]?"checked":""}><span>${c}</span></label></li>`).join("")}</ul><div class="watch"><b>WATCH OUT</b>${x.w.map(w=>`<p>${w}</p>`).join("")}</div>`;
+ready()}
+function ready(){const d=done[tab+task];$("ready").textContent=d.filter(Boolean).length+" of "+d.length+" ready"}
+function openTask(name){for(const k of Object.keys(T)){const i=T[k].findIndex(x=>x.t===name);if(i>=0){tab=k;task=i;drawTabs();drawTasks();drawPanel();const r=$("roadmap");if(r)r.scrollIntoView({behavior:"smooth"});return true}}return false}
+const HASHTASK={"#poa":"Power of attorney","#fayda":"Fayda digital ID"};
+const fromHash=()=>{const n=HASHTASK[location.hash];if(n)setTimeout(()=>openTask(n),60)};
+addEventListener("hashchange",fromHash);fromHash();
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;tab=b.textContent;task=tab==="Property"?2:0;drawTabs();drawTasks();drawPanel()});
+$("tasks").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;task=+b.dataset.i;drawTasks();drawPanel()});
+$("panel").addEventListener("change",e=>{if(e.target.dataset.c!=null){done[tab+task][+e.target.dataset.c]=e.target.checked;ready()}});
+drawTabs();drawTasks();drawPanel();
+
+/* ---------- Selam ---------- */
+const sb=$("selamBtn"),sp=$("selam"),slog=$("slog");
+const openS=o=>{sp.classList.toggle("open",o);sb.style.display=o?"none":"flex";sb.setAttribute("aria-expanded",String(o));if(o){if(!slog.children.length)greet();setTimeout(()=>$("sin").focus(),50)}};
+sb.addEventListener("click",()=>openS(true));$("sclose").addEventListener("click",()=>openS(false));
+let lastQ="";
+function say(html,chips,me){const d=document.createElement("div");d.className="msg "+(me?"me":"bot");d.innerHTML=html;slog.appendChild(d);
+if(chips&&chips.length){const c=document.createElement("div");c.className="chips";c.innerHTML=chips.map(x=>`<button type="button">${x}</button>`).join("");slog.appendChild(c)}slog.scrollTop=slog.scrollHeight}
+const go=id=>`<a href="#${id}" data-go="${id}">`;
+slog.addEventListener("submit",async e=>{const f=e.target.closest(".sjoin");if(!f)return;e.preventDefault();const inp=f.querySelector("input"),msg=f.nextElementSibling,btn=f.querySelector("button");
+const fd=new FormData();fd.set("email",inp.value.trim());fd.set("newsletter","1");fd.set("waitlist","1");btn.disabled=true;msg.textContent="Joining…";
+try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){f.remove();msg.innerHTML="<b style='color:#34d399'>You’re in. Thank you!</b> You’re on the membership waiting list and will get our newsletter.";window.bev&&bev("join_member",1)}
+else{msg.textContent=j.error||"Sorry, that didn’t work. Please try again.";btn.disabled=false}}catch(x){msg.textContent="No connection? Please try again.";btn.disabled=false}});
+function greet(){say("Selam! I’m Selam, Balager’s guide. I answer from the site’s own pages: today’s rates, the developer ratings, checklists and the rules for moving home. Anything I can’t answer goes to a person.",["How does it work?","Cheapest way to send $500","Check a developer","Check an offer","Be a member","Talk to a person"])}
+function bestSend(a){return apps.filter(x=>x.rate!=null).map(x=>({n:x.n,v:(a*(1-(x.feePct||0)/100)-x.fee)*x.rate,note:x.note})).sort((x,y)=>y.v-x.v)}
+function answer(q){const t=q.toLowerCase();if(!/person|human|talk|contact/.test(t))lastQ=q;
+if(/\bmember|membership|join|newsletter|waiting ?list|sign ?up|subscribe|አባል/.test(t))return say(`Join the Balager membership waiting list and get our newsletter: property insights and service updates, and first access when membership opens. Leave your email here:<form class="sjoin"><input type="email" required placeholder="you@example.com" aria-label="Your email"><button type="submit">Join</button></form><small class="sjmsg"></small>Or ${go("member")}open the full form →</a>`,["Cheapest way to send $500","Check a developer"]);
+const dev=DEV.find(d=>t.includes(d.n.split(" ")[0].toLowerCase()));
+if(dev){return say(`<b>${esc(dev.n)}</b>: ${dev.g?`provisional grade <b>${dev.g}</b> (${dev.pct}% of the ${dev.max} points checked)`:"not enough evidence for a grade yet"}. ${esc(dev.sum)} ${go("ratings")}See the evidence →</a>`,["Book a site visit","Check an offer"])}
+if(/offer|negotiat|price per|asking|counter/.test(t))return say(`I don’t negotiate for you: Balager never earns from the price you pay. To check an offer: 1) look up the developer’s grade, 2) work out the price per m² and compare it with other listings in the same area, 3) check the agreement for a repricing clause, a handover date with a delay penalty, and payments tied to construction stages. ${go("roadmap")}Open the agreement checklist →</a>`,["Check a developer","Book a site visit","Talk to a person"]);
+if(/send|remit|transfer|cheap|arrive|\$\s?\d|dollar/.test(t)&&!/cash|bureau|visit/.test(t)){const m=t.match(/\d[\d,]*/);const a=m?Math.min(1e6,parseFloat(m[0].replace(/,/g,""))):500;const l=bestSend(a);return say(`For $${a.toLocaleString("en-US")}: ${l.slice(0,3).map((x,i)=>`${i+1}. ${esc(x.n)} ≈ ETB ${Math.round(x.v).toLocaleString("en-US")} (${esc(x.note)})`).join("<br>")}<br>Once you’re in Ethiopia with cash, ${esc(best()[0])} bureau pays ${best()[1].toFixed(2)} (≈ ETB ${Math.round(a*best()[1]).toLocaleString("en-US")}). ${go("money")}Full table →</a>`,["Change cash on a visit","Talk to a person"])}
+if(/developer|builder|rating|score|real estate|grade/.test(t))return say(`Each developer is scored out of 100: handover on time 25, court record 25, licence 15, permits 15, escrow 10 and our own site visits 10. So far handover and court records are checked. Highest provisional grade: <b>${esc(DEV[0].n)}</b> (${DEV[0].g}). Name a developer and I’ll tell you what we found. ${go("ratings")}Open the ratings →</a>`,DEV.slice(0,4).map(d=>d.n.split(" ")[0]));
+if(/bureau|cash|forex|exchange|rate|90 day|nbe/.test(t)){const b=best();return say(`Today (${day(R.date)}) the best licensed bureau is <b>${b[0]}</b>, buying dollars at ${b[1].toFixed(2)} birr, against the NBE rate of ${R.nbe.toFixed(2)}. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp. ${go("money")}All bureaus →</a>`,["Cheapest way to send $500"])}
+if(/sim ?card|telebirr wallet|open telebirr|get telebirr|register telebirr|ቴሌብር|ሲም/.test(t))return say(`telebirr in six steps: get an Ethio Telecom SIM at any Ethio Telecom shop with your passport or Yellow Card, then dial *127# or download the telebirr SuperApp, verify your ID, set a secret PIN, and add money at an agent or from your bank. You need it to pay for Fayda printing and more. Never share your PIN or SMS codes. ${go("how")}See the steps →</a>`);
+if(/visit|inspect|site|engineer|check my|book/.test(t))return say(`A site verification visit is about $100 ($50–150 by location and scope): an independent engineer, GPS and time-stamped photos and video, a signed report within an agreed timeline. The first visits open soon. ${go("visit")}Join the waiting list →</a>`,["Talk to a person"]);
+if(/yellow|origin id|ቢጫ/.test(t))return say(`Yellow Card (Ethiopian Origin ID): apply or renew online, about $300 ($340 if lost). It lets you live and work without a visa or permits and invest as a domestic investor. Renew before it expires; late renewals have been penalised. ${go("roadmap")}Open the checklist →</a>`);
+if(/power of attorney|poa|wekil|ውክልና|attorney/.test(t))return say(`Power of attorney is now done online through <a href="https://digitalmofa.com/" target="_blank" rel="noopener">Digital MoFA</a> (web or app, <a href="https://amh.digitalmofa.com/" target="_blank" rel="noopener">Amharic here</a>), the official service run with Ethio Telecom: video ID, pay by telebirr, about 24–48 hours. Embassies no longer take it in person. Keep it narrow: one task and an end date, and revoke it when done. ${go("roadmap")}Open the checklist →</a>`);
+if(/fayda|ፋይዳ|digital id/.test(t))return say(`Fayda: walk in to a registration centre in Ethiopia with your Yellow Card. They take your fingerprints, eyes and photo, your 12-digit number comes by SMS, then you print the card at id.gov.et and link it to your bank accounts. Expect about 1–3 hours at the centre; printing takes 3–5 days (24 hours expedited) and is paid by telebirr only. Banks are expected to require it, with a deadline reported as 31 December 2026. ${go("roadmap")}Open the checklist →</a>`);
+if(/\bcars?\b|vehicle|\bev\b|electric/.test(t))return say(`Petrol and diesel car imports have been banned since January 2024, and the returnee car route is closed. Only electric cars can be imported; fully built EVs pay 15% duty. ${go("moving")}All moving-home rules →</a>`);
+if(/household|goods|furniture|luggage|duty/.test(t))return say(`Personal effects used for 12+ months come in duty-free if you can show you lived abroad for a year or more (passport stamps or an embassy letter). Vehicles are excluded. ${go("moving")}All moving-home rules →</a>`);
+if(/tax|pension|salary/.test(t))return say(`Tax on foreign pensions and salaries is still being checked with a tax adviser, so I won’t guess. A person can follow up with you.`,["Talk to a person"]);
+if(/buy|home|house|apartment|condo|flat|property|ቤት/.test(t))return say(`Buying a home: you buy the lease right and the building. Check the developer’s licence and grade, make sure pre-sale money goes into a closed (escrow) account, expect handover only from 80% completion, check the title and liens at the land office, and pay through banks only. ${go("roadmap")}Open the checklist →</a>`,["Check a developer","Check an offer","Book a site visit"]);
+if(/how does|how it works|what is|who are|balager|independent/.test(t))return say(`Balager is independent: free rates, checklists and developer ratings, and paid site visits when you need someone on the ground. Scores are never for sale, we never hold your money, and every check shows who did it and when.`,["Cheapest way to send $500","Check a developer","Book a site visit"]);
+if(/person|human|talk|contact|email|call/.test(t))return human();
+if(/^(hi|hello|hey|selam|ሰላም)/.test(t))return say("Selam! What can I help you with?",["Cheapest way to send $500","Check a developer","Yellow Card"]);
+say("I don’t have a checked answer for that yet, and I’d rather not guess. A person can answer it.",["Talk to a person","How does it work?"])}
+function human(){const body=`Question from the Balager site:\n\n${lastQ}\n\nMy name:\nWhere I live:\n`;say(`A person will answer by email. <a href="mailto:hello@balagerhub.com?subject=${encodeURIComponent("Question for Balager")}&body=${encodeURIComponent(body)}">Email hello@balagerhub.com with your question →</a> (your email app opens with it filled in).`)}
+const chipMap={"How does it work?":"how does it work","Cheapest way to send $500":"send $500","Check a developer":"developer rating","Check an offer":"check an offer","Yellow Card":"yellow card","Talk to a person":"talk to a person","Change cash on a visit":"bureau cash","Book a site visit":"site visit"};
+slog.addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(a){if(innerWidth<700)openS(false);return}const b=e.target.closest(".chips button");if(!b)return;const txt=b.textContent;say(esc(txt),null,true);answer(chipMap[txt]||txt)});
+$("sform").addEventListener("submit",e=>{e.preventDefault();const v=$("sin").value.trim();if(!v)return;$("sin").value="";say(esc(v),null,true);setTimeout(()=>answer(v),250)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sp.classList.contains("open"))openS(false)});
+
+/* ---------- visit counter ---------- */
+const COUNTER_URL="https://balager-counter.felleke.workers.dev";
+const SRC={tg:"Telegram",wa:"WhatsApp",fb:"Facebook",ig:"Instagram",tt:"TikTok",x:"X (Twitter)",li:"LinkedIn",em:"Email",yt:"YouTube",qr:"QR code",app:"Balager app"};
+function visitSource(){let s="";try{const q=new URLSearchParams(location.search);const t=(q.get("src")||"").toLowerCase();if(t){s=SRC[t]||t.slice(0,20);q.delete("src");const qs=q.toString();history.replaceState(null,"",location.pathname+(qs?"?"+qs:"")+location.hash)}}catch(e){}
+if(s)return s;let r="";try{r=new URL(document.referrer).hostname.replace(/^www\./,"")}catch(e){}
+if(!r||r==="balagerhub.com")return "";const M=[[/t\.me|telegram/,"Telegram"],[/whatsapp|wa\.me/,"WhatsApp"],[/facebook|fb\.com|fb\.me/,"Facebook"],[/instagram/,"Instagram"],[/google\./,"Google"],[/bing\./,"Bing"],[/t\.co$|twitter|x\.com/,"X (Twitter)"],[/linkedin|lnkd/,"LinkedIn"],[/tiktok/,"TikTok"],[/youtube|youtu\.be/,"YouTube"]];
+for(const [re,n] of M)if(re.test(r))return n;return r.slice(0,40)}
+const vsrc=visitSource();
+if(COUNTER_URL){let first=true,isNew=false,owner=false;
+try{const q=new URLSearchParams(location.search);if(q.has("me")){if(q.get("me")==="0")localStorage.removeItem("bowner");else localStorage.setItem("bowner","1");history.replaceState(null,"",location.pathname+location.hash)}
+owner=!!localStorage.getItem("bowner");first=!sessionStorage.getItem("bv");sessionStorage.setItem("bv","1");if(!owner){isNew=!localStorage.getItem("bu");localStorage.setItem("bu","1")}}catch(e){}
+const dev=(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"a":(matchMedia("(pointer:coarse)").matches||innerWidth<800)?"m":"d";
+try{if(first)sessionStorage.setItem("bsrc",vsrc||"")}catch(e){}
+fetch(COUNTER_URL+(first&&!owner?"/hit?"+(isNew?"new=1&":"")+"dev="+dev+(vsrc?"&src="+encodeURIComponent(vsrc):""):"/"),{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(j&&j.visits>0){const v=$("visits");v.textContent=j.visits.toLocaleString("en-US")+" visits since launch"+(owner?" · your visits aren’t counted":"");v.hidden=false}}).catch(()=>{})}
+/* ---------- how it works + simple mode ---------- */
+const FLOW={
+house:{en:"Check a house",am:"ቤት ማረጋገጥ",c:"#f5c542",ic:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',s:[["Tell us the address","አድራሻውን ይንገሩን","Send the location, the developer or seller, and what you want checked."],["We send an independent inspector","ገለልተኛ ተቆጣጣሪ እንልካለን","Never chosen by the seller. Trained, rotated and spot-checked."],["Photos and video from the site","ፎቶና ቪዲዮ ከቦታው","Every photo has GPS and time. Live video if you want."],["Signed report on an agreed timeline","በተስማማንበት ጊዜ የተፈረመ ሪፖርት","What was checked, what was found, and what we could not check."],["You decide","እርስዎ ይወስናሉ","Pay, negotiate or walk away, with evidence in your hand."]]},
+buy:{en:"Buy a home safely",am:"ቤት በጥንቃቄ መግዛት",c:"#f48fb1",ic:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',s:[["Check the developer rating","የገንቢውን ደረጃ ይመልከቱ","Licence, court record and handover history, free on Balager."],["Check the title deed","ካርታውን ያረጋግጡ","Owner, liens and court orders checked at the land office."],["Visit the site","ቦታውን ይጎብኙ","An inspector goes for you and sends GPS photos."],["A lawyer checks the agreement","ጠበቃ ውሉን ይመረምራል","Price, dates, refunds and penalties, before you sign."],["Pay in stages through the bank","በባንክ በደረጃ ይክፈሉ","Money goes to a closed (escrow) account, never to an agent."],["Get the keys and register","ቁልፍ ይረከቡ፣ ያስመዝግቡ","Handover from 80% complete, then register in your name."]]},
+fayda:{en:"Get Fayda ID",am:"ፋይዳ መታወቂያ ማውጣት",c:"#5fd3a0",ic:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h4"/>',s:[["Bring your Yellow Card","ቢጫ ካርድዎን ይዘው ይምጡ","Diaspora members need a Yellow Card (Ethiopian Origin ID) to register."],["Walk in to a registration centre","ወደ ምዝገባ ማዕከል ይሂዱ","No appointment needed. Registration is free and done in person in Ethiopia."],["Fingerprints, eyes and photo","የጣት አሻራ፣ አይን፣ ፎቶ","Your biometrics are taken at the centre. Allow about 1–3 hours, including the wait."],["Your number comes by SMS","ቁጥሩ በኤስኤምኤስ ይደርስዎታል","You receive your 12-digit Fayda number by text message. Keep it safe."],["Print your ID card","መታወቂያዎን ያትሙ","Order the printed card at id.gov.et and pay by telebirr (see Get telebirr). Ready in 3–5 days, or 24 hours expedited."],["Link your bank accounts","ከባንክ ሂሳብዎ ጋር ያገናኙ","Connect your Fayda to your bank accounts."]],
+t:{3:{en:"1–3 hours",am:"1–3 ሰዓት",ti:"1–3 ሰዓት",om:"sa'aatii 1–3"},5:{en:"3–5 days",am:"3–5 ቀናት",ti:"3–5 መዓልቲ",om:"guyyaa 3–5"}},
+n:{h:{en:"How long it takes",am:"የሚወስደው ጊዜ",ti:"ዝወስዶ ግዜ",om:"Yeroo fudhatu"},
+en:["Step 3, biometrics: about 1–3 hours at the centre.","Step 5, printing: 3–5 days, or 24 hours with expedited printing. Payment by telebirr only."],
+am:["ደረጃ 3፣ አሻራ፣ አይን እና ፎቶ፦ በማዕከሉ ከ1–3 ሰዓት ገደማ።","ደረጃ 5፣ ህትመት፦ ከ3–5 ቀናት፤ በአስቸኳይ ህትመት በ24 ሰዓት። ክፍያ በቴሌብር ብቻ።"],
+ti:["ደረጃ 3፣ ኣሰር ኣጻብዕ፣ ዓይኒን ስእልን፦ ኣብ ማእከል ዳርጋ 1–3 ሰዓት።","ደረጃ 5፣ ሕትመት፦ 3–5 መዓልቲ፤ ብቕልጡፍ ሕትመት ኣብ 24 ሰዓት። ክፍሊት ብቴሌብር ጥራይ።"],
+om:["Tarkaanfii 3, mallattoo quba, ija fi suuraa: wiirtuu keessatti gara sa'aatii 1–3.","Tarkaanfii 5, maxxansa: guyyaa 3–5, yookaan maxxansa ariifachiisaan sa'aatii 24. Kaffaltiin telebirr qofaan."]}},
+telebirr:{en:"Get telebirr",am:"ቴሌብር መክፈት",c:"#7fd1e8",ic:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/><path d="M10 7h4v4h-4z"/>',s:[["Get a local SIM card","የአገር ውስጥ ሲም ካርድ ያውጡ","Buy an Ethio Telecom SIM at any Ethio Telecom shop. Bring your passport or Yellow Card."],["Open your telebirr wallet","የቴሌብር ዋሌት ይክፈቱ","Dial *127# or download the telebirr SuperApp and create an account with your new number."],["Verify your ID","መታወቂያዎን ያረጋግጡ","Upload your ID and a recent photo in the app, or visit an Ethio Telecom shop or telebirr agent. A passport is accepted."],["Set a secret PIN","ሚስጥራዊ ፒን ያዘጋጁ","Never share your PIN or the codes sent by SMS, not even with someone claiming to be from telebirr."],["Add money","ገንዘብ ያስገቡ","Cash in at a telebirr agent, move money from your bank account, or receive money from abroad."],["Pay and send","ይክፈሉ፣ ይላኩ","Use it for Fayda card printing, bills, transfers and other government services."]],go:"money"},
+money:{en:"Send money",am:"ገንዘብ መላክ",c:"#9ec5f0",ic:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',s:[["Choose the amount","መጠኑን ይምረጡ","For example $200, $500 or $1,000."],["Compare the birr received","የሚደርሰውን ብር ያወዳድሩ","We show what your family really gets after fees."],["Pick a licensed app","ፈቃድ ያለው መተግበሪያ ይምረጡ","Only NBE-licensed channels. Never the black market."],["Send and keep the receipt","ይላኩ፣ ደረሰኙን ያስቀምጡ","Keep it until the money has arrived."]],go:"money"},
+move:{en:"Move home",am:"ወደ አገር ቤት መመለስ",c:"#f6b48a",ic:'<path d="M3 11l18-8-8 18-2-8z"/>',s:[["Get your papers ready","ወረቀቶችን ያዘጋጁ","6 months before: Yellow Card or passport; stamp your diplomas."],["Embassy letter and list of goods","የኤምባሲ ደብዳቤና የዕቃ ዝርዝር","3 months before: proof you lived abroad 1+ year; list items used 12+ months."],["Pets and shipping","የቤት እንስሳና ጭነት","1 month before: pet papers; book a licensed shipper."],["Arrive and clear customs","ሲደርሱ፦ ጉምሩክ ያስፈጽሙ","Bring all goods in one shipment within 6 months of arrival."],["First 90 days","የመጀመሪያ 90 ቀናት","Fayda, bank, driving licence, school. Rent before you buy."]],go:"moving"}};
+const HT=["house","buy","telebirr","fayda","money","move"];let ht="house";
+function drawHow(){$("htabs").innerHTML=HT.map(k=>`<button role="tab" aria-selected="${k===ht}" data-k="${k}">${FLOW[k].en}</button>`).join("");
+const F=FLOW[ht];$("hsteps").innerHTML=F.s.map((s,i)=>`<li><span class="k">STEP ${i+1}${F.t&&F.t[i+1]?` <span class="tchip">⏱ ${F.t[i+1].en}</span>`:""}</span><b>${s[0]}</b><p>${s[2]}</p></li>`).join("");
+$("hnote").innerHTML=F.n?`<b>${F.n.h.en}</b>${F.n.en.map(x=>`<p>${x}</p>`).join("")}`:"";$("hnote").hidden=!F.n}
+$("htabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){ht=b.dataset.k;drawHow()}});drawHow();
+let lang="en",scr=null;
+const L={en:{q:"What do you want to do?",tap:"Tap one. We will show you step by step.",back:"← Back",full:"Full site",step:"Step",talk:"Talk to a person",ask:"Ask Selam",more:"See the details →",mail:"Email us"},am:{q:"ምን ማድረግ ይፈልጋሉ?",tap:"አንዱን ይንኩ። ደረጃ በደረጃ እናሳይዎታለን።",back:"← ተመለስ",full:"ሙሉ ገጽ",step:"ደረጃ",talk:"ሰው ያነጋግሩ",ask:"ሰላምን ይጠይቁ",more:"ዝርዝሩን ይመልከቱ →",mail:"ኢሜይል ይላኩ"}};
+const TR={ti:{house:["ገዛ ምርግጋጽ",["ኣድራሻ ንገሩና","ናጻ ተቆጻጻሪ ንሰድድ","ካብ ቦታ ስእልን ቪድዮን","ኣብ 72 ሰዓት ዝተፈረመ ጸብጻብ","ንስኹም ትውስኑ"]],
+buy:["ብጥንቃቐ ገዛ ምዕዳግ",["ደረጃ ናይቲ ሃናጺ ርኣዩ","ካርታ ኣረጋግጹ","ቦታ በጽሑ","ጠበቓ ውዕል ይምርምር","ብባንኪ ብደረጃ ክፈሉ","መፍትሕ ተረከቡ፣ ኣመዝግቡ"]],
+fayda:["መንነት ፋይዳ ምውጻእ",["ብጫ ካርድኹም ሒዝኩም ምጹ","ናብ መዝገቢ ማእከል ኪዱ","ኣሰር ኣጻብዕ፣ ዓይኒ፣ ስእሊ","ቁጽሪ ብኤስኤምኤስ ይመጸኩም","መንነት ካርድኹም ሕተሙ","ምስ ሕሳብ ባንክኹም ኣራኽቡ"]],
+money:["ገንዘብ ምልኣኽ",["መጠን ምረጹ","ዝበጽሕ ብር ኣወዳድሩ","ፍቓድ ዘለዎ ኣፕ ምረጹ","ስደዱ፣ ቅብሊት ሓዙ"]],
+telebirr:["ቴሌብር ምኽፋት",["ናይ ዓዲ ሲም ካርድ ኣውጹ","ዋሌት ቴሌብር ክፈቱ","መንነትኩም ኣረጋግጹ","ምስጢራዊ ፒን ኣዳልዉ","ገንዘብ ኣእትዉ","ክፈሉን ስደዱን"]],
+move:["ናብ ዓዲ ምምላስ",["ሰነዳትኩም ኣዳልዉ","ደብዳቤ ኤምባሲን ዝርዝር ንብረትን","ዘቤታዊ እንስሳን ጽዕነትን","ምስ በጻሕኩም፦ ጉምሩክ ኣሕልፉ","ቀዳሞት 90 መዓልታት"]]},
+om:{house:["Mana mirkaneessuu",["Teessoo nutti himi","To'ataa walabaa ni ergina","Suuraa fi viidiyoo bakka sanaa","Gabaasa mallattaa'e sa'aatii 72 keessatti","Ati murteessita"]],
+buy:["Mana nageenyaan bituu",["Sadarkaa ijaaraa ilaali","Kaartaa mirkaneessi","Bakka sana daawwadhu","Abukaatoon waliigaltee ni qorata","Baankiidhaan sadarkaan kaffali","Furtuu fudhadhu, galmeessi"]],
+fayda:["Eenyummaa Faayidaa baasuu",["Kaardii Keelloo kee qabadhu","Wiirtuu galmeessaa deemi","Mallattoo quba, ija fi suuraa","Lakkoofsi kee SMS'n sitti dhufa","Kaardii eenyummaa kee maxxansi","Herrega baankii kee waliin walqabsiisi"]],
+money:["Maallaqa erguu",["Hanga filadhu","Qarshii ga'u wal bira qabi","Appii hayyama qabu filadhu","Ergi, nagahee qabadhu"]],
+telebirr:["Telebirr banachuu",["Kaardii SIM biyya keessaa baafadhu","Waaletii telebirr bani","Eenyummaa kee mirkaneessi","PIN icciitii qopheessi","Maallaqa galchi","Kaffali fi ergi"]],
+move:["Biyyatti deebi'uu",["Waraqaalee kee qopheessi","Xalayaa embaasii fi tarree meeshaalee","Bineensota manaa fi geejjiba","Yeroo geessu: gumurukaa xumuri","Guyyoota 90 jalqabaa"]]}};
+L.ti={q:"እንታይ ክትገብሩ ትደልዩ?",tap:"ሓደ ጠውቑ። ደረጃ ብደረጃ ከነርእየኩም ኢና።",back:"← ንድሕሪት",full:"ምሉእ ገጽ",step:"ደረጃ",talk:"ምስ ሰብ ተዛረቡ",ask:"ንሰላም ሕተቱ",more:"ዝርዝር ርኣዩ →",mail:"ኢመይል ስደዱ",note:"ትግርኛ፦ ኣርእስታት ብትግርኛ፣ መብርሂታት ብእንግሊዝኛ። Draft translation, being checked by native speakers."};
+L.om={q:"Maal gochuu barbaadda?",tap:"Tokko tuqi. Tarkaanfii tarkaanfiin si agarsiifna.",back:"← Deebi'i",full:"Marsariitii guutuu",step:"Tarkaanfii",talk:"Nama waliin haasa'i",ask:"Selaam gaafadhu",more:"Bal'ina isaa ilaali →",mail:"Imeelii ergi",note:"Afaan Oromoo: mata dureewwan Afaan Oromootiin, ibsi Afaan Ingiliziitiin. Draft translation, being checked by native speakers."};
+L.am.note="የአማርኛ ጽሑፍ፦ ርዕሶች በአማርኛ፣ ማብራሪያዎች በእንግሊዝኛ።";L.en.note="Also in አማርኛ, ትግርኛ and Afaan Oromoo.";
+const tTitle=k=>lang==="en"?FLOW[k].en:lang==="am"?FLOW[k].am:TR[lang][k][0];
+const tStep=(k,i)=>lang==="en"?FLOW[k].s[i][0]:lang==="am"?FLOW[k].s[i][1]:TR[lang][k][1][i];
+const ico=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="#141814" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const mailto="mailto:hello@balagerhub.com?subject="+encodeURIComponent("Question for Balager");
+function drawSimple(){const t=L[lang];$("smclose").textContent=t.full;
+document.querySelectorAll("#langs [data-lang]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lang===lang)));
+if(!scr){$("smbody").innerHTML=`<h2>${t.q}</h2><p class="sub">${t.tap}</p><div class="tiles">${HT.map(k=>`<button data-k="${k}" style="background:${FLOW[k].c}">${ico(FLOW[k].ic)}<span>${tTitle(k)}${lang!=="en"?`<small>${FLOW[k].en}</small>`:""}</span></button>`).join("")}<button data-k="talk" style="background:#2f7d57;color:#fff">${ico('<path d="M4 5h16v11H8l-4 4z"/>').replace('stroke="#141814"','stroke="#fff"')}<span>${t.talk}</span></button></div><div class="sfoot2"><a class="btn" href="${mailto}">${t.mail}: hello@balagerhub.com</a><button class="btn ghost" type="button" data-ask>${t.ask}</button></div><p class="small" style="margin-top:18px">${t.note}</p>`;return}
+const f=FLOW[scr];$("smbody").innerHTML=`<button class="sback" data-back>${t.back}</button><h2>${tTitle(scr)}</h2>${lang!=="en"?`<p class="sub">${f.en}</p>`:""}<ol class="ssteps">${f.s.map((s,i)=>`<li><div><b>${tStep(scr,i)}</b>${f.t&&f.t[i+1]?`<span class="tchip">⏱ ${f.t[i+1][lang]||f.t[i+1].en}</span>`:""}<p>${s[2]}</p></div></li>`).join("")}</ol>${f.n?`<div class="tnote"><b>${f.n.h[lang]||f.n.h.en}</b>${(f.n[lang]||f.n.en).map(x=>`<p>${x}</p>`).join("")}</div>`:""}<div class="sfoot2">${f.go?`<a class="btn" href="#${f.go}" data-close>${t.more}</a>`:""}<a class="btn ghost" href="${mailto}">${t.talk}</a><button class="btn ghost" type="button" data-ask>${t.ask}</button></div>`;$("simple").scrollTop=0}
+const openSimple=o=>{$("simple").classList.toggle("open",o);document.body.style.overflow=o?"hidden":"";if(o){scr=null;drawSimple()}};
+document.querySelectorAll("[data-simple]").forEach(b=>b.addEventListener("click",()=>{menu.classList.remove("open");openSimple(true)}));
+$("smclose").addEventListener("click",()=>openSimple(false));
+$("langs").addEventListener("click",e=>{const b=e.target.closest("[data-lang]");if(b){lang=b.dataset.lang;drawSimple()}});
+$("smbody").addEventListener("click",e=>{const tile=e.target.closest(".tiles button");if(tile){if(tile.dataset.k==="talk"){location.href=mailto;return}scr=tile.dataset.k;drawSimple();return}
+if(e.target.closest("[data-back]")){scr=null;drawSimple();return}
+if(e.target.closest("[data-close]")){openSimple(false);return}
+if(e.target.closest("[data-ask]")){openSimple(false);openS(true)}});
+/* ---------- real stories ---------- */
+const ST=[
+{c:"dev",w:"Diaspora homebuyers",co:"O-LOGO PLC · Kazanchis, Addis Ababa",q:"…the company has stolen our money…",f:"17 yrs",fl:"some buyers waited, after paying in full; the building’s title deed was given as loan collateral",h:"Developer rating plus a title and lien check before paying",s:"Capital Ethiopia · Jun 2019",u:"https://capitalethiopia.com/2019/06/03/homebuyers-swindled-by-diaspora-firm/"},
+{c:"dev",w:"Sewnet, diaspora investor",co:"Noah Real Estate · Addis Ababa",q:"We paid in dollars when the rate was ETB 52 per dollar.",f:"1+ year",fl:"past the delivery deadline, as of June 2026",h:"Monthly site visits and payments tied to construction stages",s:"The Reporter · Sep 2026",u:"https://www.thereporterethiopia.com/52665/"},
+{c:"dev",w:"Azeb Worku, artist",co:"Access Real Estate · African Avenue (Bole Road)",q:"The company has tricked many.",f:"1.5M Br",fl:"paid for an apartment that was never delivered, on a plot the developer did not own",h:"Title check: who really owns the land?",s:"Addis Fortune · Nov 2022",u:"https://addisfortune.news/?p=26291"},
+{c:"dev",w:"Homebuyers, mostly from the US diaspora",co:"May Real Estate · Addis Ababa",q:"After eight years of fierce court battle…",f:"8 yrs",fl:"in court before title deeds for 20 units were transferred",h:"Agreement review: title transfer dates and penalties in writing",s:"Addis Fortune · Feb 2019",u:"https://addisfortune.news/?p=3034"},
+{c:"dev",w:"Homebuyers’ groups",co:"Key Housing · Addis Ababa",q:"…incomplete and built only to block level.",f:"236 + 32",fl:"homebuyers in two court cases; the 32 say their homes were handed over unfinished",h:"Independent site visit before you accept handover",s:"Addis Fortune · Apr 2026",u:"https://addisfortune.news/homebuyers-sue-key-housing-bunna-insurance-over-alleged-breach-losses"},
+{c:"cost",w:"About 60 households",co:"Country Club Developers (CCD) · outskirts of Addis",q:"…water supply would be cut unless each paid 35,000 Br.",f:"35,000 Br",fl:"per household, or the water is cut",h:"Agreement review: service charges and who controls utilities",s:"Addis Fortune · Jul 2026",u:"https://addisfortune.news/decades-in-ccd-keeps-the-keys-sends-the-invoices"},
+{c:"scam",w:"Ethiopian immigrants in Seattle",co:"Fraud victims study",q:"…had not reported or filed complaints with legal bodies.",f:"Silent",fl:"most fraud victims in the study never filed a complaint",h:"Check before you pay, and report it if it happens",s:"Loline Magazine · May 2026 (2018 study)",u:"https://www.lolinemag.com/articles/why-ethiopians-keep-getting-scammed"}];
+let sc="all";
+function drawStories(){$("storygrid").innerHTML=ST.filter(x=>sc==="all"||x.c===sc).map(x=>`<article class="story"><div class="who">${x.w}</div><div class="co">${x.co}</div><q>${x.q}</q><div class="fig">${x.f}</div><div class="fl">${x.fl}</div><div class="help">✓ Balager: ${x.h}</div><div class="src"><a href="${x.u}" target="_blank" rel="noopener">${x.s} ↗</a></div></article>`).join("");
+document.querySelectorAll("#schips button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.c===sc)))}
+$("schips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){sc=b.dataset.c;drawStories();$("storygrid").scrollLeft=0;sNav()}});drawStories();
+const sg=$("storygrid");
+function sNav(){const max=sg.scrollWidth-sg.clientWidth-4;$("sprev").disabled=sg.scrollLeft<=4;$("snext").disabled=sg.scrollLeft>=max;
+const cards=sg.children.length,per=Math.max(1,Math.round(sg.clientWidth/((sg.firstElementChild||{}).offsetWidth||1))),pages=Math.max(1,cards-per+1),cur=Math.min(pages-1,Math.round(sg.scrollLeft/(((sg.firstElementChild||{}).offsetWidth||1)+14)));
+$("sdots").innerHTML=pages>1?Array.from({length:pages},(_,i)=>`<i class="${i===cur?"on":""}"></i>`).join(""):""}
+const sStep=d=>{const w=((sg.firstElementChild||{}).offsetWidth||300)+14;sg.scrollBy({left:d*w,behavior:"smooth"})};
+$("sprev").onclick=()=>sStep(-1);$("snext").onclick=()=>sStep(1);
+sg.addEventListener("scroll",()=>requestAnimationFrame(sNav),{passive:true});addEventListener("resize",sNav);
+sg.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){e.preventDefault();sStep(1)}if(e.key==="ArrowLeft"){e.preventDefault();sStep(-1)}});sNav();
+/* auto-slide every 5 s; pauses on hover, touch, focus, when off screen, after a manual move, and for reduced-motion users */
+if(sg.isConnected){let hold=false,vis=false,quietUntil=0;const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const quiet=()=>{quietUntil=Date.now()+12000};
+["mouseenter","focusin","touchstart"].forEach(ev=>sg.parentElement.addEventListener(ev,()=>{hold=true;quiet()},{passive:true}));
+["mouseleave","focusout","touchend"].forEach(ev=>sg.parentElement.addEventListener(ev,()=>{hold=false;quiet()},{passive:true}));
+$("sprev").addEventListener("click",quiet);$("snext").addEventListener("click",quiet);$("schips").addEventListener("click",quiet);
+if("IntersectionObserver" in window)new IntersectionObserver(es=>{vis=es[0].isIntersecting},{threshold:.4}).observe(sg);else vis=true;
+if(!reduce)setInterval(()=>{if(hold||!vis||document.hidden||Date.now()<quietUntil)return;
+const max=sg.scrollWidth-sg.clientWidth-4;if(sg.scrollLeft>=max)sg.scrollTo({left:0,behavior:"smooth"});else sStep(1)},5000)}
+/* ---------- community q&a ---------- */
+let qtopic="Property & building";
+$("qtopics").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;qtopic=b.textContent;document.querySelectorAll("#qtopics button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
+$("qform").addEventListener("submit",e=>{e.preventDefault();const q=$("qtext").value.trim();if(!q)return;bev("ask_question",1);
+const body=`Topic: ${qtopic}\n\nQuestion:\n${q}\n\nFirst name: ${$("qname").value.trim()||"(not given)"}\nCity: ${$("qcity").value.trim()||"(not given)"}\nPublish with name and city: ${$("qok").checked?"Yes":"No, publish anonymously"}\n`;
+location.href="mailto:hello@balagerhub.com?subject="+encodeURIComponent("Community question: "+qtopic)+"&body="+encodeURIComponent(body);
+$("qmsg").textContent="Your email app should open with the question ready. Press Send. If nothing opens, email it to hello@balagerhub.com."});
+/* ---------- buyer experience form ---------- */
+{const sel=$("xdev");DEV.map(d=>d.n).sort().concat(["Other"]).forEach(n=>{const o=document.createElement("option");o.textContent=n;sel.appendChild(o)});
+sel.addEventListener("change",()=>{$("xotherw").hidden=sel.value!=="Other"});
+$("xstat").addEventListener("click",e=>{const b=e.target.closest("button");if(b)b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")==="true"?"false":"true")});
+$("xpub").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;[...$("xpub").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
+$("xform").addEventListener("submit",async e=>{e.preventDefault();const t=$("xtext").value.trim(),msg=$("xmsg"),btn=$("xform").querySelector("button[type=submit]");let d=sel.value;
+if(!d){msg.textContent="Please choose the developer.";sel.focus();return}if(t.length<10){msg.textContent="Please write a few words about your experience.";$("xtext").focus();return}
+if(d==="Other")d=$("xother").value.trim()||"Other";
+const files=[...$("xfiles").files];if(files.length>3){msg.textContent="Please attach up to 3 files.";return}
+if(files.some(f=>f.size>8*1024*1024)){msg.textContent="Each file must be 8 MB or smaller.";return}
+const fd=new FormData();fd.set("dev",d);fd.set("site",$("xsite").value);fd.set("year",$("xyear").value);
+fd.set("status",[...$("xstat").children].filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>b.textContent).join(", "));
+fd.set("story",t);fd.set("name",$("xname").value);fd.set("city",$("xcity").value);fd.set("contact",$("xcontact").value);
+fd.set("publish",([...$("xpub").children].find(b=>b.getAttribute("aria-pressed")==="true")||{}).textContent||"");fd.set("website",$("xhp").value);
+files.forEach(f=>fd.append("files",f));
+btn.disabled=true;msg.textContent=files.length?"Sending your story and documents…":"Sending…";
+try{const r=await fetch("https://balager-counter.felleke.workers.dev/submit",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){$("xform").reset();$("xotherw").hidden=true;[...$("xstat").children].forEach(b=>b.setAttribute("aria-pressed","false"));bev("buyer_story",1);msg.innerHTML="<b style='color:#34d399'>Thank you. Your experience reached us.</b> We’ll check it, and contact you if we need anything.";}
+else msg.textContent=j.error||"Sorry, it didn’t go through. Please try again, or email hello@balagerhub.com.";}
+catch(x){msg.textContent="Sorry, it didn’t go through (no connection?). Please try again, or email hello@balagerhub.com."}
+btn.disabled=false})}
+/* ---------- Be a member: newsletter + membership waiting list ---------- */
+$("mform").addEventListener("submit",async e=>{e.preventDefault();const msg=$("mmsg"),btn=$("mform").querySelector("button[type=submit]");
+const fd=new FormData();fd.set("email",$("memail").value.trim());fd.set("name",$("mname").value);fd.set("city",$("mcity").value);
+fd.set("newsletter","1");fd.set("waitlist","1");fd.set("website",$("mhp").value);
+btn.disabled=true;msg.textContent="Joining…";
+try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){$("mform").reset();bev("join_member",1);msg.innerHTML="<b style='color:#34d399'>You’re in. Thank you!</b> You’re on the membership waiting list and will get our newsletter.";}
+else msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";}
+catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again."}
+btn.disabled=false});
+/* ---------- Selam nudge ---------- */
+{const nd=$("snudge");let seen=false;try{seen=!!sessionStorage.getItem("snudge")}catch(e){}
+const hide=()=>{nd.classList.remove("show");try{sessionStorage.setItem("snudge","1")}catch(e){}};
+if(!seen)setTimeout(()=>{if(!sp.classList.contains("open")&&!$("simple").classList.contains("open"))nd.classList.add("show")},8000);
+$("snyes").addEventListener("click",()=>{hide();openS(true)});$("snno").addEventListener("click",hide);$("snmem").addEventListener("click",()=>{hide();const m=$("member");m.scrollIntoView({behavior:"smooth",block:"start"});history.replaceState(null,"","#member");setTimeout(()=>{try{$("memail").focus({preventScroll:true})}catch(x){}},700)});sb.addEventListener("click",hide)}
+/* ---------- waiting list ---------- */
+[["wl","wlem","wlmsg"]].forEach(([F,E,M])=>$(F).addEventListener("submit",async e=>{e.preventDefault();const em=$(E).value.trim(),msg=$(M),btn=$(F).querySelector("button");
+const fd=new FormData();fd.set("email",em);fd.set("services","1");btn.disabled=true;msg.textContent="Joining…";
+try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){$(F).reset();bev("join_services",1);msg.innerHTML="<b style='color:#34d399'>You’re on the list.</b> We’ll email you when our services open.";}
+else msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";}
+catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again."}
+btn.disabled=false}));
+}
+
+/* App: installable from the site (PWA) */
+(function(){
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+if(standalone)document.documentElement.classList.add("standalone");
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("/sw.js").catch(()=>{});
+if(standalone)return;
+const btns=[...document.querySelectorAll("[data-install]")];let ev=null;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!/crios|fxios/i.test(navigator.userAgent);
+const show=()=>btns.forEach(b=>b.hidden=false);
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;show()});
+if(ios)show();
+btns.forEach(b=>b.addEventListener("click",async()=>{
+if(ev){ev.prompt();try{await ev.userChoice}catch(x){}ev=null;btns.forEach(x=>x.hidden=true)}
+else if(ios){document.getElementById("iosTip").hidden=false}}));
+document.getElementById("iosTipX").onclick=()=>document.getElementById("iosTip").hidden=true;
+addEventListener("appinstalled",()=>btns.forEach(x=>x.hidden=true));
+})();
+
+/* Selam button: just the flag at the top of the page on phones, full label once the visitor scrolls */
+(function(){const b=document.getElementById("selamBtn");if(!b)return;const f=()=>b.classList.toggle("mini",scrollY<500);addEventListener("scroll",f,{passive:true});f()})();
+
+/* close the dropdowns once a menu link is chosen */
+document.querySelectorAll(".dd a").forEach(a=>a.addEventListener("click",()=>{document.querySelectorAll(".mg .mt[aria-expanded='true']").forEach(b=>{b.setAttribute("aria-expanded","false");b.parentElement.classList.remove("open")});document.activeElement&&document.activeElement.blur()}));
+
+/* phone menu: hide Selam while the menu is open */
+(function(){const m=document.querySelector(".menu");if(!m)return;new MutationObserver(()=>document.documentElement.classList.toggle("menuopen",m.classList.contains("open"))).observe(m,{attributes:true,attributeFilter:["class"]})})();
+
+/* ---------- what people do: sections reached, clicks and sign-ups (counted once per visit, no personal data) ---------- */
+window.bev=function(name,always){try{if(localStorage.getItem("bowner"))return;const k="be:"+name;if(!always&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");
+const u="https://balager-counter.felleke.workers.dev/ev?e="+encodeURIComponent(name)+"&src="+encodeURIComponent(sessionStorage.getItem("bsrc")||"");
+if(navigator.sendBeacon)navigator.sendBeacon(u);else fetch(u,{method:"POST",keepalive:true,mode:"no-cors"})}catch(e){}};
+(function(){
+if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){bev("sec:"+e.target.id);io.unobserve(e.target)}}),{threshold:.33});
+["money","problem","ratings","how","roadmap","verify","moving","ask","member","pricing","stories"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.hidden)io.observe(el)})}
+document.addEventListener("click",e=>{const t=e.target.closest("a,button");if(!t)return;
+if(t.classList.contains("getapp"))bev("get_app");
+else if((t.getAttribute("href")||"").includes("digitalmofa.com"))bev("mofa");
+else if(t.classList.contains("navcta"))bev("member_btn");
+else if(t.id==="selamBtn")bev("selam_open");
+else if(t.hasAttribute("data-install"))bev("install");
+else if(t.hasAttribute("data-simple"))bev("simple_mode");
+else if(t.id==="tabE")bev("tab_ethiopia")},true);
+})();
