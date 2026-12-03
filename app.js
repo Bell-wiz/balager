@@ -165,9 +165,9 @@ const fd=new FormData();fd.set("email",inp.value.trim());fd.set("newsletter","1"
 try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
 if(r.ok&&j.ok){f.remove();msg.innerHTML="<b style='color:#34d399'>You’re in. Thank you!</b> You’re on the membership waiting list and will get our newsletter.";window.bev&&bev("join_member",1)}
 else{msg.textContent=j.error||"Sorry, that didn’t work. Please try again.";btn.disabled=false}}catch(x){msg.textContent="No connection? Please try again.";btn.disabled=false}});
-function greet(){say("Selam! I’m Selam, Balager’s guide. I answer from the site’s own pages: today’s rates, the developer ratings, checklists and the rules for moving home. Anything I can’t answer goes to a person.",["How does it work?","Cheapest way to send $500","Check a developer","Buying a home","Be a member","Talk to a person"])}
+function greet(){say("Selam! I’m Selam, Balager’s AI guide. Ask me anything about sending money, buying a home, developers, paperwork or moving home. I answer only from Balager’s own checked pages and show you where; if I’m not sure, a person answers.",["How does it work?","Cheapest way to send $500","Check a developer","Buying a home","Be a member","Talk to a person"])}
 function bestSend(a){return apps.filter(x=>x.rate!=null).map(x=>({n:x.n,v:(a*(1-(x.feePct||0)/100)-x.fee)*x.rate,note:x.note})).sort((x,y)=>y.v-x.v)}
-function answer(q){const t=q.toLowerCase();if(!/person|human|talk|contact/.test(t))lastQ=q;
+function ruleAnswer(q){const t=q.toLowerCase();if(!/person|human|talk|contact/.test(t))lastQ=q;
 if(/\bmember|membership|join|newsletter|waiting ?list|sign ?up|subscribe|አባል/.test(t))return say(`Join the Balager membership waiting list and get our newsletter: property insights and service updates, and first access when membership opens. Leave your email here:<form class="sjoin"><input type="email" required placeholder="you@example.com" aria-label="Your email"><button type="submit">Join</button></form><small class="sjmsg"></small>Or ${go("member")}open the full form →</a>`,["Cheapest way to send $500","Check a developer"]);
 const dev=DEV.find(d=>t.includes(d.n.split(" ")[0].toLowerCase()));
 if(dev){return say(`<b>${esc(dev.n)}</b>: ${dev.g?`provisional grade <b>${dev.g}</b> (${dev.pct}% of the ${dev.max} points checked)`:"not enough evidence for a grade yet"}. ${esc(dev.sum)} ${go("ratings")}See the evidence →</a>`,["Book a site visit","Check an offer"])}
@@ -192,6 +192,24 @@ if(/how does|how it works|what is|who are|balager|independent/.test(t))return sa
 if(/person|human|talk|contact|email|call/.test(t))return human();
 if(/^(hi|hello|hey|selam|ሰላም)/.test(t))return say("Selam! What can I help you with?",["Cheapest way to send $500","Check a developer","Yellow Card"]);
 say("I don’t have a checked answer for that yet, and I’d rather not guess. A person can answer it.",["Talk to a person","How does it work?"])}
+
+/* Selam AI: free questions go to the worker, which answers from kb.json with Workers AI. Live calculations stay here. */
+const SH=[];
+const QUICK=/\bmember|membership|newsletter|waiting ?list|sign ?up|subscribe|አባል|\bperson\b|human|talk to|contact|^(hi|hello|hey|selam|ሰላም)\b|^send \$|bureau cash/;
+function liveFacts(){try{const b=best();const ap=bestSend(100).slice(0,3).map(x=>`${x.n} ≈ ETB ${Math.round(x.v)} for $100 (${x.note})`).join("; ");return `Rates date ${R.date}. Best licensed bureau for cash dollars: ${b[0]} at ${b[1].toFixed(2)} birr per dollar. NBE official rate ${R.nbe.toFixed(2)}. Money apps: ${ap}.`}catch(e){return ""}}
+function aiHtml(text,src){const byN={};(src||[]).forEach(s=>byN[s.n]=s);const link=s=>{const h=s.u.includes("#")?"#"+s.u.split("#")[1]:s.u;return `href="${esc(h)}" data-go="${esc(h.replace("#",""))}"`};
+let h=esc(text).replace(/\[(\d)\]/g,(m,n)=>byN[n]?`<a class="cite" ${link(byN[n])}>[${n}]</a>`:"");
+h=h.split(/\n+/).map(l=>/^\s*[-•*]\s+/.test(l)?"• "+l.replace(/^\s*[-•*]\s+/,""):l).join("<br>");
+if(src&&src.length)h+=`<div class="ssrc">From: ${src.map(s=>`<a ${link(s)}>${esc(s.t)}</a>`).join(" · ")}</div>`;return h}
+async function answer(q){const t=q.toLowerCase();
+if(QUICK.test(t)||(/send|remit|\$\s?\d|dollar/.test(t)&&/\d/.test(t)&&!/fee (when|for) buy|property/.test(t)))return ruleAnswer(q);
+lastQ=q;const d=document.createElement("div");d.className="msg bot typing";d.innerHTML="<i></i><i></i><i></i>";slog.appendChild(d);slog.scrollTop=slog.scrollHeight;
+try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),25000);
+const r=await fetch(COUNTER_URL+"/ask",{method:"POST",body:JSON.stringify({q,hist:SH.slice(-4),live:liveFacts()}),signal:ctl.signal});clearTimeout(to);
+const j=await r.json().catch(()=>({}));d.remove();
+if(r.ok&&j.ok&&j.answer){SH.push({r:"me",t:q},{r:"bot",t:j.answer});say(aiHtml(j.answer,j.sources),/checked answer|talk to a person/i.test(j.answer)?["Talk to a person"]:null);window.bev&&bev("selam_ai");return}
+}catch(e){d.remove()}
+ruleAnswer(q)}
 function human(){const body=`Question from the Balager site:\n\n${lastQ}\n\nMy name:\nWhere I live:\n`;say(`A person will answer by email. <a href="mailto:hello@balagerhub.com?subject=${encodeURIComponent("Question for Balager")}&body=${encodeURIComponent(body)}">Email hello@balagerhub.com with your question →</a> (your email app opens with it filled in).`)}
 const chipMap={"How does it work?":"how does it work","Cheapest way to send $500":"send $500","Check a developer":"developer rating","Check an offer":"check an offer","Yellow Card":"yellow card","Talk to a person":"talk to a person","Change cash on a visit":"bureau cash","Book a site visit":"site visit","Contract review":"contract review","What fees do I pay when buying?":"what fees when buying","When is property tax paid?":"property tax","Buying a home":"buy a home"};
 slog.addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(a){if(innerWidth<700)openS(false);return}const b=e.target.closest(".chips button");if(!b)return;const txt=b.textContent;say(esc(txt),null,true);answer(chipMap[txt]||txt)});

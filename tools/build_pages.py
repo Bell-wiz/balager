@@ -44,3 +44,7 @@ for slug, meta in PAGES.items():
                f'<meta name="description" content="{meta["desc"]}">\n<link rel="canonical" href="https://balagerhub.com/{slug}">', h, count=1)
     (ROOT / f"{slug}.html").write_text(h + "<main>\n" + body + "</main>\n\n" + tail)
     print("built", slug + ".html")
+
+# Selam's knowledge base is rebuilt from the same content
+import subprocess, sys
+subprocess.run([sys.executable, str(ROOT / "tools/build_kb.py")], check=True)

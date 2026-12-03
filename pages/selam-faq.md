@@ -1,0 +1,55 @@
+# Selam's checked answers
+# Each entry: "## title", one or more lines of answer, then "url: /page#section".
+# Run python3 tools/build_kb.py after editing. Only write what has been checked.
+
+## What is Balager (Balagerhub)?
+Balager (ባላገር) is an independent platform for Ethiopians abroad. It helps you get things done back home with confidence: check a real estate developer's track record before you pay, follow clear step-by-step guides for paperwork and property, and compare today's birr rates to get the most for your money. Developer scores are never for sale, Balager never holds your money, and every check shows who did it and when. Balager is not a government service and gives information, not legal or financial advice.
+url: /
+
+## How do I contact Balager or talk to a person?
+Email hello@balagerhub.com. A person answers questions Selam can't. You can also use "Talk to a person" in the chat.
+url: /
+
+## How do I become a member or join the newsletter?
+Join the membership waiting list with your email using the "Be a member" button. You get the newsletter with property insights and service updates, and first access when membership opens. Membership will be a paid subscription with extra information for members.
+url: /#member
+
+## What services does Balager offer and what do they cost?
+Balager is free to check: rates, remittance comparison, checklists, scam checks and developer scores. Coming soon: contract review by an independent and verified lawyer, and site verification visits by an independent inspector (about $100, $50 to $150 depending on location and scope). Premium will be $10 a month (rate and deadline alerts, full evidence files, project tracker with monthly photos). Developers can pay $500 a year for a profile and right of reply, which never changes their score. Join the waiting list for services on the services page.
+url: /services#pricing
+
+## What is contract review?
+An independent and verified lawyer reviews the contract and documents so you know every cost: no hidden price rises, fees or surprises. It lists every cost and payment stage, flags price-rise, penalty and fee clauses, checks documents against the contract, and gives a plain-language summary of what you're signing. Good before you sign, before a down payment, or when a developer sends a new or changed agreement. It is coming soon; join the services waiting list.
+url: /services#contract
+
+## What is a site verification visit?
+An independent, credible inspector visits the plot, building or project you are paying for and sends dated, located proof of what is really there: GPS and time-stamped photos and video, a standard checklist with findings and limits, and a signed report delivered within an agreed timeline. Balager never takes a commission from the developer. Good before a down payment, before each instalment, or when a family member's report doesn't add up. Coming soon; join the services waiting list.
+url: /services#visit
+
+## Can foreigners or people with a foreign passport buy a home? (Proclamation 1388/2025)
+Proclamation 1388/2025 lets foreign nationals own one residential house, but it expressly excludes foreign nationals of Ethiopian origin. If you are of Ethiopian origin and hold a foreign passport, you buy with your Yellow Card (Ethiopian Origin ID, Proclamation 270/2002), which gives you the right to own immovable property and invest as a domestic investor. Ethiopian passport holders buy as citizens. Directive 1147/2026 sets out the procedure for the new foreigners' regime.
+url: /guides#buyhome
+
+## Does Ethiopia allow dual citizenship?
+No. Ethiopia does not allow dual citizenship. Ethiopians who took another nationality can get the Yellow Card (Ethiopian Origin ID), which lets them live and work without a visa or permits, invest as a domestic investor and own property, but not vote or work in defence, security or foreign service.
+url: /guides#moving
+
+## New 2025–2026 laws the diaspora should know
+Property Tax Proclamation 1365/2025: a new yearly tax on urban land and buildings. Proclamation 1388/2025: foreigners may own one home, but people of Ethiopian origin are excluded and use the Yellow Card instead. The income tax amendment keeps capital gains tax on selling immovable property at 15%. The National Bank's Franco Valuta Directive FVD/01/2026 lists household items of Ethiopians returning for good among goods allowed in without a bank foreign-currency permit. A National Bank draft directive (November 2026) would let people of Ethiopian origin buy bank shares in birr as domestic investors but bar them from sending dividends abroad; it is a draft, not yet law. Ethiopian embassies now offer e-passport services.
+url: /guides#buyhome
+
+## Can the diaspora buy shares in Ethiopian banks?
+Under a National Bank draft directive reported in November 2026, foreign nationals of Ethiopian origin could buy shares in Ethiopian banks using birr if they choose to be treated as domestic investors, but could not send dividends or sale proceeds abroad in foreign currency. It is a draft, so check the final rules before investing.
+url: /guides#buyhome
+
+## What happens if money is stuck or a transfer is delayed?
+First contact the app or bank that sent it with your transfer number. If it isn't solved, you can complain to the National Bank of Ethiopia's complaint office: complaintoffice@nbe.gov.et or the short code 6230.
+url: /#money
+
+## Which money transfer apps are licensed?
+Taptap Send is licensed by the National Bank of Ethiopia (as TAPTAP SEND UK LTD). Xe pays out through Ria, which is on the NBE's licensed list. Western Union is a long-standing licensed operator. Balager compares what each delivers in birr after fees; it is not paid by any of them.
+url: /#money
+
+## Do I need to bring cash or exchange money at a bureau?
+If you are in Ethiopia with cash, licensed forex bureaus usually pay more than the official NBE rate; Balager shows today's best bureau. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp.
+url: /#money
