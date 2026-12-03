@@ -53,3 +53,7 @@ url: /#money
 ## Do I need to bring cash or exchange money at a bureau?
 If you are in Ethiopia with cash, licensed forex bureaus usually pay more than the official NBE rate; Balager shows today's best bureau. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp.
 url: /#money
+
+## Fayda and my Ethiopian bank account: what is the deadline for people abroad?
+The National Bank of Ethiopia let people of Ethiopian origin living abroad use banking services without a Fayda ID until about 30–31 December 2026 (circular of 5 February 2025). No extension has been announced yet. After the deadline, banks can put unlinked accounts on "No Debit": money can come in, but nothing can be withdrawn or transferred. Fayda registration needs your fingerprints, iris scan and photo in person in Ethiopia; registration abroad is not confirmed, so most people abroad cannot simply "get Fayda now". What to do: ask your bank directly what happens to your account after the deadline; if you can't travel before then, give a trusted person a power of attorney (through Digital MoFA) so they can handle the account at the bank; register for Fayda on your next trip home and link it to your accounts. Deadlines have moved before, so confirm with your bank.
+url: /guides#roadmap
