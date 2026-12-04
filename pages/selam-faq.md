@@ -57,3 +57,15 @@ url: /#money
 ## Fayda and my Ethiopian bank account: what is the deadline for people abroad?
 The National Bank of Ethiopia let people of Ethiopian origin living abroad use banking services without a Fayda ID until about 30–31 December 2026 (circular of 5 February 2025). No extension has been announced yet. After the deadline, banks can put unlinked accounts on "No Debit": money can come in, but nothing can be withdrawn or transferred. Fayda registration needs your fingerprints, iris scan and photo in person in Ethiopia; registration abroad is not confirmed, so most people abroad cannot simply "get Fayda now". What to do: ask your bank directly what happens to your account after the deadline; if you can't travel before then, give a trusted person a power of attorney (through Digital MoFA) so they can handle the account at the bank; register for Fayda on your next trip home and link it to your accounts. Deadlines have moved before, so confirm with your bank.
 url: /guides#roadmap
+
+## How do I get a visa for Ethiopia, and which visa sites are fake?
+Ethiopian visas are issued only at evisa.gov.et, the government site. Look-alike sites such as ethiopiaevisa.com, ethiopia-evisa.com, ethiopiaonlinevisa.com, evisaforethiopia.com, ethiopiaimmigration.org and ethiopiavisas.net are not official: payments made there are not accepted and the visa is not valid. All foreign nationals need a visa; Yellow Card (Ethiopian Origin ID) holders don't. Passports and Yellow Cards are handled at immigration.gov.et.
+url: /guides#links
+
+## How do I bring the body of a loved one home to Ethiopia for burial?
+The embassy permit is free. Documents: death certificate; health certificate saying the death was not from a contagious disease; funeral home letter confirming embalming and a hermetically sealed casket; burial permit; the passport of the person who died (Ethiopian, or showing Ethiopia as place of birth). Without one, a Ministry of Foreign Affairs letter permitting entry is needed. In the US, apply through the Washington embassy's online form; if complete, the embassy emails a permit letter, often the same day; print it in colour for the funeral home. Ethiopian Airlines sets the transport rules. Washington embassy: +1 202 274 4552 or +1 202 274 4568 (2 to 4 pm), ethiopia@ethiopianembassy.org. In other countries, contact your Ethiopian embassy or consulate.
+url: /guides#remains
+
+## How do I authenticate a document for use in Ethiopia?
+Document authentication, like power of attorney, is now done online through E-POA (Digital MoFA): eepoa.org or digitalmofa.com, or the official app. Embassies no longer do it in person (Washington ended walk-ins on 2 April 2026). A document issued in the US must first be authenticated by the US Department of State, Office of Authentications, then submitted on E-POA. E-POA help line: +1 202 800 4410.
+url: /guides#poa
