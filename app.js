@@ -25,11 +25,13 @@ let R={date:"2026-11-26",nbe:160.79,bureaus:[["Rooha",183.08,186.74,""],["Ammann
 const apps=[
 {n:"Taptap Send",url:"https://www.taptapsend.com/",k:"International app",to:"Bank, mobile wallet",rate:180.75,fee:0,note:"180.75, no fee (28 Nov)"},
 {n:"Xe",url:"https://www.xe.com/send-money/",k:"Via Ria (NBE-licensed)",to:"Bank",rate:181,fee:0,feePct:5,note:"181.00, 5% fee (28 Nov)"},
-{n:"CBE Connect",ios:"https://apps.apple.com/app/id6753888802",play:"https://play.google.com/store/apps/details?id=com.eaglelionsystems.connectethiopia",web:"https://cbeconnect.et/",k:"CBE with StarPay",to:"Banks, USD wallet",rate:null,note:"In-app quote"},
+{n:"CBE Connect",ios:"https://apps.apple.com/app/id6753888802",play:"https://play.google.com/store/apps/details?id=com.eaglelionsystems.connectethiopia",web:"https://cbeconnect.et/",k:"CBE with StarPay",to:"Banks, USD wallet",rate:180,fee:0,asOf:"2026-12-05",note:"180.00, no fee (CBE notice, 5 Dec)"},
 {n:"CBE EthioDirect",ios:"https://apps.apple.com/app/id1602064491",play:"EthioDirect CBE",web:"https://combanketh.et/ways-of-banking/cbe-ethio-direct",k:"CBE",to:"Bank, CBE Birr",rate:null,note:"In-app quote"},
 {n:"telebirr Remit",ios:"https://apps.apple.com/app/id6642675033",play:"telebirr Remit",k:"Ethio Telecom",to:"telebirr wallet",rate:null,note:"In-app quote"},
 {n:"Awash / Abyssinia Remit",k:"Ethiopian banks",to:"Bank account",rate:null,note:"Collecting"},
 {n:"Western Union",url:"https://www.westernunion.com/",k:"International",to:"Bank, cash pickup",rate:161.455,fee:0.99,note:"161.46, $0.99 fee (28 Nov)"}];
+/* hand-entered rates (e.g. from a provider notice) drop back to "In-app quote" after 8 days */
+apps.forEach(a=>{if(a.asOf&&Date.now()-new Date(a.asOf)>8*864e5){a.rate=null;a.note="In-app quote"}});
 let amt=500;
 /* app link: the company's own site, or the right store for this phone */
 const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),ANDROID=/android/i.test(navigator.userAgent);
