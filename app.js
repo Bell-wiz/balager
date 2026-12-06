@@ -25,7 +25,7 @@ let R={date:"2026-11-26",nbe:160.79,bureaus:[["Rooha",183.08,186.74,""],["Ammann
 const apps=[
 {n:"Taptap Send",url:"https://www.taptapsend.com/",k:"International app",to:"Bank, mobile wallet",rate:180.75,fee:0,note:"180.75, no fee (28 Nov)"},
 {n:"Xe",url:"https://www.xe.com/send-money/",k:"Via Ria (NBE-licensed)",to:"Bank",rate:181,fee:0,feePct:5,note:"181.00, 5% fee (28 Nov)"},
-{n:"CBE Connect",ios:"https://apps.apple.com/app/id6753888802",play:"CBE Connect",k:"CBE with StarPay",to:"Banks, USD wallet",rate:null,note:"In-app quote"},
+{n:"CBE Connect",ios:"https://apps.apple.com/app/id6753888802",play:"https://play.google.com/store/apps/details?id=com.eaglelionsystems.connectethiopia",web:"https://cbeconnect.et/",k:"CBE with StarPay",to:"Banks, USD wallet",rate:null,note:"In-app quote"},
 {n:"CBE EthioDirect",ios:"https://apps.apple.com/app/id1602064491",play:"EthioDirect CBE",web:"https://combanketh.et/ways-of-banking/cbe-ethio-direct",k:"CBE",to:"Bank, CBE Birr",rate:null,note:"In-app quote"},
 {n:"telebirr Remit",ios:"https://apps.apple.com/app/id6642675033",play:"telebirr Remit",k:"Ethio Telecom",to:"telebirr wallet",rate:null,note:"In-app quote"},
 {n:"Awash / Abyssinia Remit",k:"Ethiopian banks",to:"Bank account",rate:null,note:"Collecting"},
@@ -33,7 +33,7 @@ const apps=[
 let amt=500;
 /* app link: the company's own site, or the right store for this phone */
 const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),ANDROID=/android/i.test(navigator.userAgent);
-const appUrl=a=>a.url||(IOS&&a.ios)||(a.play&&(ANDROID||!a.web)?(ANDROID?"https://play.google.com/store/search?q="+encodeURIComponent(a.play)+"&c=apps":a.ios):a.web)||a.ios||"";
+const appUrl=a=>a.url||(IOS&&a.ios)||(a.play&&(ANDROID||!a.web)?(ANDROID?(a.play.startsWith("http")?a.play:"https://play.google.com/store/search?q="+encodeURIComponent(a.play)+"&c=apps"):a.ios):a.web)||a.ios||"";
 const getApp=a=>{const u=appUrl(a);return u?` · <a class="getapp" href="${u}" target="_blank" rel="noopener nofollow">Get the app ↗</a>`:""};
 const day=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"});
 const br=v=>"ETB "+Math.round(v).toLocaleString("en-US");
