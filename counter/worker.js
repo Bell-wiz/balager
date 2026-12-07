@@ -549,7 +549,7 @@ async function newsWatch(env) {
   await D.prepare(NEWS_SCHEMA).run();
   await D.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)").run();
   const report = [], started = new Date().toISOString();
-  const save = done => D.prepare("INSERT INTO meta (k,v) VALUES ('newsrun',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify({ at: started, done, report })).run().catch(() => {});
+  const save = async done => { try { await D.prepare("INSERT INTO meta (k,v) VALUES ('newsrun',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify({ at: started, done, report })).run(); } catch (e) {} };
   await save(false);
   let aiLeft = 12; // AI summaries per run; any extra stories keep the paper's own excerpt until edited
   const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
