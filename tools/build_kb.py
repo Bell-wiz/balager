@@ -87,6 +87,20 @@ faq = (ROOT / "pages/selam-faq.md").read_text()
 for m in re.finditer(r"^## (.+)\n([\s\S]*?)^url: (\S+)", faq, re.M):
     add("FAQ · " + m.group(1).strip(), m.group(3).strip(), m.group(1).strip() + " " + m.group(2))
 
+# What's new (pages/news.md) -> news.json for the alert panel, and into Selam's knowledge
+import datetime
+news = []
+for m in re.finditer(r"^## (\d{4}-\d{2}-\d{2}) \| ([^|\n]+)((?:\|[^\n]*)?)\n(.+)\n([\s\S]*?)^link: (\S+)", (ROOT / "pages/news.md").read_text(), re.M):
+    d, tag, flags, title, body, link = m.groups()
+    ex = re.search(r"expires (\d{4}-\d{2}-\d{2})", flags)
+    item = {"id": d + "-" + re.sub(r"[^a-z0-9]+", "-", title.lower())[:40], "d": d, "tag": tag.strip(), "t": title.strip(),
+            "b": re.sub(r"\s+", " ", body).strip(), "u": link, "urgent": "urgent" in flags, "x": ex.group(1) if ex else None}
+    news.append(item)
+    if not item["x"] or item["x"] >= datetime.date.today().isoformat():
+        add(f"News {d} · {item['t']}", link if link.startswith("/") else "/", f"{item['t']} ({d}, {item['tag']}). {item['b']} More: {link}")
+(ROOT / "news.json").write_text(json.dumps({"items": news}, ensure_ascii=False, separators=(",", ":")))
+print(f"news.json: {len(news)} items")
+
 for i, c in enumerate(chunks):
     c["id"] = i
 (ROOT / "kb.json").write_text(json.dumps({"v": 1, "chunks": chunks}, ensure_ascii=False, separators=(",", ":")))

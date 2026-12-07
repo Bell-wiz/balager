@@ -412,3 +412,24 @@ else if(t.hasAttribute("data-install"))bev("install");
 else if(t.hasAttribute("data-simple"))bev("simple_mode");
 else if(t.id==="tabE")bev("tab_ethiopia")},true);
 })();
+
+/* ---------- What's new: checked news from news.json (built from pages/news.md) ---------- */
+{const NB=document.getElementById("newsBtn"),NP=document.getElementById("news"),NS=document.getElementById("nshade");
+let items=[],tag="All";const nesc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+const today=new Date().toISOString().slice(0,10),fmt=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+const seen=()=>store("bnews_seen")||[];
+const href=u=>u.startsWith("/")?(u.includes("#")&&location.pathname.replace(/\.html$/,"").replace(/\/$/,"")===(u.split("#")[0].replace(/\/$/,""))?"#"+u.split("#")[1]:u):u;
+function badge(){const n=items.filter(x=>!seen().includes(x.id)).length,b=document.getElementById("nbadge");if(!b)return;b.textContent=n;b.hidden=!n;if(n&&NB)NB.classList.add("ring")}
+function draw(){const tags=["All",...new Set(items.map(x=>x.tag))];document.getElementById("ntags").innerHTML=tags.map(t=>`<button type="button" class="${t===tag?"on":""}" data-t="${nesc(t)}">${nesc(t)}</button>`).join("");
+const s=seen(),list=items.filter(x=>tag==="All"||x.tag===tag);
+document.getElementById("nlist").innerHTML=list.map(x=>{const ext=!x.u.startsWith("/");return `<div class="nitem"><div class="nm">${x.urgent?'<span class="ntag nurg">Urgent</span>':""}<span class="ntag">${nesc(x.tag)}</span><span>${fmt(x.d)}</span>${s.includes(x.id)?"":'<span class="nnew">● New</span>'}</div><h4>${nesc(x.t)}</h4><p>${nesc(x.b)}</p><a href="${nesc(href(x.u))}"${ext?' target="_blank" rel="noopener"':""} data-nclose>${ext?"Official source ↗":"Read more →"}</a></div>`}).join("")||'<p class="small">Nothing new yet.</p>'}
+function open_(){if(!NP)return;draw();NP.classList.add("open");NP.setAttribute("aria-hidden","false");NS.hidden=false;NB.setAttribute("aria-expanded","true");NB.classList.remove("ring");
+setTimeout(()=>{store("bnews_seen",[...new Set([...seen(),...items.map(x=>x.id)])]);badge()},1500);window.bev&&bev("news_open")}
+function close_(){if(!NP)return;NP.classList.remove("open");NP.setAttribute("aria-hidden","true");NS.hidden=true;NB.setAttribute("aria-expanded","false");draw()}
+if(NB&&NP){NB.addEventListener("click",()=>NP.classList.contains("open")?close_():open_());document.getElementById("nclose").addEventListener("click",close_);NS.addEventListener("click",close_);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&NP.classList.contains("open"))close_()});
+NP.addEventListener("click",e=>{const t=e.target.closest("[data-t]");if(t){tag=t.dataset.t;draw();return}if(e.target.closest("[data-nclose]"))close_()});
+fetch("news.json",{cache:"no-cache"}).then(r=>r.json()).then(j=>{items=(j.items||[]).filter(x=>!x.x||x.x>=today);badge();
+const u=items.find(x=>x.urgent&&!(store("bnews_hide")||[]).includes(x.id)),R_=document.getElementById("nribbon");
+if(u&&R_){R_.innerHTML=`<span>⚠ <b>${nesc(u.t)}</b></span> <a href="#" id="nrmore">What to do →</a><button type="button" aria-label="Hide this alert" id="nrx">×</button>`;R_.hidden=false;
+document.getElementById("nrmore").addEventListener("click",e=>{e.preventDefault();open_()});document.getElementById("nrx").addEventListener("click",()=>{store("bnews_hide",[...(store("bnews_hide")||[]),u.id]);R_.hidden=true})}}).catch(()=>{})}}

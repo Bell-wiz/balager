@@ -69,3 +69,7 @@ url: /guides#remains
 ## How do I authenticate a document for use in Ethiopia?
 Document authentication, like power of attorney, is now done online through E-POA (Digital MoFA): eepoa.org or digitalmofa.com, or the official app. Embassies no longer do it in person (Washington ended walk-ins on 2 April 2026). A document issued in the US must first be authenticated by the US Department of State, Office of Authentications, then submitted on E-POA. E-POA help line: +1 202 800 4410.
 url: /guides#poa
+
+## Where can I see the latest news and alerts for Ethiopians abroad?
+Tap the bell (What's new) at the top of any Balager page. It lists checked news for Ethiopians abroad: rate changes, banking deadlines such as Fayda, new laws, travel and paperwork changes, each with a date and a link to the details or the official source. Urgent alerts also show as a banner under the menu.
+url: /
