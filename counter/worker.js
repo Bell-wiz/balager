@@ -531,11 +531,11 @@ async function asksPage(env) {
 }
 
 
-// ---------- News watch: daily check of The Reporter, Capital and Addis Fortune (Cron Trigger) ----------
+// ---------- News watch: daily check of The Reporter, Capital, Addis Fortune, Birr Metrics and Shega (Cron Trigger) ----------
 // Reads the papers' public RSS feeds, keeps headlines about real estate, housing, the diaspora, banking and paperwork,
 // drafts a two-sentence summary with Workers AI, and waits for approval in /inbox/news. Nothing is published on its own.
 // Approved items are served at /news and shown in the site's "What's new" panel. A digest email goes out on Mondays.
-const FEEDS = [["The Reporter", "https://www.thereporterethiopia.com/feed/"], ["Capital", "https://capitalethiopia.com/feed/"], ["Addis Fortune", "https://addisfortune.news/feed/"]];
+const FEEDS = [["The Reporter", "https://www.thereporterethiopia.com/feed/"], ["Capital", "https://capitalethiopia.com/feed/"], ["Addis Fortune", "https://addisfortune.news/feed/"], ["Birr Metrics", "https://birrmetrics.com/feed/"], ["Shega", "https://shega.co/feed"]];
 const NEWS_KEYS = /real estate|developer|housing|condominium|apartment|\brent\b|rental|landlord|tenant|\bland\b|lease|property|title deed|mortgage|diaspora|remittance|yellow card|origin id|fayda|digital id|exchange rate|forex|birr|national bank|\bnbe\b|passport|visa|immigration|customs|duty.free|power of attorney|e-poa|mofa|returnee|expatriate|abroad/i;
 const NEWS_TAGS = ["Property", "Housing", "Banking", "Rates", "Investment", "Travel", "Paperwork", "Law"];
 const NEWS_SCHEMA = "CREATE TABLE IF NOT EXISTS news (link TEXT PRIMARY KEY, src TEXT, title TEXT, pub TEXT, excerpt TEXT, summary TEXT, tag TEXT, urgent INTEGER DEFAULT 0, status TEXT DEFAULT 'new', created TEXT, decided TEXT)";
@@ -617,7 +617,7 @@ async function newsAdmin(request, url, env) {
 <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select name="tag">${NEWS_TAGS.map(t => `<option${t === r.tag ? " selected" : ""}>${t}</option>`).join("")}</select>
 <label><input type="checkbox" name="urgent"${r.urgent ? " checked" : ""}> Urgent banner</label>
 ${view === "approved" ? `<button name="act" value="unpublish">Unpublish</button>` : `<button name="act" value="approve" style="background:#1a7f37;color:#fff;border:0;padding:7px 14px;border-radius:6px">Publish</button><button name="act" value="reject">Skip</button>`}</div></form>`;
-  return html(`<main>${adminNav("news", await navCounts(env))}<h1>News watch</h1><p><small>Headlines about real estate, housing, the diaspora, banking and paperwork from The Reporter, Capital and Addis Fortune, checked every day. Read the article, correct the summary in your own words, then Publish: it appears in “What’s new” on the site within minutes. Nothing is published without you.</small></p>
+  return html(`<main>${adminNav("news", await navCounts(env))}<h1>News watch</h1><p><small>Headlines about real estate, housing, the diaspora, banking and paperwork from The Reporter, Capital, Addis Fortune, Birr Metrics and Shega, checked every day. Read the article, correct the summary in your own words, then Publish: it appears in “What’s new” on the site within minutes. Nothing is published without you.</small></p>
 <form method="post" style="margin:10px 0"><button name="act" value="check">Check the papers now</button></form>${lastRun}<p>${tabs}</p>${rows.map(card).join("") || "<p>Nothing here.</p>"}</main>`);
 }
 
