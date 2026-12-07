@@ -576,6 +576,7 @@ async function newsWatch(env) {
     }
     report.push(`${src}: ${items.length} in feed, ${added} new`);
   }
+  try { await D.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)").run(); await D.prepare("INSERT INTO meta (k,v) VALUES ('newsrun',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify({ at: new Date().toISOString(), report })).run(); } catch (e) {}
   return { report };
 }
 async function newsDigest(env) {
@@ -602,6 +603,9 @@ async function newsAdmin(request, url, env) {
     if (link && st) await D.prepare("UPDATE news SET status=?, summary=?, title=?, tag=?, urgent=?, decided=? WHERE link=?").bind(st, String(f.get("summary") || "").slice(0, 500), String(f.get("title") || "").slice(0, 300), tag, f.get("urgent") ? 1 : 0, new Date().toISOString(), link).run();
     return new Response(null, { status: 303, headers: { Location: "/inbox/news" + (url.searchParams.get("v") ? "?v=" + url.searchParams.get("v") : "") } });
   }
+  let lastRun = "<p><small>Not checked yet. Click the button above.</small></p>";
+  try { await D.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)").run(); const m = await D.prepare("SELECT v FROM meta WHERE k='newsrun'").first();
+    if (m) { const r = JSON.parse(m.v); lastRun = `<p><small><b>Last check:</b> ${esc(r.at.slice(0, 16).replace("T", " "))} UTC · ${r.report.map(esc).join(" · ")}</small></p>`; } } catch (e) {}
   const view = ["new", "approved", "rejected"].includes(url.searchParams.get("v")) ? url.searchParams.get("v") : "new";
   const rows = (await D.prepare("SELECT * FROM news WHERE status=? ORDER BY pub DESC LIMIT 100").bind(view).all()).results || [];
   const cnt = Object.fromEntries((((await D.prepare("SELECT status, COUNT(*) n FROM news GROUP BY status").all()).results) || []).map(r => [r.status, r.n]));
@@ -614,7 +618,7 @@ async function newsAdmin(request, url, env) {
 <label><input type="checkbox" name="urgent"${r.urgent ? " checked" : ""}> Urgent banner</label>
 ${view === "approved" ? `<button name="act" value="unpublish">Unpublish</button>` : `<button name="act" value="approve" style="background:#1a7f37;color:#fff;border:0;padding:7px 14px;border-radius:6px">Publish</button><button name="act" value="reject">Skip</button>`}</div></form>`;
   return html(`<main>${adminNav("news", await navCounts(env))}<h1>News watch</h1><p><small>Headlines about real estate, housing, the diaspora, banking and paperwork from The Reporter, Capital and Addis Fortune, checked every day. Read the article, correct the summary in your own words, then Publish: it appears in “What’s new” on the site within minutes. Nothing is published without you.</small></p>
-<form method="post" style="margin:10px 0"><button name="act" value="check">Check the papers now</button></form><p>${tabs}</p>${rows.map(card).join("") || "<p>Nothing here.</p>"}</main>`);
+<form method="post" style="margin:10px 0"><button name="act" value="check">Check the papers now</button></form>${lastRun}<p>${tabs}</p>${rows.map(card).join("") || "<p>Nothing here.</p>"}</main>`);
 }
 
 export default {
