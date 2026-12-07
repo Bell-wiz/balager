@@ -619,11 +619,16 @@ async function newsAdmin(request, url, env, ctx) {
   const view = ["new", "approved", "rejected"].includes(url.searchParams.get("v")) ? url.searchParams.get("v") : "new";
   const srcSel = FEEDS.map(f => f[0]).includes(url.searchParams.get("s")) ? url.searchParams.get("s") : "";
   const all = (await D.prepare("SELECT * FROM news WHERE status=? ORDER BY pub DESC LIMIT 200").bind(view).all()).results || [];
-  const rows = srcSel ? all.filter(r => r.src === srcSel) : all;
+  const tagSel = NEWS_TAGS.includes(url.searchParams.get("t")) ? url.searchParams.get("t") : "";
+  const rows = all.filter(r => (!srcSel || r.src === srcSel) && (!tagSel || r.tag === tagSel));
+  const perTag = {}; for (const r of all) if (!srcSel || r.src === srcSel) perTag[r.tag] = (perTag[r.tag] || 0) + 1;
   const per = {}; for (const r of all) per[r.src] = (per[r.src] || 0) + 1;
   const cnt = Object.fromEntries((((await D.prepare("SELECT status, COUNT(*) n FROM news GROUP BY status").all()).results) || []).map(r => [r.status, r.n]));
-  const chip = (label, sv, n) => `<a href="/inbox/news?v=${view}${sv ? "&s=" + encodeURIComponent(sv) : ""}" style="display:inline-block;margin:0 6px 6px 0;padding:4px 11px;border-radius:999px;border:1px solid #ccc;text-decoration:none;${sv === srcSel ? "background:#111;color:#fff;border-color:#111" : "color:#333"}">${esc(label)} (${n})</a>`;
-  const srcBar = `<div style="margin:6px 0 4px">${chip("All papers", "", all.length)}${FEEDS.map(f => chip(f[0], f[0], per[f[0]] || 0)).join("")}</div>`;
+  const qs = (sv, tv) => `/inbox/news?v=${view}${sv ? "&s=" + encodeURIComponent(sv) : ""}${tv ? "&t=" + encodeURIComponent(tv) : ""}`;
+  const pill = (label, href, on, n) => `<a href="${href}" style="display:inline-block;margin:0 6px 6px 0;padding:4px 11px;border-radius:999px;border:1px solid #ccc;text-decoration:none;${on ? "background:#111;color:#fff;border-color:#111" : "color:#333"}">${esc(label)} (${n})</a>`;
+  const chip = (label, sv, n) => pill(label, qs(sv, tagSel), sv === srcSel, n);
+  const srcBar = `<div style="margin:6px 0 4px"><small style="color:#888;margin-right:6px">Paper</small>${chip("All papers", "", all.length)}${FEEDS.map(f => chip(f[0], f[0], per[f[0]] || 0)).join("")}</div>`
+    + `<div style="margin:0 0 4px"><small style="color:#888;margin-right:6px">Topic</small>${pill("All topics", qs(srcSel, ""), !tagSel, Object.values(perTag).reduce((a, b) => a + b, 0))}${NEWS_TAGS.filter(t => perTag[t]).map(t => pill(t, qs(srcSel, t), t === tagSel, perTag[t])).join("")}</div>`;
   const tabs = ["new", "approved", "rejected"].map(v => `<a href="/inbox/news?v=${v}" style="margin-right:14px;${v === view ? "font-weight:700" : ""}">${{ new: "To review", approved: "Published", rejected: "Skipped" }[v]} (${cnt[v] || 0})</a>`).join("");
   const card = r => `<form method="post" style="border:1px solid #ddd;border-radius:10px;padding:14px;margin:12px 0"><input type="hidden" name="link" value="${esc(r.link)}">
 <div style="font-size:13px;color:#666"><b style="background:#f2e4b8;color:#5a4300;padding:2px 8px;border-radius:999px">${esc(r.src)}</b> · ${esc(r.pub)} · <a href="${esc(r.link)}" target="_blank" rel="noopener">read the article ↗</a></div>
@@ -633,7 +638,7 @@ async function newsAdmin(request, url, env, ctx) {
 <label><input type="checkbox" name="urgent"${r.urgent ? " checked" : ""}> Urgent banner</label>
 ${view === "approved" ? `<button name="act" value="unpublish">Unpublish</button>` : `<button name="act" value="approve" style="background:#1a7f37;color:#fff;border:0;padding:7px 14px;border-radius:6px">Publish</button><button name="act" value="reject">Skip</button>`}</div></form>`;
   return html(`<main>${adminNav("news", await navCounts(env))}<h1>News watch</h1><p><small>Headlines about real estate, housing, the diaspora, banking and paperwork from The Reporter, Capital, Addis Fortune, Birr Metrics and Shega, checked every day. Read the article, correct the summary in your own words, then Publish: it appears in “What’s new” on the site within minutes. Nothing is published without you.</small></p>
-<form method="post" style="margin:10px 0"><button name="act" value="check">Check the papers now</button></form>${lastRun}<p>${tabs}</p>${srcBar}${(srcSel ? rows.map(card).join("") : FEEDS.map(f => { const g = rows.filter(r => r.src === f[0]); return g.length ? `<h2 style="margin:22px 0 4px;font-size:18px">${esc(f[0])} <small style="color:#888;font-weight:400">${g.length}</small></h2>` + g.map(card).join("") : ""; }).join("")) || "<p>Nothing here.</p>"}</main>`);
+<form method="post" style="margin:10px 0"><button name="act" value="check">Check the papers now</button></form>${lastRun}<p>${tabs}</p>${srcBar}${(srcSel || tagSel ? rows.map(card).join("") : FEEDS.map(f => { const g = rows.filter(r => r.src === f[0]); return g.length ? `<h2 style="margin:22px 0 4px;font-size:18px">${esc(f[0])} <small style="color:#888;font-weight:400">${g.length}</small></h2>` + g.map(card).join("") : ""; }).join("")) || "<p>Nothing here.</p>"}</main>`);
 }
 
 export default {
