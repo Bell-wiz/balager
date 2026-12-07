@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&family=Instrument+Serif:ital@1&family=Noto+Sans+Ethiopic:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3d5ae189">
+<link rel="stylesheet" href="style.css?v=d7b6b710">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -42,6 +42,7 @@
 <a href="/guides#how">How it works<small>Step by step, six tasks</small></a>
 <a href="/guides#roadmap">Your checklist<small>Money, property, paperwork, moving</small></a>
 <a href="/guides#buyhome">Buying a home<small>Title, fees, property tax</small></a>
+<a href="/guides#renttax">Renting it out<small>Rental tax calculator</small></a>
 <a href="/guides#moving">Moving home<small>Rules in plain words</small></a>
 <a href="/guides#poa">Power of attorney<small>Online via E-POA (Digital MoFA)</small></a>
 <a href="/guides#remains">Bringing a loved one home<small>Repatriation for burial, step by step</small></a>
@@ -144,6 +145,56 @@
 </div>
 <p class="small" style="margin-top:12px">So budget about <b>6% on top of the price</b> for a resale home in Addis Ababa. Rates and valuations vary by sub-city and change often: get the exact amount in writing from the land office before you pay. As of December 2026; not legal or tax advice.</p>
 <div class="cta" style="margin-top:20px"><a class="btn" href="/services#soon">Join the waiting list for our services</a><a class="btn ghost" href="/services#contract">Contract review</a></div>
+</div></section>
+
+<section class="band" id="renttax"><div class="wrap">
+<div class="eyebrow">Renting it out · የኪራይ ገቢ ግብር</div>
+<h2>Rental income tax, <em class="s">worked out for you.</em></h2>
+<p class="lede">Rent out a home or office in Ethiopia and the rent is taxed every year under Schedule B. Enter the rent to see what you’d owe under the brackets in force since July 2025.</p>
+
+<div class="rtcalc" id="rtcalc">
+<form class="rtin" id="rtform" onsubmit="return false">
+<label class="rtl" for="rtamt">Rent you receive</label>
+<div class="rtrow"><input id="rtamt" inputmode="decimal" autocomplete="off" value="40,000" aria-describedby="rtper"><span class="rtcur">ETB</span></div>
+<div class="rtseg" id="rtper" role="group" aria-label="Rent period"><button type="button" data-per="m" aria-pressed="true">a month</button><button type="button" data-per="y" aria-pressed="false">a year</button></div>
+
+<span class="rtl">Who receives the rent</span>
+<div class="rtseg" role="group" aria-label="Landlord type"><button type="button" data-who="i" aria-pressed="true">A person</button><button type="button" data-who="b" aria-pressed="false">A company</button></div>
+
+<span class="rtl" id="rtbooksl">Expenses</span>
+<div class="rtseg" role="group" aria-labelledby="rtbooksl" id="rtbooks"><button type="button" data-books="n" aria-pressed="true">I don’t keep books</button><button type="button" data-books="y" aria-pressed="false">I keep books</button></div>
+<p class="rthint" id="rthint">Without books, half the rent is allowed for repairs, upkeep and wear, so only the other half is taxed.</p>
+<div id="rtexpw" hidden><label class="rtl" for="rtexp">Expenses for the year</label><div class="rtrow"><input id="rtexp" inputmode="decimal" autocomplete="off" placeholder="0"><span class="rtcur">ETB</span></div><p class="rthint">Land lease, repairs, upkeep, depreciation, loan interest, insurance.</p></div>
+<label class="rtl" for="rtfee">City fees on the land or building <small>(a year, optional)</small></label>
+<div class="rtrow"><input id="rtfee" inputmode="decimal" autocomplete="off" placeholder="0"><span class="rtcur">ETB</span></div>
+<p class="rthint">Fees and charges, not taxes, from the city or region.</p>
+</form>
+
+<div class="rtout" aria-live="polite">
+<div class="k">Rental income tax</div>
+<div class="rtbig"><span id="rtyear">0</span> <small>ETB a year</small></div>
+<div class="rtsub">≈ <b id="rtmonth">0</b> ETB a month · <b id="rteff">0%</b> of the rent</div>
+<div class="rtlines" id="rtlines"></div>
+<div class="rtwarn" id="rtwarn" hidden></div>
+</div>
+</div>
+
+<h3 class="gh" style="margin-top:36px">The rates for a person</h3>
+<div class="feetable rtrates" role="table">
+<div class="fr fh" role="row"><span>Taxable rent a year</span><span>Rate</span><span>Subtract</span></div>
+<div class="fr" role="row"><span>Up to 24,000</span><span>0%</span><span>0</span></div>
+<div class="fr" role="row"><span>24,001 – 48,000</span><span>15%</span><span>3,600</span></div>
+<div class="fr" role="row"><span>48,001 – 84,000</span><span>20%</span><span>6,000</span></div>
+<div class="fr" role="row"><span>84,001 – 120,000</span><span>25%</span><span>10,200</span></div>
+<div class="fr" role="row"><span>120,001 – 168,000</span><span>30%</span><span>16,200</span></div>
+<div class="fr" role="row"><span>Over 168,000</span><span>35%</span><span>24,600</span></div>
+</div>
+<p class="small" style="margin-top:12px">Tax = taxable rent × rate − the amount to subtract. Companies pay a flat 30% on taxable rent. Taxable rent for a person without books is half the rent, minus city fees on the land or building.</p>
+
+<div class="lawnote">
+<div class="lawtag">Check this</div>
+<p><b>Outside Addis Ababa, the region collects it.</b> Rental tax on individuals is collected by the city or regional tax office under its own law, for example in Bishoftu or Adama (Oromia). These rates are the federal ones from Proclamation 1395/2025; confirm that your region uses them. <b>Turnover of ETB 2 million or more a year</b> makes you a Category A taxpayer, who must keep books. Some advisers read the new law as adding rent to your other income before tax is worked out, which could raise the rate. As of December 2026; not legal or tax advice.</p>
+</div>
 </div></section>
 
 <section class="band" id="moving" style="background:#0e130f"><div class="wrap">
@@ -278,6 +329,6 @@
 </div>
 </div>
 
-<script src="app.js?v=62429e65"></script>
+<script src="app.js?v=cef9eafb"></script>
 </body>
 </html>

@@ -433,3 +433,25 @@ Promise.all([fetch("news.json",{cache:"no-cache"}).then(r=>r.json()).catch(()=>(
 const u=items.find(x=>x.urgent&&!(store("bnews_hide")||[]).includes(x.id)),R_=document.getElementById("nribbon");
 if(u&&R_){R_.innerHTML=`<span>⚠ <b>${nesc(u.t)}</b></span> <a href="#" id="nrmore">What to do →</a><button type="button" aria-label="Hide this alert" id="nrx">×</button>`;R_.hidden=false;
 document.getElementById("nrmore").addEventListener("click",e=>{e.preventDefault();open_()});document.getElementById("nrx").addEventListener("click",()=>{store("bnews_hide",[...(store("bnews_hide")||[]),u.id]);R_.hidden=true})}}).catch(()=>{})}}
+
+/* rental income tax calculator (guides#renttax) */
+(()=>{const F=document.getElementById("rtform");if(!F)return;const $=id=>document.getElementById(id);
+const BR=[[24000,0],[48000,.15],[84000,.2],[120000,.25],[168000,.3],[Infinity,.35]];
+const st={per:"m",who:"i",books:"n"},n=id=>{const v=parseFloat(($(id).value||"").replace(/[^\d.]/g,""));return isFinite(v)&&v>0?v:0},
+fmt=v=>Math.round(v).toLocaleString("en-US"),
+calc=()=>{const amt=n("rtamt"),gross=st.per==="m"?amt*12:amt,fee=n("rtfee"),books=st.who==="b"||st.books==="y",
+exp=books?n("rtexp"):gross*.5,taxable=Math.max(0,gross-exp-fee);let tax=0,rows=[];
+if(st.who==="b"){tax=taxable*.3;rows.push(["30% flat on "+fmt(taxable),tax])}
+else{let lo=0;for(const [hi,r] of BR){if(taxable<=lo)break;const part=Math.min(taxable,hi)-lo;if(r&&part>0){tax+=part*r;rows.push([`${r*100}% on ${fmt(part)} (${fmt(lo+1)}${hi===Infinity?"+":" – "+fmt(hi)})`,part*r])}lo=hi}}
+$("rtyear").textContent=fmt(tax);$("rtmonth").textContent=fmt(tax/12);$("rteff").textContent=(gross?(tax/gross*100):0).toFixed(1)+"%";
+const L=[["Rent for the year",gross],[books?"Minus expenses":"Minus 50% allowance",-exp]];if(fee)L.push(["Minus city fees",-fee]);L.push(["Taxable rent",taxable,"tot"]);
+$("rtlines").innerHTML=L.map(([a,b,c])=>`<div class="rtline ${c||""}"><span>${a}</span><b>${b<0?"− ":""}${fmt(Math.abs(b))}</b></div>`).join("")+rows.map(([a,b])=>`<div class="rtline br"><span>${a}</span><b>${fmt(b)}</b></div>`).join("")+(taxable>0&&taxable<=24000&&st.who==="i"?`<div class="rtline br"><span>Under 24,000 a year: no tax</span><b>0</b></div>`:"");
+const w=[];if(gross>=2e6)w.push("<b>ETB 2 million or more a year</b> makes you Category A: you must keep books, so the 50% allowance won’t apply. Choose “I keep books” and enter your real expenses.");
+if(st.who==="b")w.push("Companies keep books and deduct their real expenses.");
+$("rtwarn").innerHTML=w.join("<br><br>");$("rtwarn").hidden=!w.length};
+F.addEventListener("click",e=>{const b=e.target.closest("button[data-per],button[data-who],button[data-books]");if(!b)return;const k=Object.keys(b.dataset)[0];st[k]=b.dataset[k];
+b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));
+if(k==="who"){$("rtbooks").hidden=$("rtbooksl").hidden=st.who==="b";}
+const books=st.who==="b"||st.books==="y";$("rtexpw").hidden=!books;$("rthint").hidden=books||st.who==="b";calc()});
+["rtamt","rtexp","rtfee"].forEach(id=>{const i=$(id);i.addEventListener("input",calc);i.addEventListener("blur",()=>{const v=n(id);i.value=v?fmt(v):""})});
+calc()})();
