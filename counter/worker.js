@@ -611,24 +611,29 @@ async function newsAdmin(request, url, env, ctx) {
     const tag = NEWS_TAGS.includes(String(f.get("tag"))) ? String(f.get("tag")) : "Property";
     const st = act === "approve" ? "approved" : act === "reject" ? "rejected" : act === "unpublish" ? "new" : null;
     if (link && st) await D.prepare("UPDATE news SET status=?, summary=?, title=?, tag=?, urgent=?, decided=? WHERE link=?").bind(st, String(f.get("summary") || "").slice(0, 500), String(f.get("title") || "").slice(0, 300), tag, f.get("urgent") ? 1 : 0, new Date().toISOString(), link).run();
-    return new Response(null, { status: 303, headers: { Location: "/inbox/news" + (url.searchParams.get("v") ? "?v=" + url.searchParams.get("v") : "") } });
+    return new Response(null, { status: 303, headers: { Location: "/inbox/news" + url.search } });
   }
   let lastRun = "<p><small>Not checked yet. Click the button above.</small></p>";
   try { await D.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)").run(); const m = await D.prepare("SELECT v FROM meta WHERE k='newsrun'").first();
     if (m) { const r = JSON.parse(m.v); lastRun = `<p><small><b>${r.done === false ? "Checking now (started" : "Last check:"}</b> ${esc(r.at.slice(0, 16).replace("T", " "))} UTC${r.done === false ? ") — refresh this page in a minute" : ""} · ${r.report.map(esc).join(" · ") || "…"}</small></p>`; } } catch (e) {}
   const view = ["new", "approved", "rejected"].includes(url.searchParams.get("v")) ? url.searchParams.get("v") : "new";
-  const rows = (await D.prepare("SELECT * FROM news WHERE status=? ORDER BY pub DESC LIMIT 100").bind(view).all()).results || [];
+  const srcSel = FEEDS.map(f => f[0]).includes(url.searchParams.get("s")) ? url.searchParams.get("s") : "";
+  const all = (await D.prepare("SELECT * FROM news WHERE status=? ORDER BY pub DESC LIMIT 200").bind(view).all()).results || [];
+  const rows = srcSel ? all.filter(r => r.src === srcSel) : all;
+  const per = {}; for (const r of all) per[r.src] = (per[r.src] || 0) + 1;
   const cnt = Object.fromEntries((((await D.prepare("SELECT status, COUNT(*) n FROM news GROUP BY status").all()).results) || []).map(r => [r.status, r.n]));
+  const chip = (label, sv, n) => `<a href="/inbox/news?v=${view}${sv ? "&s=" + encodeURIComponent(sv) : ""}" style="display:inline-block;margin:0 6px 6px 0;padding:4px 11px;border-radius:999px;border:1px solid #ccc;text-decoration:none;${sv === srcSel ? "background:#111;color:#fff;border-color:#111" : "color:#333"}">${esc(label)} (${n})</a>`;
+  const srcBar = `<div style="margin:6px 0 4px">${chip("All papers", "", all.length)}${FEEDS.map(f => chip(f[0], f[0], per[f[0]] || 0)).join("")}</div>`;
   const tabs = ["new", "approved", "rejected"].map(v => `<a href="/inbox/news?v=${v}" style="margin-right:14px;${v === view ? "font-weight:700" : ""}">${{ new: "To review", approved: "Published", rejected: "Skipped" }[v]} (${cnt[v] || 0})</a>`).join("");
   const card = r => `<form method="post" style="border:1px solid #ddd;border-radius:10px;padding:14px;margin:12px 0"><input type="hidden" name="link" value="${esc(r.link)}">
-<div style="font-size:13px;color:#666">${esc(r.src)} · ${esc(r.pub)} · <a href="${esc(r.link)}" target="_blank" rel="noopener">read the article ↗</a></div>
+<div style="font-size:13px;color:#666"><b style="background:#f2e4b8;color:#5a4300;padding:2px 8px;border-radius:999px">${esc(r.src)}</b> · ${esc(r.pub)} · <a href="${esc(r.link)}" target="_blank" rel="noopener">read the article ↗</a></div>
 <input name="title" value="${esc(r.title)}" style="width:100%;font-weight:700;font-size:15px;margin:8px 0;padding:6px">
 <textarea name="summary" rows="3" style="width:100%;padding:6px">${esc(r.summary)}</textarea>${AS_IS.has(r.src) ? `<div style="font-size:12px;color:#a15c00">${esc(r.src)}’s feed terms: publish its title and summary unchanged, with the link.</div>` : ""}
 <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select name="tag">${NEWS_TAGS.map(t => `<option${t === r.tag ? " selected" : ""}>${t}</option>`).join("")}</select>
 <label><input type="checkbox" name="urgent"${r.urgent ? " checked" : ""}> Urgent banner</label>
 ${view === "approved" ? `<button name="act" value="unpublish">Unpublish</button>` : `<button name="act" value="approve" style="background:#1a7f37;color:#fff;border:0;padding:7px 14px;border-radius:6px">Publish</button><button name="act" value="reject">Skip</button>`}</div></form>`;
   return html(`<main>${adminNav("news", await navCounts(env))}<h1>News watch</h1><p><small>Headlines about real estate, housing, the diaspora, banking and paperwork from The Reporter, Capital, Addis Fortune, Birr Metrics and Shega, checked every day. Read the article, correct the summary in your own words, then Publish: it appears in “What’s new” on the site within minutes. Nothing is published without you.</small></p>
-<form method="post" style="margin:10px 0"><button name="act" value="check">Check the papers now</button></form>${lastRun}<p>${tabs}</p>${rows.map(card).join("") || "<p>Nothing here.</p>"}</main>`);
+<form method="post" style="margin:10px 0"><button name="act" value="check">Check the papers now</button></form>${lastRun}<p>${tabs}</p>${srcBar}${(srcSel ? rows.map(card).join("") : FEEDS.map(f => { const g = rows.filter(r => r.src === f[0]); return g.length ? `<h2 style="margin:22px 0 4px;font-size:18px">${esc(f[0])} <small style="color:#888;font-weight:400">${g.length}</small></h2>` + g.map(card).join("") : ""; }).join("")) || "<p>Nothing here.</p>"}</main>`);
 }
 
 export default {
