@@ -535,7 +535,8 @@ async function asksPage(env) {
 // Reads the papers' public RSS feeds, keeps headlines about real estate, housing, the diaspora, banking and paperwork,
 // drafts a two-sentence summary with Workers AI, and waits for approval in /inbox/news. Nothing is published on its own.
 // Approved items are served at /news and shown in the site's "What's new" panel. A digest email goes out on Mondays.
-const FEEDS = [["The Reporter", "https://www.thereporterethiopia.com/feed/"], ["Capital", "https://capitalethiopia.com/feed/"], ["Addis Fortune", "https://addisfortune.news/feed/"], ["Birr Metrics", "https://birrmetrics.com/feed/"], ["Shega", "https://shega.co/feed"]];
+const FEEDS = [["The Reporter", "https://www.thereporterethiopia.com/feed/"], ["Capital", "https://capitalethiopia.com/feed/"], ["Addis Fortune", "https://addisfortune.news/feed/"], ["Birr Metrics", "https://birrmetrics.com/feed/"], ["Shega", "https://shega.co/rss"]];
+const AS_IS = new Set(["Shega"]); // its RSS terms: show the feed's own text unchanged, credited and linked
 const NEWS_KEYS = /real estate|developer|housing|condominium|apartment|\brent\b|rental|landlord|tenant|\bland\b|lease|property|title deed|mortgage|diaspora|remittance|yellow card|origin id|fayda|digital id|exchange rate|forex|birr|national bank|\bnbe\b|passport|visa|immigration|customs|duty.free|power of attorney|e-poa|mofa|returnee|expatriate|abroad/i;
 const NEWS_TAGS = ["Property", "Housing", "Banking", "Rates", "Investment", "Travel", "Paperwork", "Law"];
 const NEWS_SCHEMA = "CREATE TABLE IF NOT EXISTS news (link TEXT PRIMARY KEY, src TEXT, title TEXT, pub TEXT, excerpt TEXT, summary TEXT, tag TEXT, urgent INTEGER DEFAULT 0, status TEXT DEFAULT 'new', created TEXT, decided TEXT)";
@@ -567,7 +568,8 @@ async function newsWatch(env) {
       if (!it.link || !/^https:\/\//.test(it.link) || !NEWS_KEYS.test(`${it.title} ${it.excerpt} ${it.cats}`)) continue;
       if (await D.prepare("SELECT 1 FROM news WHERE link = ?").bind(it.link).first()) continue;
       let summary = it.excerpt.replace(/\s*(\[…\]|…|\.\.\.)\s*$/, "").slice(0, 280), tag = "Property";
-      if (env.AI && aiLeft-- > 0) {
+      if (AS_IS.has(src)) summary = it.excerpt.slice(0, 400);
+      else if (env.AI && aiLeft-- > 0) {
         try {
           const r = await withTimeout(env.AI.run(AI_MODEL, { temperature: 0.2, max_tokens: 160, messages: [
             { role: "system", content: `You write news alerts for Ethiopians living abroad. In your own words (never copy sentences), write at most two short sentences saying what happened and why it matters to someone abroad who owns or wants property, sends money, or has paperwork in Ethiopia. Use only the facts given. Then on a new line write TAG: one of ${NEWS_TAGS.join(", ")}.` },
@@ -621,7 +623,7 @@ async function newsAdmin(request, url, env, ctx) {
   const card = r => `<form method="post" style="border:1px solid #ddd;border-radius:10px;padding:14px;margin:12px 0"><input type="hidden" name="link" value="${esc(r.link)}">
 <div style="font-size:13px;color:#666">${esc(r.src)} · ${esc(r.pub)} · <a href="${esc(r.link)}" target="_blank" rel="noopener">read the article ↗</a></div>
 <input name="title" value="${esc(r.title)}" style="width:100%;font-weight:700;font-size:15px;margin:8px 0;padding:6px">
-<textarea name="summary" rows="3" style="width:100%;padding:6px">${esc(r.summary)}</textarea>
+<textarea name="summary" rows="3" style="width:100%;padding:6px">${esc(r.summary)}</textarea>${AS_IS.has(r.src) ? `<div style="font-size:12px;color:#a15c00">${esc(r.src)}’s feed terms: publish its title and summary unchanged, with the link.</div>` : ""}
 <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select name="tag">${NEWS_TAGS.map(t => `<option${t === r.tag ? " selected" : ""}>${t}</option>`).join("")}</select>
 <label><input type="checkbox" name="urgent"${r.urgent ? " checked" : ""}> Urgent banner</label>
 ${view === "approved" ? `<button name="act" value="unpublish">Unpublish</button>` : `<button name="act" value="approve" style="background:#1a7f37;color:#fff;border:0;padding:7px 14px;border-radius:6px">Publish</button><button name="act" value="reject">Skip</button>`}</div></form>`;
