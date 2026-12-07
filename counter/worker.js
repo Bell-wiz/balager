@@ -375,7 +375,7 @@ https://balager-counter.felleke.workers.dev/inbox
   return j({ ok: true });
 }
 
-async function inbox(request, url, env) {
+async function inbox(request, url, env, ctx) {
   if (!env.ADMIN_KEY) return new Response("Inbox is not set up yet: add the ADMIN_KEY secret.", { status: 503 });
   if (url.pathname === "/inbox/login" && request.method === "POST") {
     const f = await request.formData().catch(() => null);
@@ -387,7 +387,7 @@ async function inbox(request, url, env) {
   if (url.pathname === "/inbox/logout") return new Response(null, { status: 303, headers: { Location: "/inbox", "Set-Cookie": "bsess=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict" } });
   if (!(await sessionOk(request, env))) return loginPage("", url.pathname + url.search);
   if (url.pathname === "/inbox/selam") return asksPage(env);
-  if (url.pathname === "/inbox/news") return newsAdmin(request, url, env);
+  if (url.pathname === "/inbox/news") return newsAdmin(request, url, env, ctx);
   if (url.pathname === "/inbox/file") {
     const v = await env.COUNTER.getWithMetadata(`file:${url.searchParams.get("id")}:${url.searchParams.get("n")}`, { type: "arrayBuffer" });
     if (!v || !v.value) return new Response("Not found", { status: 404 });
@@ -547,7 +547,12 @@ function rssItems(xml) {
 async function newsWatch(env) {
   const D = await db(env); if (!D) return { error: "no db" };
   await D.prepare(NEWS_SCHEMA).run();
-  const report = [];
+  await D.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)").run();
+  const report = [], started = new Date().toISOString();
+  const save = done => D.prepare("INSERT INTO meta (k,v) VALUES ('newsrun',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify({ at: started, done, report })).run().catch(() => {});
+  await save(false);
+  let aiLeft = 12; // AI summaries per run; any extra stories keep the paper's own excerpt until edited
+  const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
   for (const [src, url] of FEEDS) {
     let items = [];
     try { // an honest client name; if a paper blocks it, we skip that paper rather than disguise ourselves
@@ -562,11 +567,11 @@ async function newsWatch(env) {
       if (!it.link || !/^https:\/\//.test(it.link) || !NEWS_KEYS.test(`${it.title} ${it.excerpt} ${it.cats}`)) continue;
       if (await D.prepare("SELECT 1 FROM news WHERE link = ?").bind(it.link).first()) continue;
       let summary = it.excerpt.replace(/\s*(\[…\]|…|\.\.\.)\s*$/, "").slice(0, 280), tag = "Property";
-      if (env.AI) {
+      if (env.AI && aiLeft-- > 0) {
         try {
-          const r = await env.AI.run(AI_MODEL, { temperature: 0.2, max_tokens: 160, messages: [
+          const r = await withTimeout(env.AI.run(AI_MODEL, { temperature: 0.2, max_tokens: 160, messages: [
             { role: "system", content: `You write news alerts for Ethiopians living abroad. In your own words (never copy sentences), write at most two short sentences saying what happened and why it matters to someone abroad who owns or wants property, sends money, or has paperwork in Ethiopia. Use only the facts given. Then on a new line write TAG: one of ${NEWS_TAGS.join(", ")}.` },
-            { role: "user", content: `Headline: ${it.title}\nExcerpt: ${it.excerpt}` }] });
+            { role: "user", content: `Headline: ${it.title}\nExcerpt: ${it.excerpt}` }] }), 20000);
           const out = String((r && r.response) || ""), tm = out.match(/TAG:\s*(\w+)/i);
           if (out.trim()) summary = out.replace(/TAG:.*$/is, "").trim().slice(0, 400);
           if (tm && NEWS_TAGS.includes(tm[1][0].toUpperCase() + tm[1].slice(1).toLowerCase())) tag = tm[1][0].toUpperCase() + tm[1].slice(1).toLowerCase();
@@ -577,8 +582,9 @@ async function newsWatch(env) {
       added++;
     }
     report.push(`${src}: ${items.length} in feed, ${added} new`);
+    await save(false);
   }
-  try { await D.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)").run(); await D.prepare("INSERT INTO meta (k,v) VALUES ('newsrun',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify({ at: new Date().toISOString(), report })).run(); } catch (e) {}
+  await save(true);
   return { report };
 }
 async function newsDigest(env) {
@@ -594,12 +600,12 @@ async function newsPublic(env, cors) {
     .map(r => ({ id: "w-" + r.link.replace(/[^a-z0-9]+/gi, "-").slice(-50), d: r.pub, tag: r.tag, t: r.title, b: r.summary, u: r.link, src: r.src, urgent: !!r.urgent, x: null })); } catch (e) {} }
   return new Response(JSON.stringify({ items }), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=300", "Access-Control-Allow-Origin": cors } });
 }
-async function newsAdmin(request, url, env) {
+async function newsAdmin(request, url, env, ctx) {
   const D = await db(env); if (!D) return html("<main><p>D1 is not connected.</p></main>");
   await D.prepare(NEWS_SCHEMA).run();
   if (request.method === "POST") {
     const f = await request.formData().catch(() => new FormData()), link = String(f.get("link") || ""), act = String(f.get("act") || "");
-    if (act === "check") { await newsWatch(env); return new Response(null, { status: 303, headers: { Location: "/inbox/news" } }); }
+    if (act === "check") { const job = newsWatch(env).catch(() => {}); if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job; return new Response(null, { status: 303, headers: { Location: "/inbox/news?checking=1" } }); }
     const tag = NEWS_TAGS.includes(String(f.get("tag"))) ? String(f.get("tag")) : "Property";
     const st = act === "approve" ? "approved" : act === "reject" ? "rejected" : act === "unpublish" ? "new" : null;
     if (link && st) await D.prepare("UPDATE news SET status=?, summary=?, title=?, tag=?, urgent=?, decided=? WHERE link=?").bind(st, String(f.get("summary") || "").slice(0, 500), String(f.get("title") || "").slice(0, 300), tag, f.get("urgent") ? 1 : 0, new Date().toISOString(), link).run();
@@ -607,7 +613,7 @@ async function newsAdmin(request, url, env) {
   }
   let lastRun = "<p><small>Not checked yet. Click the button above.</small></p>";
   try { await D.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)").run(); const m = await D.prepare("SELECT v FROM meta WHERE k='newsrun'").first();
-    if (m) { const r = JSON.parse(m.v); lastRun = `<p><small><b>Last check:</b> ${esc(r.at.slice(0, 16).replace("T", " "))} UTC · ${r.report.map(esc).join(" · ")}</small></p>`; } } catch (e) {}
+    if (m) { const r = JSON.parse(m.v); lastRun = `<p><small><b>${r.done === false ? "Checking now (started" : "Last check:"}</b> ${esc(r.at.slice(0, 16).replace("T", " "))} UTC${r.done === false ? ") — refresh this page in a minute" : ""} · ${r.report.map(esc).join(" · ") || "…"}</small></p>`; } } catch (e) {}
   const view = ["new", "approved", "rejected"].includes(url.searchParams.get("v")) ? url.searchParams.get("v") : "new";
   const rows = (await D.prepare("SELECT * FROM news WHERE status=? ORDER BY pub DESC LIMIT 100").bind(view).all()).results || [];
   const cnt = Object.fromEntries((((await D.prepare("SELECT status, COUNT(*) n FROM news GROUP BY status").all()).results) || []).map(r => [r.status, r.n]));
@@ -632,7 +638,7 @@ export default {
     if (url.pathname === "/join" && request.method === "POST") return join(request, env, cors);
     if (url.pathname === "/ask" && request.method === "POST") return ask(request, env, cors);
     if (url.pathname === "/news") return newsPublic(env, cors);
-    if (url.pathname.startsWith("/inbox")) return inbox(request, url, env);
+    if (url.pathname.startsWith("/inbox")) return inbox(request, url, env, ctx);
     if (url.pathname === "/apps") {
       return new Response(JSON.stringify(await appRates(env)), {
         headers: { "Content-Type": "application/json", "Cache-Control": "max-age=600", "Access-Control-Allow-Origin": cors },
