@@ -200,7 +200,7 @@ say("I don’t have a checked answer for that yet, and I’d rather not guess. A
 const SH=[];
 const QUICK=/\bmember|membership|newsletter|waiting ?list|sign ?up|subscribe|አባል|\bperson\b|human|talk to|contact|^(hi|hello|hey|selam|ሰላም)\b|^send \$|bureau cash/;
 function liveFacts(){try{const b=best();const ap=bestSend(100).slice(0,3).map(x=>`${x.n} ≈ ETB ${Math.round(x.v)} for $100 (${x.note})`).join("; ");return `Rates date ${R.date}. Best licensed bureau for cash dollars: ${b[0]} at ${b[1].toFixed(2)} birr per dollar. NBE official rate ${R.nbe.toFixed(2)}. Money apps: ${ap}.`}catch(e){return ""}}
-function aiHtml(text,src){const byN={};(src||[]).forEach(s=>byN[s.n]=s);const link=s=>{const h=s.u.includes("#")?"#"+s.u.split("#")[1]:s.u;return `href="${esc(h)}" data-go="${esc(h.replace("#",""))}"`};
+function aiHtml(text,src){const byN={};(src||[]).forEach(s=>byN[s.n]=s);const link=s=>{if(/^https?:/.test(s.u))return `href="${esc(s.u)}" target="_blank" rel="noopener"`;const h=s.u.includes("#")?"#"+s.u.split("#")[1]:s.u;return `href="${esc(h)}" data-go="${esc(h.replace("#",""))}"`};
 let h=esc(text).replace(/\[(\d)\]/g,(m,n)=>byN[n]?`<a class="cite" ${link(byN[n])}>[${n}]</a>`:"");
 h=h.split(/\n+/).map(l=>/^\s*[-•*]\s+/.test(l)?"• "+l.replace(/^\s*[-•*]\s+/,""):l).join("<br>");
 const uniq=(src||[]).filter((s,i,a)=>a.findIndex(x=>x.u===s.u)===i);if(uniq.length)h+=`<div class="ssrc">From: ${uniq.map(s=>`<a ${link(s)}>${esc(s.t)}</a>`).join(" · ")}</div>`;return h}
@@ -429,7 +429,7 @@ function close_(){if(!NP)return;NP.classList.remove("open");NP.setAttribute("ari
 if(NB&&NP){NB.addEventListener("click",()=>NP.classList.contains("open")?close_():open_());document.getElementById("nclose").addEventListener("click",close_);NS.addEventListener("click",close_);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&NP.classList.contains("open"))close_()});
 NP.addEventListener("click",e=>{const t=e.target.closest("[data-t]");if(t){tag=t.dataset.t;draw();return}if(e.target.closest("[data-nclose]"))close_()});
-fetch("news.json",{cache:"no-cache"}).then(r=>r.json()).then(j=>{items=(j.items||[]).filter(x=>!x.x||x.x>=today);badge();
+Promise.all([fetch("news.json",{cache:"no-cache"}).then(r=>r.json()).catch(()=>({items:[]})),fetch("https://balager-counter.felleke.workers.dev/news").then(r=>r.json()).catch(()=>({items:[]}))]).then(([a,b])=>{const all=[...(a.items||[]),...(b.items||[])],su=new Set();items=all.filter(x=>!x.x||x.x>=today).filter(x=>!su.has(x.u)&&su.add(x.u)).sort((p,q)=>p.d<q.d?1:p.d>q.d?-1:0);badge();
 const u=items.find(x=>x.urgent&&!(store("bnews_hide")||[]).includes(x.id)),R_=document.getElementById("nribbon");
 if(u&&R_){R_.innerHTML=`<span>⚠ <b>${nesc(u.t)}</b></span> <a href="#" id="nrmore">What to do →</a><button type="button" aria-label="Hide this alert" id="nrx">×</button>`;R_.hidden=false;
 document.getElementById("nrmore").addEventListener("click",e=>{e.preventDefault();open_()});document.getElementById("nrx").addEventListener("click",()=>{store("bnews_hide",[...(store("bnews_hide")||[]),u.id]);R_.hidden=true})}}).catch(()=>{})}}

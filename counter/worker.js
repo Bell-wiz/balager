@@ -167,7 +167,7 @@ const NAV_CSS = ".anav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;ma
 function adminNav(active, c = {}) {
   const n = k => (c[k] != null ? `<b>${c[k]}</b>` : "");
   const a = (k, href, label) => `<a href="${href}" class="${active === k ? "on" : ""}">${label}${n(k)}</a>`;
-  return `<style>${NAV_CSS}</style><nav class="anav">${a("visits", "/stats", "Visits")}${a("membership", "/inbox/list?l=membership", "Membership waiting list")}${a("services", "/inbox/list?l=services", "Services waiting list")}${a("buyers", "/inbox", "Buyer experiences")}${a("selam", "/inbox/selam", "Selam questions")}<a class="out" href="/inbox/logout">Sign out</a></nav>`;
+  return `<style>${NAV_CSS}</style><nav class="anav">${a("visits", "/stats", "Visits")}${a("membership", "/inbox/list?l=membership", "Membership waiting list")}${a("services", "/inbox/list?l=services", "Services waiting list")}${a("buyers", "/inbox", "Buyer experiences")}${a("selam", "/inbox/selam", "Selam questions")}${a("news", "/inbox/news", "News watch")}<a class="out" href="/inbox/logout">Sign out</a></nav>`;
 }
 async function navCounts(env) {
   try {
@@ -379,7 +379,7 @@ async function inbox(request, url, env) {
   if (!env.ADMIN_KEY) return new Response("Inbox is not set up yet: add the ADMIN_KEY secret.", { status: 503 });
   if (url.pathname === "/inbox/login" && request.method === "POST") {
     const f = await request.formData().catch(() => null);
-    const nx = String((f && f.get("next")) || ""), next = /^\/(stats|inbox(\/list\?l=(membership|services|newsletter))?)$/.test(nx) ? nx : "/inbox";
+    const nx = String((f && f.get("next")) || ""), next = /^\/(stats|inbox(\/list\?l=(membership|services|newsletter)|\/news|\/selam)?)$/.test(nx) ? nx : "/inbox";
     if (!(await keyOk(env, String((f && f.get("key")) || "")))) { await new Promise(r => setTimeout(r, 1200)); return loginPage("Wrong password.", next); }
     const exp = Date.now() + SESSION_HOURS * 3600e3;
     return new Response(null, { status: 303, headers: { Location: next, "Set-Cookie": `bsess=${exp}.${await hmac(env, "inbox:" + exp)}; Path=/; Max-Age=${SESSION_HOURS * 3600}; HttpOnly; Secure; SameSite=Strict`, "Cache-Control": "no-store" } });
@@ -387,6 +387,7 @@ async function inbox(request, url, env) {
   if (url.pathname === "/inbox/logout") return new Response(null, { status: 303, headers: { Location: "/inbox", "Set-Cookie": "bsess=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict" } });
   if (!(await sessionOk(request, env))) return loginPage("", url.pathname + url.search);
   if (url.pathname === "/inbox/selam") return asksPage(env);
+  if (url.pathname === "/inbox/news") return newsAdmin(request, url, env);
   if (url.pathname === "/inbox/file") {
     const v = await env.COUNTER.getWithMetadata(`file:${url.searchParams.get("id")}:${url.searchParams.get("n")}`, { type: "arrayBuffer" });
     if (!v || !v.value) return new Response("Not found", { status: 404 });
@@ -499,6 +500,12 @@ async function ask(request, env, cors) {
   const hist = (Array.isArray(b.hist) ? b.hist : []).slice(-4).map(x => ({ role: x.r === "me" ? "user" : "assistant", content: String(x.t || "").slice(0, 600) }));
   const prev = hist.filter(x => x.role === "user").map(x => x.content).slice(-1).join(" ");
   let hits = search(kb, q); if (hits.length < 3 && prev) hits = [...hits, ...search(kb, prev + " " + q).filter(d => !hits.includes(d))].slice(0, 6);
+  if (D) { try { // approved news from the news watch also count as sources
+    await D.prepare(NEWS_SCHEMA).run();
+    const nd = (((await D.prepare("SELECT * FROM news WHERE status='approved' ORDER BY pub DESC LIMIT 40").all()).results) || []).map(r => ({ t: `News ${r.pub} · ${r.title} (${r.src})`, u: r.link, x: `${r.title}. ${r.summary} Source: ${r.src}, ${r.pub}.` })).map(d => ({ ...d, w: words(d.t + " " + d.x) }));
+    if (nd.length) { const df = {}; for (const d of nd) for (const w of new Set(d.w)) df[w] = (df[w] || 0) + 1; const nk = { docs: nd, df, n: nd.length, avg: nd.reduce((a, d) => a + d.w.length, 0) / nd.length };
+      hits = [...hits.slice(0, 5), ...search(nk, q, 2)].slice(0, 7); }
+  } catch (e) {} }
   const live = String(b.live || "").slice(0, 900);
   const sources = hits.map((d, i) => `[${i + 1}] ${d.t} (page ${d.u})\n${d.x}`).join("\n\n");
   const messages = [{ role: "system", content: `${SELAM_RULES}\n\nToday: ${today()}.\nLIVE RATES (from the page, today): ${live || "not given"}\n\nSOURCES:\n${sources || "(no matching sources)"}` }, ...hist, { role: "user", content: q }];
@@ -523,6 +530,93 @@ async function asksPage(env) {
 <table class="lt"><thead><tr><th>When (UTC)</th><th>Question</th><th>Answered</th><th>Pages used</th><th>Country</th></tr></thead><tbody>${trs || '<tr><td colspan="5">No questions yet.</td></tr>'}</tbody></table></main>`);
 }
 
+
+// ---------- News watch: daily check of The Reporter, Capital and Addis Fortune (Cron Trigger) ----------
+// Reads the papers' public RSS feeds, keeps headlines about real estate, housing, the diaspora, banking and paperwork,
+// drafts a two-sentence summary with Workers AI, and waits for approval in /inbox/news. Nothing is published on its own.
+// Approved items are served at /news and shown in the site's "What's new" panel. A digest email goes out on Mondays.
+const FEEDS = [["The Reporter", "https://www.thereporterethiopia.com/feed/"], ["Capital", "https://capitalethiopia.com/feed/"], ["Addis Fortune", "https://addisfortune.news/feed/"]];
+const NEWS_KEYS = /real estate|developer|housing|condominium|apartment|\brent\b|rental|landlord|tenant|\bland\b|lease|property|title deed|mortgage|diaspora|remittance|yellow card|origin id|fayda|digital id|exchange rate|forex|birr|national bank|\bnbe\b|passport|visa|immigration|customs|duty.free|power of attorney|e-poa|mofa|returnee|expatriate|abroad/i;
+const NEWS_TAGS = ["Property", "Housing", "Banking", "Rates", "Investment", "Travel", "Paperwork", "Law"];
+const NEWS_SCHEMA = "CREATE TABLE IF NOT EXISTS news (link TEXT PRIMARY KEY, src TEXT, title TEXT, pub TEXT, excerpt TEXT, summary TEXT, tag TEXT, urgent INTEGER DEFAULT 0, status TEXT DEFAULT 'new', created TEXT, decided TEXT)";
+const unx = s => String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, " ").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16))).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#039;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+function rssItems(xml) {
+  return [...String(xml).matchAll(/<item\b[\s\S]*?<\/item>/gi)].map(m => { const g = t => { const x = m[0].match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)<\\/${t}>`, "i")); return x ? unx(x[1]) : ""; };
+    return { title: g("title"), link: g("link"), pub: g("pubDate"), excerpt: g("description").slice(0, 600), cats: [...m[0].matchAll(/<category[^>]*>([\s\S]*?)<\/category>/gi)].map(c => unx(c[1])).join(", ") }; });
+}
+async function newsWatch(env) {
+  const D = await db(env); if (!D) return { error: "no db" };
+  await D.prepare(NEWS_SCHEMA).run();
+  const report = [];
+  for (const [src, url] of FEEDS) {
+    let items = [];
+    try { // an honest client name; if a paper blocks it, we skip that paper rather than disguise ourselves
+      const r = await fetch(url, { headers: { "User-Agent": "BalagerNewsWatch/1.0 (+https://balagerhub.com; hello@balagerhub.com)", Accept: "application/rss+xml, application/xml, text/xml" } });
+      if (!r.ok) { report.push(`${src}: HTTP ${r.status}`); continue; }
+      items = rssItems(await r.text());
+    } catch (e) { report.push(`${src}: ${e.message}`); continue; }
+    let added = 0;
+    for (const it of items) {
+      if (!it.link || !/^https:\/\//.test(it.link) || !NEWS_KEYS.test(`${it.title} ${it.excerpt} ${it.cats}`)) continue;
+      if (await D.prepare("SELECT 1 FROM news WHERE link = ?").bind(it.link).first()) continue;
+      let summary = it.excerpt.replace(/\s*(\[…\]|…|\.\.\.)\s*$/, "").slice(0, 280), tag = "Property";
+      if (env.AI) {
+        try {
+          const r = await env.AI.run(AI_MODEL, { temperature: 0.2, max_tokens: 160, messages: [
+            { role: "system", content: `You write news alerts for Ethiopians living abroad. In your own words (never copy sentences), write at most two short sentences saying what happened and why it matters to someone abroad who owns or wants property, sends money, or has paperwork in Ethiopia. Use only the facts given. Then on a new line write TAG: one of ${NEWS_TAGS.join(", ")}.` },
+            { role: "user", content: `Headline: ${it.title}\nExcerpt: ${it.excerpt}` }] });
+          const out = String((r && r.response) || ""), tm = out.match(/TAG:\s*(\w+)/i);
+          if (out.trim()) summary = out.replace(/TAG:.*$/is, "").trim().slice(0, 400);
+          if (tm && NEWS_TAGS.includes(tm[1][0].toUpperCase() + tm[1].slice(1).toLowerCase())) tag = tm[1][0].toUpperCase() + tm[1].slice(1).toLowerCase();
+        } catch (e) {}
+      }
+      const pub = isNaN(new Date(it.pub)) ? today() : new Date(it.pub).toISOString().slice(0, 10);
+      await D.prepare("INSERT OR IGNORE INTO news (link,src,title,pub,excerpt,summary,tag,status,created) VALUES (?,?,?,?,?,?,?,'new',?)").bind(it.link, src, it.title.slice(0, 300), pub, it.excerpt, summary, tag, new Date().toISOString()).run();
+      added++;
+    }
+    report.push(`${src}: ${items.length} in feed, ${added} new`);
+  }
+  return { report };
+}
+async function newsDigest(env) {
+  const D = await db(env); if (!D) return;
+  await D.prepare(NEWS_SCHEMA).run();
+  const rows = (await D.prepare("SELECT * FROM news WHERE status='new' ORDER BY pub DESC LIMIT 40").all()).results || [];
+  if (!rows.length) return;
+  await sendMail(env, `Balager news: ${rows.length} to review`, `${rows.length} news items are waiting for your review. Nothing goes on the site until you approve it.\n\n` + rows.map(r => `• ${r.title} (${r.src}, ${r.pub})\n  ${r.link}`).join("\n") + `\n\nReview and approve: https://balager-counter.felleke.workers.dev/inbox/news`);
+}
+async function newsPublic(env, cors) {
+  const D = await db(env); let items = [];
+  if (D) { try { await D.prepare(NEWS_SCHEMA).run(); items = ((await D.prepare("SELECT * FROM news WHERE status='approved' ORDER BY pub DESC LIMIT 30").all()).results || [])
+    .map(r => ({ id: "w-" + r.link.replace(/[^a-z0-9]+/gi, "-").slice(-50), d: r.pub, tag: r.tag, t: r.title, b: r.summary, u: r.link, src: r.src, urgent: !!r.urgent, x: null })); } catch (e) {} }
+  return new Response(JSON.stringify({ items }), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=300", "Access-Control-Allow-Origin": cors } });
+}
+async function newsAdmin(request, url, env) {
+  const D = await db(env); if (!D) return html("<main><p>D1 is not connected.</p></main>");
+  await D.prepare(NEWS_SCHEMA).run();
+  if (request.method === "POST") {
+    const f = await request.formData().catch(() => new FormData()), link = String(f.get("link") || ""), act = String(f.get("act") || "");
+    if (act === "check") { await newsWatch(env); return new Response(null, { status: 303, headers: { Location: "/inbox/news" } }); }
+    const tag = NEWS_TAGS.includes(String(f.get("tag"))) ? String(f.get("tag")) : "Property";
+    const st = act === "approve" ? "approved" : act === "reject" ? "rejected" : act === "unpublish" ? "new" : null;
+    if (link && st) await D.prepare("UPDATE news SET status=?, summary=?, title=?, tag=?, urgent=?, decided=? WHERE link=?").bind(st, String(f.get("summary") || "").slice(0, 500), String(f.get("title") || "").slice(0, 300), tag, f.get("urgent") ? 1 : 0, new Date().toISOString(), link).run();
+    return new Response(null, { status: 303, headers: { Location: "/inbox/news" + (url.searchParams.get("v") ? "?v=" + url.searchParams.get("v") : "") } });
+  }
+  const view = ["new", "approved", "rejected"].includes(url.searchParams.get("v")) ? url.searchParams.get("v") : "new";
+  const rows = (await D.prepare("SELECT * FROM news WHERE status=? ORDER BY pub DESC LIMIT 100").bind(view).all()).results || [];
+  const cnt = Object.fromEntries((((await D.prepare("SELECT status, COUNT(*) n FROM news GROUP BY status").all()).results) || []).map(r => [r.status, r.n]));
+  const tabs = ["new", "approved", "rejected"].map(v => `<a href="/inbox/news?v=${v}" style="margin-right:14px;${v === view ? "font-weight:700" : ""}">${{ new: "To review", approved: "Published", rejected: "Skipped" }[v]} (${cnt[v] || 0})</a>`).join("");
+  const card = r => `<form method="post" style="border:1px solid #ddd;border-radius:10px;padding:14px;margin:12px 0"><input type="hidden" name="link" value="${esc(r.link)}">
+<div style="font-size:13px;color:#666">${esc(r.src)} · ${esc(r.pub)} · <a href="${esc(r.link)}" target="_blank" rel="noopener">read the article ↗</a></div>
+<input name="title" value="${esc(r.title)}" style="width:100%;font-weight:700;font-size:15px;margin:8px 0;padding:6px">
+<textarea name="summary" rows="3" style="width:100%;padding:6px">${esc(r.summary)}</textarea>
+<div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select name="tag">${NEWS_TAGS.map(t => `<option${t === r.tag ? " selected" : ""}>${t}</option>`).join("")}</select>
+<label><input type="checkbox" name="urgent"${r.urgent ? " checked" : ""}> Urgent banner</label>
+${view === "approved" ? `<button name="act" value="unpublish">Unpublish</button>` : `<button name="act" value="approve" style="background:#1a7f37;color:#fff;border:0;padding:7px 14px;border-radius:6px">Publish</button><button name="act" value="reject">Skip</button>`}</div></form>`;
+  return html(`<main>${adminNav("news", await navCounts(env))}<h1>News watch</h1><p><small>Headlines about real estate, housing, the diaspora, banking and paperwork from The Reporter, Capital and Addis Fortune, checked every day. Read the article, correct the summary in your own words, then Publish: it appears in “What’s new” on the site within minutes. Nothing is published without you.</small></p>
+<form method="post" style="margin:10px 0"><button name="act" value="check">Check the papers now</button></form><p>${tabs}</p>${rows.map(card).join("") || "<p>Nothing here.</p>"}</main>`);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
@@ -531,6 +625,7 @@ export default {
     if (url.pathname === "/submit" && request.method === "POST") return submit(request, env, cors, ctx);
     if (url.pathname === "/join" && request.method === "POST") return join(request, env, cors);
     if (url.pathname === "/ask" && request.method === "POST") return ask(request, env, cors);
+    if (url.pathname === "/news") return newsPublic(env, cors);
     if (url.pathname.startsWith("/inbox")) return inbox(request, url, env);
     if (url.pathname === "/apps") {
       return new Response(JSON.stringify(await appRates(env)), {
@@ -579,5 +674,8 @@ export default {
     return new Response(JSON.stringify({ visits: d.visits }), {
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": ORIGINS.includes(origin) ? origin : ORIGINS[0] },
     });
+  },
+  async scheduled(event, env, ctx) { // Cron Trigger: daily news check, digest email on Mondays
+    ctx.waitUntil((async () => { await newsWatch(env); if (new Date().getUTCDay() === 1) await newsDigest(env); })());
   },
 };
