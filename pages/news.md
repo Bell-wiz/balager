@@ -19,6 +19,12 @@ Fake e-visa sites: apply only at evisa.gov.et
 Look-alike sites such as ethiopiaevisa.com and ethiopia-evisa.com take your money and the visa isn't valid. Ethiopian visas are issued only at evisa.gov.et; Yellow Card holders don't need one.
 link: /guides#links
 
+## 2026-11-22 | Housing
+Condominium lotteries still on hold; some savers have waited nearly 20 years
+Capital reports growing frustration among Addis Ababa residents registered for the city's 20/80 and other condominium schemes, as housing lotteries remain suspended with no date for the next draw. If you are saving in one of these schemes from abroad, keep your records and check your status with the housing office.
+source: Capital
+link: https://capitalethiopia.com/2026/11/22/housing-lottery-delays-fuel-frustration-among-addis-savers/
+
 ## 2026-11-20 | Investment
 Draft rule: diaspora could buy bank shares in birr
 A National Bank draft directive would let people of Ethiopian origin buy shares in Ethiopian banks in birr as domestic investors, but without sending dividends abroad. It is a draft, not yet law.
@@ -33,6 +39,18 @@ link: https://immigration.gov.et/
 Foreigners can now own a home, but the law excludes the diaspora
 Proclamation 1388/2025 and its Directive 1147/2026 let foreign nationals own a home, but people of Ethiopian origin are excluded: if you hold a foreign passport, you buy with your Yellow Card, which already gives you that right.
 link: /guides#buyhome
+
+## 2026-07-08 | Property
+Renting out a home in Addis? Annual rent increases are capped
+For the 2026/27 year, Addis Ababa capped yearly increases on renewed residential leases at about 11.5%, and lease renewals must be registered at the sub-city housing office (the city extended the deadline to 5 September). Rent can rise only once a year, and advance payments are limited to two months. Reports differ slightly on the exact cap, so confirm with the housing office.
+source: Addis Fortune
+link: https://addisfortune.news/addis-abeba-caps-annual-rent-increases-at-11-5pc
+
+## 2026-06-04 | Property
+Some developers are demanding 30–60% more after handover measurements
+The Reporter found that some real estate developers are re-measuring units with the government's new area standards for taxation and asking buyers for extra payments of 30 to 60 percent of the original price. Check how your contract defines the unit's area and price before you sign, or have it reviewed.
+source: The Reporter
+link: https://www.thereporterethiopia.com/51635/
 
 ## 2026-04-02 | Paperwork
 Power of attorney and authentication are online only
