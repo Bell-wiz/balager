@@ -58,32 +58,30 @@ async function westernunion() {
 }
 
 async function abyssinia() {
-  // Bank of Abyssinia's Abyssinia Remit app pays the bank's USD transaction buying rate plus a bonus
-  // (12% in Dec 2026). Both are on the bank's exchange-rate page, so read them there.
-  // The bank's https certificate is rejected by Cloudflare (HTTP 526), so fall back to other addresses
+  // Bank of Abyssinia's Abyssinia Remit app pays the bank's USD buying rate plus a bonus (12% in Dec 2026).
+  // Both are on the bank's exchange-rate page. Cloudflare rejects the bank's certificate (HTTP 526), so when
+  // the direct read fails we read the same page through the r.jina.ai reader, which renders it for us.
+  const page = "https://www.bankofabyssinia.com/exchange-rate-2/";
   const headers = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
     "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9" };
-  let h = "", tried = [];
-  for (const u of ["https://www.bankofabyssinia.com/exchange-rate-2/", "https://bankofabyssinia.com/exchange-rate-2/",
-                   "http://www.bankofabyssinia.com/exchange-rate-2/", "http://bankofabyssinia.com/exchange-rate-2/"]) {
+  const tries = [[page, headers], ["https://r.jina.ai/" + page, { "X-Return-Format": "html" }]], errs = [];
+  for (const [u, hd] of tries) {
     try {
-      const r = await fetch(u, { headers, redirect: "manual" });
-      if (r.ok) { h = await r.text(); if (/Transaction Buying Rate/i.test(h)) break; tried.push(u + " no table"); h = ""; }
-      else tried.push(u + " " + r.status + (r.headers.get("location") ? " -> " + r.headers.get("location") : ""));
-    } catch (e) { tried.push(u + " " + e.message); }
+      const r = await fetch(u, { headers: hd });
+      if (!r.ok) { errs.push(u + " HTTP " + r.status); continue; }
+      const txt = (await r.text()).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/[|*]/g, " ").replace(/\s+/g, " ");
+      const bonus = +((txt.match(/(\d+(?:\.\d+)?)\s*%\s*BONUS/i) || [])[1] || 0);
+      const cash = txt.match(/Cash Buying Rate.*?\bUSD\s+(\d+\.\d+)/i), base = cash && +cash[1];
+      if (!(base > 100 && base < 1000) || !(bonus > 0 && bonus < 50)) { errs.push(`${u} read: base ${base}, bonus ${bonus}`); continue; }
+      const d = txt.match(/([A-Z][a-z]+ \d{1,2}, 20\d\d)\s+Cash Rates/);
+      return { US: { cur: "USD", rate: +(base * (1 + bonus / 100)).toFixed(2), fee: 0, bonus, base, board: d ? d[1] : "" } };
+    } catch (e) { errs.push(u + " " + e.message); }
   }
-  if (!h) throw new Error(tried.join(" | "));
-  const txt = h.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
-  const bonus = +((txt.match(/(\d+(?:\.\d+)?)\s*%\s*BONUS/i) || [])[1] || 0);
-  const tx = txt.match(/Transaction Buying Rate.*?\bUSD\s+(\d+\.\d+)/i);
-  const base = tx && +tx[1];
-  if (!(base > 100 && base < 1000) || !(bonus > 0 && bonus < 50)) throw new Error(`page read: ${h.length} chars, base ${base}, bonus ${bonus}`);
-  const d = txt.match(/([A-Z][a-z]+ \d{1,2}, 20\d\d)\s+Cash Rates/);
-  return { US: { cur: "USD", rate: +(base * (1 + bonus / 100)).toFixed(2), fee: 0, bonus, base, board: d ? d[1] : "" } };
+  throw new Error(errs.join(" | "));
 }
 
 async function appRates(env) {
-  const cache = caches.default, key = new Request("https://balager-cache/apps-v5");
+  const cache = caches.default, key = new Request("https://balager-cache/apps-v6");
   const hit = await cache.match(key);
   if (hit) return hit.json();
   let last = {};

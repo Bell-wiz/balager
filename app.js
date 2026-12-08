@@ -80,10 +80,10 @@ bs.sort((a,b)=>(a[3]?1:0)-(b[3]?1:0)||b[1]-a[1]);if(!bs.length)return;
 R={date:latest,nbe:nd.nbe.USD,nbeDate:nd.date,bureaus:bs};drawBureaus();drawMoney()}).catch(()=>{});
 /* Live app rates, fetched hourly by our Cloudflare worker (Taptap Send, Western Union, Xe, Abyssinia Remit) */
 fetch("https://balager-counter.felleke.workers.dev/apps").then(r=>r.ok?r.json():Promise.reject()).then(j=>{
-let ch=0;[["taptap","Taptap Send",""],["westernunion","Western Union",""],["xe","Xe",""],["abyssinia","Abyssinia Remit",", bank rate + 12% bonus"]].forEach(([k,n,via])=>{
+let ch=0;[["taptap","Taptap Send",""],["westernunion","Western Union",""],["xe","Xe",""],["abyssinia","Abyssinia Remit",""]].forEach(([k,n,via])=>{
 const e=j[k],t=e&&e.rates&&e.rates.US,a=apps.find(x=>x.n===n);if(!t||!a||!e.at)return;
 const d=e.at.slice(0,10),fresh=(Date.now()-new Date(e.at))<36e5*30;
-a.rate=t.rate;a.fee=t.fee;a.feePct=t.feePct||0;a.note=`${t.rate.toFixed(2)}, ${a.feePct?a.feePct+"% fee":t.fee?"$"+t.fee+" fee":"no fee"+via} (${fresh?"live, ":""}${day(d)})`;ch=1});
+a.rate=t.rate;a.fee=t.fee;a.feePct=t.feePct||0;a.note=`${t.rate.toFixed(2)}, ${a.feePct?a.feePct+"% fee":t.fee?"$"+t.fee+" fee":"no fee"+(t.bonus?`, incl. ${t.bonus}% bonus`:via)} (${fresh?"live, ":""}${day(d)})`;ch=1});
 if(ch){drawBureaus();drawMoney()}}).catch(()=>{});
 
 /* ---------- ratings ---------- */
