@@ -86,10 +86,10 @@ const d=e.at.slice(0,10),fresh=(Date.now()-new Date(e.at))<36e5*30;
 a.rate=t.rate;a.fee=t.fee;a.feePct=t.feePct||0;a.note=`${t.rate.toFixed(2)}, ${a.feePct?a.feePct+"% fee":t.fee?"$"+t.fee+" fee":"no fee"+(t.bonus?`, incl. ${t.bonus}% bonus`:via)} (${fresh?"live, ":""}${day(d)})`;ch=1});
 if(ch){drawBureaus();drawMoney()}}).catch(()=>{});
 
-/* Abyssinia Remit: bank's USD cash buying rate + app bonus, read from the bank's site every 3 hours (boa.json) */
-fetch("boa.json",{cache:"no-cache"}).then(r=>r.ok?r.json():Promise.reject()).then(b=>{
-const a=apps.find(x=>x.n==="Abyssinia Remit"),d=b.board||(b.at||"").slice(0,10);if(!a||!(b.rate>0)||!d||Date.now()-new Date(d)>4*864e5)return;
-a.rate=b.rate;a.fee=0;a.feePct=0;a.note=`${b.rate.toFixed(2)}, no fee, incl. ${b.bonus}% bonus (${day(d)})`;drawBureaus();drawMoney()}).catch(()=>{});
+/* Bank apps: bank's daily USD rate + app bonus, read from each bank's site every 3 hours (boa.json, cbe.json) */
+[["boa.json","Abyssinia Remit"],["cbe.json","CBE EthioDirect"]].forEach(([f,n])=>fetch(f,{cache:"no-cache"}).then(r=>r.ok?r.json():Promise.reject()).then(b=>{
+const a=apps.find(x=>x.n===n),d=b.board||(b.at||"").slice(0,10);if(!a||!(b.rate>0)||!d||Date.now()-new Date(d)>4*864e5)return;
+a.rate=b.rate;a.fee=0;a.feePct=0;a.note=`${b.rate.toFixed(2)}, no fee, incl. ${b.bonus}% bonus (${day(d)})`;drawBureaus();drawMoney()}).catch(()=>{}));
 
 /* ---------- ratings ---------- */
 const GC={A:"#4fc1c6",B:"#9ad6a0",C:"#f7e463",D:"#f0954a"};
