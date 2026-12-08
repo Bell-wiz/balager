@@ -3,7 +3,7 @@
 // GET /hit         -> counts a visit (one per browser session) and its country
 // GET /hit?new=1   -> the same, and also counts a new unique visitor (first visit ever on that browser)
 // GET /hit?src=X   -> also tallies where the visit came from (Telegram, WhatsApp, Facebook, Google...)
-// GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe, Abyssinia Remit), cached for an hour
+// GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe), cached for an hour
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
@@ -57,29 +57,6 @@ async function westernunion() {
   return best ? { US: { cur: "USD", rate: +best.fx_rate, fee: +best.gross_fee } } : null;
 }
 
-async function abyssinia() {
-  // Bank of Abyssinia's Abyssinia Remit app pays the bank's USD buying rate plus a bonus (12% in Dec 2026).
-  // Both are on the bank's exchange-rate page. Cloudflare rejects the bank's certificate (HTTP 526), so when
-  // the direct read fails we read the same page through the r.jina.ai reader, which renders it for us.
-  const page = "https://www.bankofabyssinia.com/exchange-rate-2/";
-  const headers = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
-    "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9" };
-  const tries = [[page, headers], ["https://r.jina.ai/" + page, { "X-Return-Format": "html" }]], errs = [];
-  for (const [u, hd] of tries) {
-    try {
-      const r = await fetch(u, { headers: hd });
-      if (!r.ok) { errs.push(u + " HTTP " + r.status); continue; }
-      const txt = (await r.text()).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/[|*]/g, " ").replace(/\s+/g, " ");
-      const bonus = +((txt.match(/(\d+(?:\.\d+)?)\s*%\s*BONUS/i) || [])[1] || 0);
-      const cash = txt.match(/Cash Buying Rate.*?\bUSD\s+(\d+\.\d+)/i), base = cash && +cash[1];
-      if (!(base > 100 && base < 1000) || !(bonus > 0 && bonus < 50)) { errs.push(`${u} read: base ${base}, bonus ${bonus}`); continue; }
-      const d = txt.match(/([A-Z][a-z]+ \d{1,2}, 20\d\d)\s+Cash Rates/);
-      return { US: { cur: "USD", rate: +(base * (1 + bonus / 100)).toFixed(2), fee: 0, bonus, base, board: d ? d[1] : "" } };
-    } catch (e) { errs.push(u + " " + e.message); }
-  }
-  throw new Error(errs.join(" | "));
-}
-
 async function appRates(env) {
   const cache = caches.default, key = new Request("https://balager-cache/apps-v6");
   const hit = await cache.match(key);
@@ -87,7 +64,7 @@ async function appRates(env) {
   let last = {};
   try { last = JSON.parse((await env.COUNTER.get("apps")) || "{}") || {}; } catch (e) {}
   const now = new Date().toISOString(), out = {}, errs = {};
-  const jobs = { taptap, westernunion, xe, abyssinia };
+  const jobs = { taptap, westernunion, xe }; // Abyssinia Remit: GitHub Action writes boa.json (Cloudflare gets HTTP 526 from the bank)
   await Promise.all(Object.entries(jobs).map(async ([name, fn]) => {
     let v = null;
     try { v = await fn(); } catch (e) { errs[name] = String(e && e.message || e).slice(0, 600); }
