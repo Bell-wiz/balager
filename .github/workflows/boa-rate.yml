@@ -1,0 +1,32 @@
+name: Bank of Abyssinia rate
+
+# Reads Bank of Abyssinia's exchange-rate page every 3 hours and saves boa.json, which the
+# money table uses for Abyssinia Remit (bank rate + bonus). Commits only when the rate changes.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */3 * * *'
+  push:
+    branches: [main]
+    paths: ['tools/boa_rate.py', '.github/workflows/boa-rate.yml']
+
+permissions:
+  contents: write
+
+concurrency: boa-rate
+
+jobs:
+  rate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tools/boa_rate.py
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- boa.json && git ls-files --error-unmatch boa.json >/dev/null 2>&1; then echo "no change"; exit 0; fi
+          git config user.name "balager-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add boa.json
+          git commit -m "Bank of Abyssinia rate $(python3 -c 'import json;d=json.load(open("boa.json"));print(d["rate"],d["board"])')"
+          git push
