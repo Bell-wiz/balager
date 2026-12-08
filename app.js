@@ -28,7 +28,7 @@ const apps=[
 {n:"CBE Connect",ios:"https://apps.apple.com/app/id6753888802",play:"https://play.google.com/store/apps/details?id=com.eaglelionsystems.connectethiopia",web:"https://cbeconnect.et/",k:"CBE with StarPay",to:"Banks, USD wallet",rate:180,fee:0,asOf:"2026-12-05",note:"180.00, no fee (CBE notice, 5 Dec)"},
 {n:"CBE EthioDirect",ios:"https://apps.apple.com/app/id1602064491",play:"EthioDirect CBE",web:"https://combanketh.et/ways-of-banking/cbe-ethio-direct",k:"CBE",to:"Bank, CBE Birr",rate:null,note:"In-app quote"},
 {n:"telebirr Remit",ios:"https://apps.apple.com/app/id6642675033",play:"telebirr Remit",k:"Ethio Telecom",to:"telebirr wallet",rate:null,note:"In-app quote"},
-{n:"Abyssinia Remit",web:"https://www.bankofabyssinia.com/",k:"Bank of Abyssinia",to:"Bank account",rate:181,fee:0,asOf:"2026-12-08",note:"181.00, fee not shown (BoA app, 8 Dec)"},
+{n:"Abyssinia Remit",web:"https://www.bankofabyssinia.com/",k:"Bank of Abyssinia",to:"Bank account",rate:181,fee:0,asOf:"2026-12-08",note:"181.00, no fee (BoA app, 8 Dec)"},
 {n:"Awash Remit",k:"Awash Bank",to:"Bank account",rate:null,note:"Collecting"},
 {n:"Western Union",url:"https://www.westernunion.com/",k:"International",to:"Bank, cash pickup",rate:161.455,fee:0.99,note:"161.46, $0.99 fee (28 Nov)"}];
 /* hand-entered rates (e.g. from a provider notice) drop back to "In-app quote" after 8 days */
