@@ -30,7 +30,9 @@ const apps=[
 {n:"telebirr Remit",ios:"https://apps.apple.com/app/id6642675033",play:"telebirr Remit",k:"Ethio Telecom",to:"telebirr wallet",rate:null,note:"In-app quote"},
 {n:"Abyssinia Remit",web:"https://www.bankofabyssinia.com/",k:"Bank of Abyssinia",to:"Bank account",rate:181,fee:0,asOf:"2026-12-08",note:"181.00, fee not shown (BoA app, 8 Dec)"},
 {n:"Awash Remit",k:"Awash Bank",to:"Bank account",rate:null,note:"Collecting"},
-{n:"Western Union",url:"https://www.westernunion.com/",k:"International",to:"Bank, cash pickup",rate:161.455,fee:0.99,note:"161.46, $0.99 fee (28 Nov)"}];
+{n:"Western Union",url:"https://www.westernunion.com/",k:"International",to:"Bank, cash pickup",rate:161.455,fee:0.99,note:"161.46, $0.99 fee (28 Nov)"},
+{n:"Wise",url:"https://wise.com/",k:"International",to:"Bank account",rate:161.44,fee:0,feePct:3.47,asOf:"2026-12-08",note:"161.44, 3.47% fee (8 Dec)"},
+{n:"Xoom",url:"https://www.xoom.com/",k:"PayPal",to:"Bank, cash pickup",rate:158.83,fee:2.99,asOf:"2026-12-08",note:"158.83, $2.99 fee (8 Dec)"}];
 /* hand-entered rates (e.g. from a provider notice) drop back to "In-app quote" after 8 days */
 apps.forEach(a=>{if(a.asOf&&Date.now()-new Date(a.asOf)>8*864e5){a.rate=null;a.note="In-app quote"}});
 let amt=500;
@@ -78,12 +80,18 @@ const nd=days.find(d=>d.nbe&&d.nbe.USD);if(!nd)return;
 const seen={},bs=[];days.forEach(d=>Object.entries(d.quotes||{}).forEach(([k,q])=>{if(seen[k])return;const u=q.rates&&q.rates.USD;if(!u||!u.buy)return;seen[k]=1;const up=(q.updatedAt||d.date).slice(0,10);bs.push([NAMES[k]||k,u.buy,u.sell,up<latest?day(up):""])}));
 bs.sort((a,b)=>(a[3]?1:0)-(b[3]?1:0)||b[1]-a[1]);if(!bs.length)return;
 R={date:latest,nbe:nd.nbe.USD,nbeDate:nd.date,bureaus:bs};drawBureaus();drawMoney()}).catch(()=>{});
-/* Live app rates, fetched hourly by our Cloudflare worker (Taptap Send, Western Union, Xe) */
+/* Live app rates, fetched hourly by our Cloudflare worker (Taptap Send, Western Union, Xe, Wise, Xoom),
+   and bank-app rates typed in at the worker's /inbox/rates page */
 fetch("https://balager-counter.felleke.workers.dev/apps").then(r=>r.ok?r.json():Promise.reject()).then(j=>{
-let ch=0;[["taptap","Taptap Send",""],["westernunion","Western Union",""],["xe","Xe",""]].forEach(([k,n,via])=>{
+let ch=0;[["taptap","Taptap Send",""],["westernunion","Western Union",""],["xe","Xe",""],["wise","Wise",""],["xoom","Xoom",""]].forEach(([k,n,via])=>{
 const e=j[k],t=e&&e.rates&&e.rates.US,a=apps.find(x=>x.n===n);if(!t||!a||!e.at)return;
 const d=e.at.slice(0,10),fresh=(Date.now()-new Date(e.at))<36e5*30;
-a.rate=t.rate;a.fee=t.fee;a.feePct=t.feePct||0;a.note=`${t.rate.toFixed(2)}, ${a.feePct?a.feePct+"% fee":t.fee?"$"+t.fee+" fee":"no fee"+via} (${fresh?"live, ":""}${day(d)})`;ch=1});
+a.rate=t.rate;a.fee=t.fee;a.feePct=t.feePct||0;delete a.asOf;a.note=`${t.rate.toFixed(2)}, ${a.feePct?a.feePct+"% fee":t.fee?"$"+t.fee+" fee":"no fee"+via} (${fresh?"live, ":""}${day(d)})`;ch=1});
+const hx=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+Object.entries(j.manual||{}).forEach(([n,m])=>{const a=apps.find(x=>x.n===n);if(!a||!(m.rate>0)||!m.at)return;
+if(a.asOf&&a.asOf>m.at&&a.rate!=null)return; /* a newer figure is already in the code */
+if(Date.now()-new Date(m.at)>8*864e5){a.rate=null;a.note="In-app quote";ch=1;return}
+a.rate=+m.rate;a.fee=+m.fee||0;a.feePct=0;a.asOf=m.at;a.note=`${a.rate.toFixed(2)}, ${a.fee?"$"+a.fee+" fee":"no fee"} (${m.src?hx(m.src)+", ":""}${day(m.at)})`;ch=1});
 if(ch){drawBureaus();drawMoney()}}).catch(()=>{});
 
 /* ---------- ratings ---------- */
