@@ -3,7 +3,7 @@
 // GET /hit         -> counts a visit (one per browser session) and its country
 // GET /hit?new=1   -> the same, and also counts a new unique visitor (first visit ever on that browser)
 // GET /hit?src=X   -> also tallies where the visit came from (Telegram, WhatsApp, Facebook, Google...)
-// GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe, Wise, Xoom), cached for an hour,
+// GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe, Abyssinia Remit, Wise, Xoom), cached for an hour,
 //                     plus the rates typed in by hand at /inbox/rates (bank apps that publish no feed)
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
@@ -58,6 +58,19 @@ async function westernunion() {
   return best ? { US: { cur: "USD", rate: +best.fx_rate, fee: +best.gross_fee } } : null;
 }
 
+async function abyssinia() {
+  // Bank of Abyssinia's Abyssinia Remit app pays the bank's USD transaction buying rate plus a bonus
+  // (12% in Dec 2026). Both are on the bank's exchange-rate page, so read them there.
+  const r = await fetch("https://www.bankofabyssinia.com/exchange-rate-2/", { headers: UA });
+  const h = await r.text(), txt = h.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
+  const bonus = +((txt.match(/(\d+(?:\.\d+)?)\s*%\s*BONUS/i) || [])[1] || 0);
+  const tx = txt.match(/Transaction Buying Rate.*?\bUSD\s+(\d+\.\d+)/i);
+  const base = tx && +tx[1];
+  if (!(base > 100 && base < 1000) || !(bonus > 0 && bonus < 50)) return null;
+  const d = txt.match(/([A-Z][a-z]+ \d{1,2}, 20\d\d)\s+Cash Rates/);
+  return { US: { cur: "USD", rate: +(base * (1 + bonus / 100)).toFixed(2), fee: 0, bonus, base, board: d ? d[1] : "" } };
+}
+
 // Wise's public comparison feed: Wise's own quote plus the providers Wise checks (Xoom among them), for a $500 transfer.
 // Wise's fee is part fixed, part percentage, so it is kept as a percentage of $500; Xoom's is a flat fee.
 async function wiseComparison() {
@@ -74,8 +87,8 @@ function fromComparison(j, alias, asPct) {
 }
 
 // Bank apps that show their rate only inside the app: typed in at /inbox/rates, kept in KV as "manual"
-const MANUAL_APPS = ["Abyssinia Remit", "CBE Connect", "CBE EthioDirect", "telebirr Remit", "Awash Remit"];
-const APPS_KEY = "https://balager-cache/apps-v3";
+const MANUAL_APPS = ["CBE Connect", "CBE EthioDirect", "telebirr Remit", "Awash Remit"];
+const APPS_KEY = "https://balager-cache/apps-v4";
 
 async function appRates(env) {
   const cache = caches.default, key = new Request(APPS_KEY);
@@ -85,7 +98,7 @@ async function appRates(env) {
   try { last = JSON.parse((await env.COUNTER.get("apps")) || "{}") || {}; } catch (e) {}
   const now = new Date().toISOString(), out = {};
   const cmp = wiseComparison().catch(() => null);
-  const jobs = { taptap, westernunion, xe,
+  const jobs = { taptap, westernunion, xe, abyssinia,
     wise: async () => fromComparison(await cmp, "wise", true),
     xoom: async () => fromComparison(await cmp, "xoom", false) };
   await Promise.all(Object.entries(jobs).map(async ([name, fn]) => {
@@ -693,7 +706,7 @@ async function ratesAdmin(request, env) {
 <td><input name="src${i}" placeholder="${m.src ? esc(m.src) : "BoA app"}" style="width:130px"></td>
 <td>${m.rate ? `<label><input type="checkbox" name="clear${i}"> remove</label>` : ""}</td></tr>`; };
   return html(`<main>${adminNav("rates", await navCounts(env))}<h1>App rates</h1>${saved ? "<p><b style='color:#1a7f37'>Saved. The site shows it now.</b></p>" : ""}
-<p><small>Taptap Send, Western Union, Xe, Wise and Xoom update by themselves every hour. These bank apps only show their rate inside the app, so type it here: birr for 1 US dollar, and the sender's fee in dollars. Leave a box empty to keep the current figure. Each figure is dated today when you save, and the site stops showing it after 8 days unless you save it again.</small></p>
+<p><small>Taptap Send, Western Union, Xe, Abyssinia Remit, Wise and Xoom update by themselves every hour. These bank apps only show their rate inside the app, so type it here: birr for 1 US dollar, and the sender's fee in dollars. Leave a box empty to keep the current figure. Each figure is dated today when you save, and the site stops showing it after 8 days unless you save it again.</small></p>
 <form method="post"><table class="lt"><thead><tr><th>App</th><th>Birr per $1</th><th>Fee $</th><th>Where you saw it</th><th></th></tr></thead><tbody>${MANUAL_APPS.map(row).join("")}</tbody></table>
 <p><button style="background:#1a7f37;color:#fff;border:0;padding:9px 18px;border-radius:6px;font-size:15px">Save</button></p></form></main>`);
 }
