@@ -3,7 +3,8 @@
 // GET /hit         -> counts a visit (one per browser session) and its country
 // GET /hit?new=1   -> the same, and also counts a new unique visitor (first visit ever on that browser)
 // GET /hit?src=X   -> also tallies where the visit came from (Telegram, WhatsApp, Facebook, Google...)
-// GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe), cached for an hour
+// GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe, Wise, Xoom), cached for an hour,
+//                     plus the rates typed in by hand at /inbox/rates (bank apps that publish no feed)
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
@@ -57,20 +58,44 @@ async function westernunion() {
   return best ? { US: { cur: "USD", rate: +best.fx_rate, fee: +best.gross_fee } } : null;
 }
 
+// Wise's public comparison feed: Wise's own quote plus the providers Wise checks (Xoom among them), for a $500 transfer.
+// Wise's fee is part fixed, part percentage, so it is kept as a percentage of $500; Xoom's is a flat fee.
+async function wiseComparison() {
+  const r = await fetch("https://api.wise.com/v4/comparisons/?sourceCurrency=USD&targetCurrency=ETB&sendAmount=500", { headers: UA });
+  return r.json();
+}
+function fromComparison(j, alias, asPct) {
+  const p = (j.providers || []).find(x => x.alias === alias), q = p && (p.quotes || []).find(q => q.rate > 0);
+  if (!q) return null;
+  const fee = +q.fee || 0, out = { cur: "USD", rate: +q.rate, fee: asPct ? 0 : fee };
+  if (asPct) out.feePct = +(fee / 500 * 100).toFixed(2);
+  if (q.dateCollected) out.collected = q.dateCollected; // Wise collects other providers' quotes itself, not every hour
+  return { US: out };
+}
+
+// Bank apps that show their rate only inside the app: typed in at /inbox/rates, kept in KV as "manual"
+const MANUAL_APPS = ["CBE Connect", "telebirr Remit", "Awash Remit"]; // Abyssinia Remit and CBE EthioDirect come from boa.json and cbe.json (GitHub Action)
+const APPS_KEY = "https://balager-cache/apps-v7";
+
 async function appRates(env) {
-  const cache = caches.default, key = new Request("https://balager-cache/apps-v6");
+  const cache = caches.default, key = new Request(APPS_KEY);
   const hit = await cache.match(key);
   if (hit) return hit.json();
   let last = {};
   try { last = JSON.parse((await env.COUNTER.get("apps")) || "{}") || {}; } catch (e) {}
   const now = new Date().toISOString(), out = {}, errs = {};
-  const jobs = { taptap, westernunion, xe }; // Abyssinia Remit: GitHub Action writes boa.json (Cloudflare gets HTTP 526 from the bank)
+  const cmp = wiseComparison().catch(() => null);
+  const jobs = { taptap, westernunion, xe, // Abyssinia Remit: GitHub Action writes boa.json (Cloudflare gets HTTP 526 from the bank)
+    wise: async () => fromComparison(await cmp, "wise", true),
+    xoom: async () => fromComparison(await cmp, "xoom", false) };
   await Promise.all(Object.entries(jobs).map(async ([name, fn]) => {
     let v = null;
     try { v = await fn(); } catch (e) { errs[name] = String(e && e.message || e).slice(0, 600); }
     if (v) out[name] = { at: now, rates: v };
     else if (last[name] && last[name].rates) out[name] = last[name]; // keep the last good figure, with its own date
   }));
+  for (const name of ["wise", "xoom"]) { const c = out[name] && out[name].rates.US.collected; if (c) out[name] = { ...out[name], at: c }; }
+  try { out.manual = JSON.parse((await env.COUNTER.get("manual")) || "{}") || {}; } catch (e) { out.manual = {}; }
   try { await env.COUNTER.put("apps", JSON.stringify(out)); } catch (e) {}
   if (Object.keys(errs).length) out._errors = { at: now, ...errs }; // shown for checking only; the site ignores it
   await cache.put(key, new Response(JSON.stringify(out), { headers: { "Cache-Control": "max-age=3600" } }));
@@ -168,7 +193,7 @@ const NAV_CSS = ".anav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;ma
 function adminNav(active, c = {}) {
   const n = k => (c[k] != null ? `<b>${c[k]}</b>` : "");
   const a = (k, href, label) => `<a href="${href}" class="${active === k ? "on" : ""}">${label}${n(k)}</a>`;
-  return `<style>${NAV_CSS}</style><nav class="anav">${a("visits", "/stats", "Visits")}${a("membership", "/inbox/list?l=membership", "Membership waiting list")}${a("services", "/inbox/list?l=services", "Services waiting list")}${a("buyers", "/inbox", "Buyer experiences")}${a("selam", "/inbox/selam", "Selam questions")}${a("news", "/inbox/news", "News watch")}<a class="out" href="/inbox/logout">Sign out</a></nav>`;
+  return `<style>${NAV_CSS}</style><nav class="anav">${a("visits", "/stats", "Visits")}${a("membership", "/inbox/list?l=membership", "Membership waiting list")}${a("services", "/inbox/list?l=services", "Services waiting list")}${a("buyers", "/inbox", "Buyer experiences")}${a("selam", "/inbox/selam", "Selam questions")}${a("news", "/inbox/news", "News watch")}${a("rates", "/inbox/rates", "App rates")}<a class="out" href="/inbox/logout">Sign out</a></nav>`;
 }
 async function navCounts(env) {
   try {
@@ -389,6 +414,7 @@ async function inbox(request, url, env, ctx) {
   if (!(await sessionOk(request, env))) return loginPage("", url.pathname + url.search);
   if (url.pathname === "/inbox/selam") return asksPage(env);
   if (url.pathname === "/inbox/news") return newsAdmin(request, url, env, ctx);
+  if (url.pathname === "/inbox/rates") return ratesAdmin(request, env);
   if (url.pathname === "/inbox/file") {
     const v = await env.COUNTER.getWithMetadata(`file:${url.searchParams.get("id")}:${url.searchParams.get("n")}`, { type: "arrayBuffer" });
     if (!v || !v.value) return new Response("Not found", { status: 404 });
@@ -640,6 +666,37 @@ async function newsAdmin(request, url, env, ctx) {
 ${view === "approved" ? `<button name="act" value="unpublish">Unpublish</button>` : `<button name="act" value="approve" style="background:#1a7f37;color:#fff;border:0;padding:7px 14px;border-radius:6px">Publish</button><button name="act" value="reject">Skip</button>`}</div></form>`;
   return html(`<main>${adminNav("news", await navCounts(env))}<h1>News watch</h1><p><small>Headlines about real estate, housing, the diaspora, banking and paperwork from The Reporter, Capital, Addis Fortune, Birr Metrics and Shega, checked every day. Read the article, correct the summary in your own words, then Publish: it appears in “What’s new” on the site within minutes. Nothing is published without you.</small></p>
 <form method="post" style="margin:10px 0"><button name="act" value="check">Check the papers now</button></form>${lastRun}<p>${tabs}</p>${srcBar}${(srcSel || tagSel ? rows.map(card).join("") : FEEDS.map(f => { const g = rows.filter(r => r.src === f[0]); return g.length ? `<h2 style="margin:22px 0 4px;font-size:18px">${esc(f[0])} <small style="color:#888;font-weight:400">${g.length}</small></h2>` + g.map(card).join("") : ""; }).join("")) || "<p>Nothing here.</p>"}</main>`);
+}
+
+// ---------- App rates typed in by hand (bank apps with no public feed) ----------
+async function ratesAdmin(request, env) {
+  let man = {}; try { man = JSON.parse((await env.COUNTER.get("manual")) || "{}") || {}; } catch (e) {}
+  if (request.method === "POST") {
+    const f = await request.formData().catch(() => new FormData()), d = new Date().toISOString().slice(0, 10);
+    for (let i = 0; i < MANUAL_APPS.length; i++) {
+      const n = MANUAL_APPS[i], rate = parseFloat(String(f.get("rate" + i) || "").replace(",", "."));
+      if (f.get("clear" + i)) { delete man[n]; continue; }
+      if (!(rate > 50 && rate < 1000)) continue; // left empty, or not a birr-per-dollar figure: keep what was there
+      const fee = Math.max(0, parseFloat(String(f.get("fee" + i) || "0").replace(",", ".")) || 0);
+      const src = String(f.get("src" + i) || "").trim().slice(0, 60);
+      const old = man[n];
+      man[n] = (old && old.rate === rate && old.fee === fee && old.src === src) ? { ...old, at: d } : { rate, fee, src, at: d };
+    }
+    await env.COUNTER.put("manual", JSON.stringify(man));
+    await caches.default.delete(new Request(APPS_KEY)); // the site shows the new figures straight away
+    return new Response(null, { status: 303, headers: { Location: "/inbox/rates?saved=1" } });
+  }
+  const saved = new URL(request.url).searchParams.get("saved");
+  const row = (n, i) => { const m = man[n] || {}, age = m.at ? Math.floor((Date.now() - new Date(m.at + "T12:00:00Z")) / 864e5) : null;
+    return `<tr><td><b>${esc(n)}</b><br><small>${m.at ? `${esc(m.at)}${age >= 8 ? " · <b style='color:#c0392b'>expired, the site shows “In-app quote”</b>" : ` · shown for ${8 - age} more day${8 - age === 1 ? "" : "s"}`}` : "not set"}</small></td>
+<td><input name="rate${i}" inputmode="decimal" placeholder="${m.rate ? esc(m.rate) : "181.00"}" style="width:90px"></td>
+<td><input name="fee${i}" inputmode="decimal" placeholder="${m.rate ? esc(m.fee) : "0"}" style="width:60px"></td>
+<td><input name="src${i}" placeholder="${m.src ? esc(m.src) : "BoA app"}" style="width:130px"></td>
+<td>${m.rate ? `<label><input type="checkbox" name="clear${i}"> remove</label>` : ""}</td></tr>`; };
+  return html(`<main>${adminNav("rates", await navCounts(env))}<h1>App rates</h1>${saved ? "<p><b style='color:#1a7f37'>Saved. The site shows it now.</b></p>" : ""}
+<p><small>Taptap Send, Western Union, Xe, Wise and Xoom update by themselves every hour, and Abyssinia Remit and CBE EthioDirect every 3 hours. These bank apps only show their rate inside the app, so type it here: birr for 1 US dollar, and the sender's fee in dollars. Leave a box empty to keep the current figure. Each figure is dated today when you save, and the site stops showing it after 8 days unless you save it again.</small></p>
+<form method="post"><table class="lt"><thead><tr><th>App</th><th>Birr per $1</th><th>Fee $</th><th>Where you saw it</th><th></th></tr></thead><tbody>${MANUAL_APPS.map(row).join("")}</tbody></table>
+<p><button style="background:#1a7f37;color:#fff;border:0;padding:9px 18px;border-radius:6px;font-size:15px">Save</button></p></form></main>`);
 }
 
 export default {
