@@ -60,31 +60,35 @@ async function westernunion() {
 async function abyssinia() {
   // Bank of Abyssinia's Abyssinia Remit app pays the bank's USD transaction buying rate plus a bonus
   // (12% in Dec 2026). Both are on the bank's exchange-rate page, so read them there.
-  const r = await fetch("https://www.bankofabyssinia.com/exchange-rate-2/", { headers: UA });
+  const r = await fetch("https://www.bankofabyssinia.com/exchange-rate-2/", { headers: {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9" } });
+  if (!r.ok) throw new Error("HTTP " + r.status);
   const h = await r.text(), txt = h.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
   const bonus = +((txt.match(/(\d+(?:\.\d+)?)\s*%\s*BONUS/i) || [])[1] || 0);
   const tx = txt.match(/Transaction Buying Rate.*?\bUSD\s+(\d+\.\d+)/i);
   const base = tx && +tx[1];
-  if (!(base > 100 && base < 1000) || !(bonus > 0 && bonus < 50)) return null;
+  if (!(base > 100 && base < 1000) || !(bonus > 0 && bonus < 50)) throw new Error(`page read: ${h.length} chars, base ${base}, bonus ${bonus}`);
   const d = txt.match(/([A-Z][a-z]+ \d{1,2}, 20\d\d)\s+Cash Rates/);
   return { US: { cur: "USD", rate: +(base * (1 + bonus / 100)).toFixed(2), fee: 0, bonus, base, board: d ? d[1] : "" } };
 }
 
 async function appRates(env) {
-  const cache = caches.default, key = new Request("https://balager-cache/apps-v3");
+  const cache = caches.default, key = new Request("https://balager-cache/apps-v4");
   const hit = await cache.match(key);
   if (hit) return hit.json();
   let last = {};
   try { last = JSON.parse((await env.COUNTER.get("apps")) || "{}") || {}; } catch (e) {}
-  const now = new Date().toISOString(), out = {};
+  const now = new Date().toISOString(), out = {}, errs = {};
   const jobs = { taptap, westernunion, xe, abyssinia };
   await Promise.all(Object.entries(jobs).map(async ([name, fn]) => {
     let v = null;
-    try { v = await fn(); } catch (e) {}
+    try { v = await fn(); } catch (e) { errs[name] = String(e && e.message || e).slice(0, 200); }
     if (v) out[name] = { at: now, rates: v };
     else if (last[name] && last[name].rates) out[name] = last[name]; // keep the last good figure, with its own date
   }));
   try { await env.COUNTER.put("apps", JSON.stringify(out)); } catch (e) {}
+  if (Object.keys(errs).length) out._errors = { at: now, ...errs }; // shown for checking only; the site ignores it
   await cache.put(key, new Response(JSON.stringify(out), { headers: { "Cache-Control": "max-age=3600" } }));
   return out;
 }
