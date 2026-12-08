@@ -74,7 +74,7 @@ function fromComparison(j, alias, asPct) {
 }
 
 // Bank apps that show their rate only inside the app: typed in at /inbox/rates, kept in KV as "manual"
-const MANUAL_APPS = ["CBE Connect", "CBE EthioDirect", "telebirr Remit", "Awash Remit"];
+const MANUAL_APPS = ["CBE Connect", "telebirr Remit", "Awash Remit"]; // Abyssinia Remit and CBE EthioDirect come from boa.json and cbe.json (GitHub Action)
 const APPS_KEY = "https://balager-cache/apps-v7";
 
 async function appRates(env) {
@@ -694,7 +694,7 @@ async function ratesAdmin(request, env) {
 <td><input name="src${i}" placeholder="${m.src ? esc(m.src) : "BoA app"}" style="width:130px"></td>
 <td>${m.rate ? `<label><input type="checkbox" name="clear${i}"> remove</label>` : ""}</td></tr>`; };
   return html(`<main>${adminNav("rates", await navCounts(env))}<h1>App rates</h1>${saved ? "<p><b style='color:#1a7f37'>Saved. The site shows it now.</b></p>" : ""}
-<p><small>Taptap Send, Western Union, Xe, Wise and Xoom update by themselves every hour, and Abyssinia Remit every 3 hours. These bank apps only show their rate inside the app, so type it here: birr for 1 US dollar, and the sender's fee in dollars. Leave a box empty to keep the current figure. Each figure is dated today when you save, and the site stops showing it after 8 days unless you save it again.</small></p>
+<p><small>Taptap Send, Western Union, Xe, Wise and Xoom update by themselves every hour, and Abyssinia Remit and CBE EthioDirect every 3 hours. These bank apps only show their rate inside the app, so type it here: birr for 1 US dollar, and the sender's fee in dollars. Leave a box empty to keep the current figure. Each figure is dated today when you save, and the site stops showing it after 8 days unless you save it again.</small></p>
 <form method="post"><table class="lt"><thead><tr><th>App</th><th>Birr per $1</th><th>Fee $</th><th>Where you saw it</th><th></th></tr></thead><tbody>${MANUAL_APPS.map(row).join("")}</tbody></table>
 <p><button style="background:#1a7f37;color:#fff;border:0;padding:9px 18px;border-radius:6px;font-size:15px">Save</button></p></form></main>`);
 }

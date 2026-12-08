@@ -1,14 +1,14 @@
-name: Bank of Abyssinia rate
+name: Bank app rates
 
-# Reads Bank of Abyssinia's exchange-rate page every 3 hours and saves boa.json, which the
-# money table uses for Abyssinia Remit (bank rate + bonus). Commits only when the rate changes.
+# Every 3 hours: Bank of Abyssinia's page -> boa.json (Abyssinia Remit) and CBE's daily rate ->
+# cbe.json (CBE EthioDirect), each bank rate + its app bonus. Commits only when a rate changes.
 on:
   workflow_dispatch:
   schedule:
     - cron: '17 */3 * * *'
   push:
     branches: [main]
-    paths: ['tools/boa_rate.py', '.github/workflows/boa-rate.yml']
+    paths: ['tools/boa_rate.py', 'tools/cbe_rate.py', 'tools/aia_fetch.py', '.github/workflows/boa-rate.yml']
 
 permissions:
   contents: write
@@ -22,11 +22,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: python3 tools/boa_rate.py
+        continue-on-error: true
+      - run: python3 tools/cbe_rate.py
+        continue-on-error: true
       - name: Commit if changed
         run: |
-          if git diff --quiet -- boa.json && git ls-files --error-unmatch boa.json >/dev/null 2>&1; then echo "no change"; exit 0; fi
+          for f in boa.json cbe.json; do [ -f "$f" ] && git add "$f"; done
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git config user.name "balager-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add boa.json
-          git commit -m "Bank of Abyssinia rate $(python3 -c 'import json;d=json.load(open("boa.json"));print(d["rate"],d["board"])')"
+          git commit -m "Bank app rates $(date -u +%Y-%m-%d)"
           git push
