@@ -3,7 +3,7 @@
 // GET /hit         -> counts a visit (one per browser session) and its country
 // GET /hit?new=1   -> the same, and also counts a new unique visitor (first visit ever on that browser)
 // GET /hit?src=X   -> also tallies where the visit came from (Telegram, WhatsApp, Facebook, Google...)
-// GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe), cached for an hour
+// GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe, Abyssinia Remit), cached for an hour
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
@@ -57,14 +57,27 @@ async function westernunion() {
   return best ? { US: { cur: "USD", rate: +best.fx_rate, fee: +best.gross_fee } } : null;
 }
 
+async function abyssinia() {
+  // Bank of Abyssinia's Abyssinia Remit app pays the bank's USD transaction buying rate plus a bonus
+  // (12% in Dec 2026). Both are on the bank's exchange-rate page, so read them there.
+  const r = await fetch("https://www.bankofabyssinia.com/exchange-rate-2/", { headers: UA });
+  const h = await r.text(), txt = h.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
+  const bonus = +((txt.match(/(\d+(?:\.\d+)?)\s*%\s*BONUS/i) || [])[1] || 0);
+  const tx = txt.match(/Transaction Buying Rate.*?\bUSD\s+(\d+\.\d+)/i);
+  const base = tx && +tx[1];
+  if (!(base > 100 && base < 1000) || !(bonus > 0 && bonus < 50)) return null;
+  const d = txt.match(/([A-Z][a-z]+ \d{1,2}, 20\d\d)\s+Cash Rates/);
+  return { US: { cur: "USD", rate: +(base * (1 + bonus / 100)).toFixed(2), fee: 0, bonus, base, board: d ? d[1] : "" } };
+}
+
 async function appRates(env) {
-  const cache = caches.default, key = new Request("https://balager-cache/apps-v2");
+  const cache = caches.default, key = new Request("https://balager-cache/apps-v3");
   const hit = await cache.match(key);
   if (hit) return hit.json();
   let last = {};
   try { last = JSON.parse((await env.COUNTER.get("apps")) || "{}") || {}; } catch (e) {}
   const now = new Date().toISOString(), out = {};
-  const jobs = { taptap, westernunion, xe };
+  const jobs = { taptap, westernunion, xe, abyssinia };
   await Promise.all(Object.entries(jobs).map(async ([name, fn]) => {
     let v = null;
     try { v = await fn(); } catch (e) {}

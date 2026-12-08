@@ -28,7 +28,7 @@ const apps=[
 {n:"CBE Connect",ios:"https://apps.apple.com/app/id6753888802",play:"https://play.google.com/store/apps/details?id=com.eaglelionsystems.connectethiopia",web:"https://cbeconnect.et/",k:"CBE with StarPay",to:"Banks, USD wallet",rate:180,fee:0,asOf:"2026-12-05",note:"180.00, no fee (CBE notice, 5 Dec)"},
 {n:"CBE EthioDirect",ios:"https://apps.apple.com/app/id1602064491",play:"EthioDirect CBE",web:"https://combanketh.et/ways-of-banking/cbe-ethio-direct",k:"CBE",to:"Bank, CBE Birr",rate:null,note:"In-app quote"},
 {n:"telebirr Remit",ios:"https://apps.apple.com/app/id6642675033",play:"telebirr Remit",k:"Ethio Telecom",to:"telebirr wallet",rate:null,note:"In-app quote"},
-{n:"Abyssinia Remit",web:"https://www.bankofabyssinia.com/",k:"Bank of Abyssinia",to:"Bank account",rate:181,fee:0,asOf:"2026-12-08",note:"181.00, no fee (BoA app, 8 Dec)"},
+{n:"Abyssinia Remit",ios:"https://apps.apple.com/app/id6756968384",play:"https://play.google.com/store/apps/details?id=com.bankofabyssinia.abyssiniaremit",web:"https://www.bankofabyssinia.com/abyssinia-remit/",k:"Bank of Abyssinia",to:"Bank account",rate:181,fee:0,asOf:"2026-12-08",note:"181.00, no fee (BoA app, 8 Dec)"},
 {n:"Awash Remit",k:"Awash Bank",to:"Bank account",rate:null,note:"Collecting"},
 {n:"Western Union",url:"https://www.westernunion.com/",k:"International",to:"Bank, cash pickup",rate:161.455,fee:0.99,note:"161.46, $0.99 fee (28 Nov)"}];
 /* hand-entered rates (e.g. from a provider notice) drop back to "In-app quote" after 8 days */
@@ -78,9 +78,9 @@ const nd=days.find(d=>d.nbe&&d.nbe.USD);if(!nd)return;
 const seen={},bs=[];days.forEach(d=>Object.entries(d.quotes||{}).forEach(([k,q])=>{if(seen[k])return;const u=q.rates&&q.rates.USD;if(!u||!u.buy)return;seen[k]=1;const up=(q.updatedAt||d.date).slice(0,10);bs.push([NAMES[k]||k,u.buy,u.sell,up<latest?day(up):""])}));
 bs.sort((a,b)=>(a[3]?1:0)-(b[3]?1:0)||b[1]-a[1]);if(!bs.length)return;
 R={date:latest,nbe:nd.nbe.USD,nbeDate:nd.date,bureaus:bs};drawBureaus();drawMoney()}).catch(()=>{});
-/* Live app rates, fetched hourly by our Cloudflare worker (Taptap Send, Western Union, Xe) */
+/* Live app rates, fetched hourly by our Cloudflare worker (Taptap Send, Western Union, Xe, Abyssinia Remit) */
 fetch("https://balager-counter.felleke.workers.dev/apps").then(r=>r.ok?r.json():Promise.reject()).then(j=>{
-let ch=0;[["taptap","Taptap Send",""],["westernunion","Western Union",""],["xe","Xe",""]].forEach(([k,n,via])=>{
+let ch=0;[["taptap","Taptap Send",""],["westernunion","Western Union",""],["xe","Xe",""],["abyssinia","Abyssinia Remit",", bank rate + 12% bonus"]].forEach(([k,n,via])=>{
 const e=j[k],t=e&&e.rates&&e.rates.US,a=apps.find(x=>x.n===n);if(!t||!a||!e.at)return;
 const d=e.at.slice(0,10),fresh=(Date.now()-new Date(e.at))<36e5*30;
 a.rate=t.rate;a.fee=t.fee;a.feePct=t.feePct||0;a.note=`${t.rate.toFixed(2)}, ${a.feePct?a.feePct+"% fee":t.fee?"$"+t.fee+" fee":"no fee"+via} (${fresh?"live, ":""}${day(d)})`;ch=1});
