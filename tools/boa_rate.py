@@ -7,45 +7,14 @@ intermediate certificate, so when normal verification fails we download that int
 the address named in the bank's certificate (as browsers do) and verify again with it.
 Runs from .github/workflows/boa-rate.yml. Leaves boa.json unchanged if anything fails.
 """
-import datetime, html, json, pathlib, re, ssl, subprocess, sys, tempfile, urllib.request
+import datetime, html, json, pathlib, re, sys
+from aia_fetch import fetch
 
 PAGE = "https://www.bankofabyssinia.com/exchange-rate-2/"
-HOST = "www.bankofabyssinia.com"
 OUT = pathlib.Path(__file__).resolve().parent.parent / "boa.json"
-UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"}
-
-def get(url, ctx=None):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40, context=ctx) as r:
-        return r.read()
-
-def aia_bundle():
-    """System CAs plus the intermediates named in the server certificate's AIA field."""
-    pem = ssl.get_server_certificate((HOST, 443))
-    extra, cert = [], pem
-    for _ in range(3):
-        txt = subprocess.run(["openssl", "x509", "-noout", "-text"], input=cert, capture_output=True, text=True).stdout
-        m = re.search(r"CA Issuers - URI:(\S+)", txt)
-        if not m:
-            break
-        der = get(m.group(1))
-        cert = subprocess.run(["openssl", "x509", "-inform", "DER" if not der.startswith(b"-----") else "PEM"],
-                              input=der, capture_output=True).stdout.decode()
-        if not cert:
-            break
-        extra.append(cert)
-    f = tempfile.NamedTemporaryFile("w", suffix=".pem", delete=False)
-    f.write("".join(extra))
-    f.close()
-    ctx = ssl.create_default_context()
-    ctx.load_verify_locations(f.name)
-    return ctx
 
 def main():
-    try:
-        raw = get(PAGE)
-    except (ssl.SSLError, urllib.error.URLError) as e:
-        print("normal fetch failed:", e, "- retrying with the certificate's intermediate")
-        raw = get(PAGE, aia_bundle())
+    raw = fetch(PAGE)
     txt = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", raw.decode("utf-8", "replace"))))
     bonus = re.search(r"(\d+(?:\.\d+)?)\s*%\s*BONUS", txt, re.I)
     cash = re.search(r"Cash Buying Rate.*?\bUSD\s+(\d+\.\d+)", txt, re.I)

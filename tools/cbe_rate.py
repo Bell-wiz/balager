@@ -7,17 +7,15 @@ CBE pays a bonus on top of its daily FX selling rate for money received through 
 months and publishes it only in notices, so update BONUS and BONUS_SOURCE when it changes.
 Runs from .github/workflows/boa-rate.yml. Leaves cbe.json unchanged if anything fails.
 """
-import datetime, json, pathlib, sys, urllib.request
+import datetime, json, pathlib, sys
+from aia_fetch import fetch
 
 BONUS = 7.875
 BONUS_SOURCE = "2026-11-18"
 API = "https://combanketh.et/cbeapi/daily-exchange-rates/?_limit=1&_sort=Date%3ADESC"
 OUT = pathlib.Path(__file__).resolve().parent.parent / "cbe.json"
-UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
-      "Accept": "application/json"}
 
-with urllib.request.urlopen(urllib.request.Request(API, headers=UA), timeout=40) as r:
-    day = json.load(r)[0]
+day = json.loads(fetch(API, {"Accept": "application/json"}))[0]
 usd = next(x for x in day["ExchangeRate"] if x["currency"]["CurrencyCode"] == "USD")
 sell = float(usd["transactionalSelling"])
 if not 100 < sell < 1000:
