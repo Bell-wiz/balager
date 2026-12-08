@@ -25,11 +25,11 @@ let R={date:"2026-11-26",nbe:160.79,bureaus:[["Rooha",183.08,186.74,""],["Ammann
 const apps=[
 {n:"Taptap Send",url:"https://www.taptapsend.com/",k:"International app",to:"Bank, mobile wallet",rate:180.75,fee:0,note:"180.75, no fee (28 Nov)"},
 {n:"Xe",url:"https://www.xe.com/send-money/",k:"Via Ria (NBE-licensed)",to:"Bank",rate:181,fee:0,feePct:5,note:"181.00, 5% fee (28 Nov)"},
-{n:"CBE Connect",ios:"https://apps.apple.com/app/id6753888802",play:"https://play.google.com/store/apps/details?id=com.eaglelionsystems.connectethiopia",web:"https://cbeconnect.et/",k:"CBE with StarPay",to:"Banks, USD wallet",rate:180,fee:0,asOf:"2026-12-05",note:"180.00, no fee (CBE notice, 5 Dec)"},
-{n:"CBE EthioDirect",ios:"https://apps.apple.com/app/id1602064491",play:"EthioDirect CBE",web:"https://combanketh.et/ways-of-banking/cbe-ethio-direct",k:"CBE",to:"Bank, CBE Birr",rate:null,note:"In-app quote"},
-{n:"telebirr Remit",ios:"https://apps.apple.com/app/id6642675033",play:"telebirr Remit",k:"Ethio Telecom",to:"telebirr wallet",rate:null,note:"In-app quote"},
-{n:"Abyssinia Remit",ios:"https://apps.apple.com/app/id6756968384",play:"https://play.google.com/store/apps/details?id=com.bankofabyssinia.abyssiniaremit",web:"https://www.bankofabyssinia.com/abyssinia-remit/",k:"Bank of Abyssinia",to:"Bank account",rate:181,fee:0,asOf:"2026-12-08",note:"181.00, no fee (BoA app, 8 Dec)"},
-{n:"Awash Remit",k:"Awash Bank",to:"Bank account",rate:null,note:"Collecting"},
+{n:"CBE Connect",loc:1,ios:"https://apps.apple.com/app/id6753888802",play:"https://play.google.com/store/apps/details?id=com.eaglelionsystems.connectethiopia",web:"https://cbeconnect.et/",k:"CBE with StarPay",to:"Banks, USD wallet",rate:180,fee:0,asOf:"2026-12-05",note:"180.00, no fee (CBE notice, 5 Dec)"},
+{n:"CBE EthioDirect",loc:1,ios:"https://apps.apple.com/app/id1602064491",play:"EthioDirect CBE",web:"https://combanketh.et/ways-of-banking/cbe-ethio-direct",k:"CBE",to:"Bank, CBE Birr",rate:null,note:"In-app quote"},
+{n:"telebirr Remit",loc:1,ios:"https://apps.apple.com/app/id6642675033",play:"telebirr Remit",k:"Ethio Telecom",to:"telebirr wallet",rate:null,note:"In-app quote"},
+{n:"Abyssinia Remit",loc:1,ios:"https://apps.apple.com/app/id6756968384",play:"https://play.google.com/store/apps/details?id=com.bankofabyssinia.abyssiniaremit",web:"https://www.bankofabyssinia.com/abyssinia-remit/",k:"Bank of Abyssinia",to:"Bank account",rate:181,fee:0,asOf:"2026-12-08",note:"181.00, no fee (BoA app, 8 Dec)"},
+{n:"Awash Remit",loc:1,k:"Awash Bank",to:"Bank account",rate:null,note:"Collecting"},
 {n:"Western Union",url:"https://www.westernunion.com/",k:"International",to:"Bank, cash pickup",rate:161.455,fee:0.99,note:"161.46, $0.99 fee (28 Nov)"},
 {n:"Wise",url:"https://wise.com/",k:"International",to:"Bank account",rate:161.44,fee:0,feePct:3.47,asOf:"2026-12-08",note:"161.44, 3.47% fee (8 Dec)"},
 {n:"Xoom",url:"https://www.xoom.com/",k:"PayPal",to:"Bank, cash pickup",rate:158.83,fee:2.99,asOf:"2026-12-08",note:"158.83, $2.99 fee (8 Dec)"}];
@@ -50,8 +50,10 @@ live.sort((x,y)=>y.v-x.v);return {live,b}}
 let hamt=100;$("hamt").addEventListener("input",e=>{const v=parseFloat(e.target.value);hamt=v>0?v:0;drawMoney()});
 function drawMoney(){
 const {live,b}=rows();
-$("mtable").innerHTML=live.map((a,i)=>`<tr class="${i===0?"best":""}"><td><b>${a.n}</b><small>${a.k}${getApp(a)}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r got">${amt?br(a.v):"—"}</td></tr>`).join("")
-+apps.filter(a=>a.rate==null).map(a=>`<tr><td><b>${a.n}</b><small>${a.k}${getApp(a)}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r soon">Live soon</td></tr>`).join("")
+/* Ethiopian banks and telebirr first, international apps below; each group ranked by birr received */
+const row=(a,i)=>a.rate!=null?`<tr class="${i===0?"best":""}"><td><b>${a.n}</b><small>${a.k}${getApp(a)}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r got">${amt?br(a.v):"—"}</td></tr>`:`<tr><td><b>${a.n}</b><small>${a.k}${getApp(a)}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r soon">Live soon</td></tr>`;
+const grp=(t,loc)=>`<tr class="grp"><td colspan="4">${t}</td></tr>`+live.filter(a=>!!a.loc===loc).concat(apps.filter(a=>a.rate==null&&!!a.loc===loc)).map((a,i)=>row(a,loc?i:-1)).join("");
+$("mtable").innerHTML=grp("Ethiopian banks and telebirr",true)+grp("International apps",false)
 +`<tr class="ref"><td><b>NBE official rate</b><small>for comparison</small></td><td class="mhide">—</td><td>${R.nbe.toFixed(2)} (${day(R.nbeDate||R.date)})</td><td class="r">${amt?br(amt*R.nbe):"—"}</td></tr>`;
 $("btable").innerHTML=R.bureaus.map(([n,bu,se,st],i)=>`<tr class="${i===0&&!st?"best":""}"><td><b>${n}</b>${st?`<small>last update ${st}</small>`:""}</td><td class="r">${bu.toFixed(2)}</td><td class="r mhide">${se.toFixed(2)}</td><td class="r got">${amt?br(amt*bu):"—"}</td></tr>`).join("")
 +`<tr class="ref"><td><b>NBE official rate</b><small>${day(R.nbeDate||R.date)}</small></td><td class="r">${R.nbe.toFixed(2)}</td><td class="r mhide">—</td><td class="r">${amt?br(amt*R.nbe):"—"}</td></tr>`;
