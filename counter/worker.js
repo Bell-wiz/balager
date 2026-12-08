@@ -60,11 +60,20 @@ async function westernunion() {
 async function abyssinia() {
   // Bank of Abyssinia's Abyssinia Remit app pays the bank's USD transaction buying rate plus a bonus
   // (12% in Dec 2026). Both are on the bank's exchange-rate page, so read them there.
-  const r = await fetch("https://www.bankofabyssinia.com/exchange-rate-2/", { headers: {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
-    "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9" } });
-  if (!r.ok) throw new Error("HTTP " + r.status);
-  const h = await r.text(), txt = h.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
+  // The bank's https certificate is rejected by Cloudflare (HTTP 526), so fall back to other addresses
+  const headers = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9" };
+  let h = "", tried = [];
+  for (const u of ["https://www.bankofabyssinia.com/exchange-rate-2/", "https://bankofabyssinia.com/exchange-rate-2/",
+                   "http://www.bankofabyssinia.com/exchange-rate-2/", "http://bankofabyssinia.com/exchange-rate-2/"]) {
+    try {
+      const r = await fetch(u, { headers, redirect: "manual" });
+      if (r.ok) { h = await r.text(); if (/Transaction Buying Rate/i.test(h)) break; tried.push(u + " no table"); h = ""; }
+      else tried.push(u + " " + r.status + (r.headers.get("location") ? " -> " + r.headers.get("location") : ""));
+    } catch (e) { tried.push(u + " " + e.message); }
+  }
+  if (!h) throw new Error(tried.join(" | "));
+  const txt = h.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
   const bonus = +((txt.match(/(\d+(?:\.\d+)?)\s*%\s*BONUS/i) || [])[1] || 0);
   const tx = txt.match(/Transaction Buying Rate.*?\bUSD\s+(\d+\.\d+)/i);
   const base = tx && +tx[1];
@@ -74,7 +83,7 @@ async function abyssinia() {
 }
 
 async function appRates(env) {
-  const cache = caches.default, key = new Request("https://balager-cache/apps-v4");
+  const cache = caches.default, key = new Request("https://balager-cache/apps-v5");
   const hit = await cache.match(key);
   if (hit) return hit.json();
   let last = {};
@@ -83,7 +92,7 @@ async function appRates(env) {
   const jobs = { taptap, westernunion, xe, abyssinia };
   await Promise.all(Object.entries(jobs).map(async ([name, fn]) => {
     let v = null;
-    try { v = await fn(); } catch (e) { errs[name] = String(e && e.message || e).slice(0, 200); }
+    try { v = await fn(); } catch (e) { errs[name] = String(e && e.message || e).slice(0, 600); }
     if (v) out[name] = { at: now, rates: v };
     else if (last[name] && last[name].rates) out[name] = last[name]; // keep the last good figure, with its own date
   }));
