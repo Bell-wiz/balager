@@ -1,0 +1,159 @@
+/* Balager v2 homepage (draft). Loads after /style.css and only restyles the page itself.
+   Pop-ups (Selam, Simple mode, What's new) keep the live site's look.
+   IDEA one headline, one button, the birr calculator is where the eye lands
+   COLOUR light by default (cream #fbf8f2, ink #17211b, green #1f7a54, gold #e0a91b, terracotta #c2602a); dark theme via the moon button */
+:root{--bg:#fbf8f2;--card:#fff;--soft:#f3eee3;--ink:#17211b;--mute:#5b665e;--line:#e6dfd0;--goldd:#a8770a;--accent:#1f7a54;--accent-ink:#fff;--sky1:#fdf3dc;--sky2:#fbf8f2;--hill1:#efe2c6;--hill2:#e6d4b0;--hill3:#c9b48c;--nav:rgba(251,248,242,.92)}
+:root[data-theme=dark]{--bg:#0b0f0c;--card:#121813;--soft:#0f1410;--ink:#f2f1ec;--mute:#a9b2aa;--line:rgba(255,255,255,.1);--goldd:#f5c542;--accent:#34d399;--accent-ink:#0b0f0c;--sky1:#14140f;--sky2:#0b0f0c;--hill1:#1d1f19;--hill2:#141612;--hill3:#262a22;--nav:rgba(9,12,10,.92)}
+body{background:var(--bg);color:var(--ink)}
+.wrap{max-width:1160px}
+em.s{color:var(--goldd)}
+.btn{background:var(--accent);color:var(--accent-ink)}
+.btn.big{min-height:56px;padding:0 30px;font-size:17px;margin-top:28px;box-shadow:0 10px 24px rgba(31,122,84,.22)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);opacity:1}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline-color:var(--accent)}
+.small{color:var(--mute)}
+
+/* nav: light, quiet, five links */
+header.top{background:var(--nav);color:var(--ink);border-bottom:1px solid var(--line)}
+.brand img{border-radius:8px;display:block}
+.brand b{color:var(--goldd)}
+.menu a{color:var(--mute)}
+.menu a:hover{color:var(--ink);background:var(--soft)}
+.simplebtn{border-color:var(--line);color:var(--ink)}
+.newsbtn,.iconbtn{border:1px solid var(--line);color:var(--ink);background:transparent}
+.iconbtn{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;cursor:pointer;margin-right:8px;flex:none}
+html:not([data-theme=dark]) .iconbtn .sun{display:none}
+html[data-theme=dark] .iconbtn .moon{display:none}
+#mbtn{border-color:var(--line);color:var(--ink)}
+@media(max-width:1000px){.menu{background:var(--bg);border-bottom:1px solid var(--line)}.iconbtn{width:38px;height:38px;margin-right:4px}}
+
+/* hero */
+.v-hero{position:relative;overflow:hidden}
+.v-scene{position:absolute;inset:0;width:100%;height:100%}
+.v-in{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(28px,5vw,72px);align-items:center;max-width:1160px;margin:0 auto;padding:clamp(48px,7vw,96px) max(5vw,18px) clamp(80px,9vw,130px)}
+.v-hero h1{font-size:clamp(40px,5.6vw,68px);color:var(--ink)}
+.v-lede{font-size:clamp(17px,1.6vw,20px);color:var(--mute);max-width:34ch;margin:18px 0 0;line-height:1.5}
+.v-pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;margin:0 0 22px;max-width:100%}
+.v-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v-pill i{flex:none;width:8px;height:8px;border-radius:50%;background:#1f9d6b;box-shadow:0 0 0 4px rgba(31,157,107,.18)}
+.v-trust{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;padding:0;margin:22px 0 0;font-size:14px;color:var(--mute)}
+.v-trust li::before{content:"✓";color:var(--accent);font-weight:700;margin-right:6px}
+
+.v-calc{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:26px 26px 20px;box-shadow:0 24px 60px rgba(60,45,15,.14)}
+.v-calc-h{display:flex;align-items:center;justify-content:space-between;gap:12px;font:600 18px Sora,Inter,sans-serif}
+.v-amt{display:flex;align-items:center;gap:2px;font:700 30px Sora,sans-serif;border:2px solid var(--accent);border-radius:14px;padding:4px 12px}
+.v-amt input{width:4.2ch;border:0;background:transparent;color:var(--ink);font:inherit;padding:0;-moz-appearance:textfield}
+.v-amt input::-webkit-inner-spin-button{-webkit-appearance:none}
+.v-amt input:focus-visible{outline:0}
+.v-calc-s{font-size:13px;color:var(--mute);margin:18px 0 4px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.v-calc .hrow{border-top:1px solid var(--line);padding:12px 0}
+.v-calc .hrow:first-child{border-top:0}
+.v-calc .hrow small{color:var(--mute)}
+.v-calc .hrow strong{font-size:22px}
+.v-calc .hrow strong::after{content:" ETB";font:500 12px Inter,sans-serif;color:var(--mute)}
+.v-calc .hrow.best{background:rgba(31,157,107,.08);border-radius:12px;padding-inline:12px;margin-inline:-12px;border-top-color:transparent}
+.v-calc .hrow.best strong{color:var(--accent);font-size:28px}
+.v-calc .hsep{font-size:11px;letter-spacing:.08em;color:var(--mute);font-weight:700;margin-top:10px;padding-top:12px;border-top:1px dashed var(--line)}
+.v-calc-more{display:block;margin-top:14px;font-weight:600;color:var(--accent);text-decoration:none}
+
+/* bands */
+.v-band{padding:clamp(56px,7vw,96px) max(5vw,18px)}
+.v-soft{background:var(--soft)}
+.v-h2{font-size:clamp(28px,3.4vw,40px);color:var(--ink)}
+.v-h3{font-size:24px}
+.v-sub{color:var(--mute);font-size:17px;margin:10px 0 0;max-width:56ch}
+
+/* three doors */
+.v-doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:32px}
+.v-door{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px 14px 22px;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.v-door:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(60,45,15,.12)}
+.v-art{width:100%;height:auto;border-radius:16px;display:block}
+.v-door h3{font-size:21px;margin:20px 8px 0}
+.v-door p{color:var(--mute);margin:8px 8px 14px;flex:1}
+.v-go{margin:0 8px;font-weight:600;color:var(--accent)}
+
+/* video + steps */
+.v-howgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(28px,5vw,64px);align-items:center}
+.v-video{position:relative;aspect-ratio:16/9;border-radius:22px;overflow:hidden;background:linear-gradient(135deg,#1f3b2d,#1f7a54 60%,#c2602a);display:grid;place-items:center;box-shadow:0 24px 60px rgba(31,59,45,.25)}
+.v-video::before{content:"ባላገር";position:absolute;left:24px;top:14px;font:700 54px "Noto Sans Ethiopic",sans-serif;color:rgba(255,255,255,.14)}
+.v-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.v-play{width:84px;height:84px;border-radius:50%;border:0;background:#fffaf0;color:#1f3b2d;font-size:28px;cursor:pointer;box-shadow:0 0 0 12px rgba(255,250,240,.2);padding-left:6px}
+.v-vcap{position:absolute;left:22px;bottom:18px;color:#fffaf0}
+.v-vcap b{display:block;font:600 18px Sora,sans-serif}
+.v-vcap small{opacity:.8}
+.v-steps{list-style:none;padding:0;margin:24px 0 28px;counter-reset:s;display:grid;gap:18px}
+.v-steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;column-gap:14px}
+.v-steps li::before{content:counter(s);grid-row:span 2;width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 17px Sora,sans-serif}
+.v-steps b{font:600 17px Sora,sans-serif}
+.v-steps span{color:var(--mute)}
+
+/* rates: the live table, in light colours */
+#money .mhead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.amts button{border-color:var(--line);color:var(--ink);background:var(--card)}
+.amts button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.amts input{background:var(--card);border-color:var(--line);color:var(--ink)}
+.mstrip div{background:var(--card);border-color:var(--line);color:var(--mute)}
+.mstrip b{color:var(--ink)}
+.mstrip .g b,tr.best .got{color:var(--accent)}
+.tabs{background:var(--soft)}
+.tabs button{color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tbl{background:var(--card);border-color:var(--line)}
+.tbl th{color:var(--mute)}
+.tbl td,.tbl th{border-color:var(--line)}
+.tbl td small{color:var(--mute)}
+.tbl a{color:var(--accent)}
+tr.best td{background:rgba(31,157,107,.07)}
+tr.grp td{color:var(--goldd);border-bottom-color:var(--line)}
+#prem{color:var(--accent)}
+.v-more{margin-top:14px}
+.v-more summary{cursor:pointer;color:var(--mute);font-size:14px;font-weight:600}
+.v-more a{color:var(--accent)}
+
+/* numbers */
+.v-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:32px}
+.v-stats div{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+.v-stats b{display:block;font:700 clamp(34px,4vw,46px) Sora,sans-serif;letter-spacing:-.03em;color:var(--ink)}
+.v-stats div:nth-child(2) b{color:#c2602a}
+.v-stats span{display:block;margin:8px 0 10px}
+.v-stats small{font-size:12px;color:var(--mute)}
+.v-promise{margin:28px 0 0;font:600 18px Sora,sans-serif}
+
+/* forms */
+.v-two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.qform{background:var(--card);border-color:var(--line);position:relative}
+.qform label{color:var(--mute)}
+.qform textarea,.qform input[type=text],.qform input[type=email]{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.qtopics button{border-color:var(--line);color:var(--ink);background:transparent}
+.qtopics button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qform .btn{justify-self:start}
+.v-anchor{position:absolute;top:-90px}
+
+/* footer */
+.v-foot{background:var(--soft);color:var(--mute);font-size:14px;padding:40px max(5vw,18px) 110px;border-top:1px solid var(--line)}
+.v-foot .wrap{display:grid;gap:18px}
+.v-word{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.v-word b{font:700 30px "Noto Sans Ethiopic",sans-serif;color:var(--goldd)}
+.v-flinks{display:flex;flex-wrap:wrap;gap:8px 22px}
+.v-flinks a{color:var(--ink);font-weight:600;text-decoration:none}
+.v-foot a{color:var(--accent)}
+
+/* Selam button: light on the light theme */
+html:not([data-theme=dark]) #selamBtn{background:#fff;color:var(--ink);border-color:var(--line)}
+html:not([data-theme=dark]) #selamBtn small{color:var(--mute)}
+
+@media(max-width:900px){
+.v-in,.v-howgrid,.v-two{grid-template-columns:1fr}
+.v-doors,.v-stats{grid-template-columns:1fr}
+.v-door{flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}
+.v-art{width:104px;flex:none}
+.v-door h3{margin:0 0 0 14px;flex:1;font-size:18px}
+.v-door p{flex-basis:100%;margin:10px 4px 6px}
+.v-go{margin:0 4px}
+.v-calc{padding:20px 18px 16px}
+.v-pill{display:none}
+.v-in{padding-top:36px}
+.v-play{width:62px;height:62px;font-size:22px;box-shadow:0 0 0 8px rgba(255,250,240,.2);margin-bottom:34px}
+.v-vcap{left:16px;bottom:12px}.v-vcap b{font-size:15px}
+.v-video::before{font-size:38px;left:16px;top:8px}
+}
