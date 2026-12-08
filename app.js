@@ -83,10 +83,10 @@ R={date:latest,nbe:nd.nbe.USD,nbeDate:nd.date,bureaus:bs};drawBureaus();drawMone
 /* Live app rates, fetched hourly by our Cloudflare worker (Taptap Send, Western Union, Xe, Abyssinia Remit, Wise, Xoom),
    and bank-app rates typed in at the worker's /inbox/rates page */
 fetch("https://balager-counter.felleke.workers.dev/apps").then(r=>r.ok?r.json():Promise.reject()).then(j=>{
-let ch=0;[["taptap","Taptap Send",""],["westernunion","Western Union",""],["xe","Xe",""],["abyssinia","Abyssinia Remit",", bank rate + 12% bonus"],["wise","Wise",""],["xoom","Xoom",""]].forEach(([k,n,via])=>{
+let ch=0;[["taptap","Taptap Send",""],["westernunion","Western Union",""],["xe","Xe",""],["abyssinia","Abyssinia Remit",""],["wise","Wise",""],["xoom","Xoom",""]].forEach(([k,n,via])=>{
 const e=j[k],t=e&&e.rates&&e.rates.US,a=apps.find(x=>x.n===n);if(!t||!a||!e.at)return;
 const d=e.at.slice(0,10),fresh=(Date.now()-new Date(e.at))<36e5*30;
-a.rate=t.rate;a.fee=t.fee;a.feePct=t.feePct||0;delete a.asOf;a.note=`${t.rate.toFixed(2)}, ${a.feePct?a.feePct+"% fee":t.fee?"$"+t.fee+" fee":"no fee"+via} (${fresh?"live, ":""}${day(d)})`;ch=1});
+a.rate=t.rate;a.fee=t.fee;a.feePct=t.feePct||0;delete a.asOf;a.note=`${t.rate.toFixed(2)}, ${a.feePct?a.feePct+"% fee":t.fee?"$"+t.fee+" fee":"no fee"+(t.bonus?`, incl. ${t.bonus}% bonus`:via)} (${fresh?"live, ":""}${day(d)})`;ch=1});
 const hx=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 Object.entries(j.manual||{}).forEach(([n,m])=>{const a=apps.find(x=>x.n===n);if(!a||!(m.rate>0)||!m.at)return;
 if(a.asOf&&a.asOf>m.at&&a.rate!=null)return; /* a newer figure is already in the code */

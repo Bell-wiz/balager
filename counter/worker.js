@@ -59,16 +59,26 @@ async function westernunion() {
 }
 
 async function abyssinia() {
-  // Bank of Abyssinia's Abyssinia Remit app pays the bank's USD transaction buying rate plus a bonus
-  // (12% in Dec 2026). Both are on the bank's exchange-rate page, so read them there.
-  const r = await fetch("https://www.bankofabyssinia.com/exchange-rate-2/", { headers: UA });
-  const h = await r.text(), txt = h.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
-  const bonus = +((txt.match(/(\d+(?:\.\d+)?)\s*%\s*BONUS/i) || [])[1] || 0);
-  const tx = txt.match(/Transaction Buying Rate.*?\bUSD\s+(\d+\.\d+)/i);
-  const base = tx && +tx[1];
-  if (!(base > 100 && base < 1000) || !(bonus > 0 && bonus < 50)) return null;
-  const d = txt.match(/([A-Z][a-z]+ \d{1,2}, 20\d\d)\s+Cash Rates/);
-  return { US: { cur: "USD", rate: +(base * (1 + bonus / 100)).toFixed(2), fee: 0, bonus, base, board: d ? d[1] : "" } };
+  // Bank of Abyssinia's Abyssinia Remit app pays the bank's USD buying rate plus a bonus (12% in Dec 2026).
+  // Both are on the bank's exchange-rate page. Cloudflare rejects the bank's certificate (HTTP 526), so when
+  // the direct read fails we read the same page through the r.jina.ai reader, which renders it for us.
+  const page = "https://www.bankofabyssinia.com/exchange-rate-2/";
+  const headers = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9" };
+  const tries = [[page, headers], ["https://r.jina.ai/" + page, { "X-Return-Format": "html" }]], errs = [];
+  for (const [u, hd] of tries) {
+    try {
+      const r = await fetch(u, { headers: hd });
+      if (!r.ok) { errs.push(u + " HTTP " + r.status); continue; }
+      const txt = (await r.text()).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/[|*]/g, " ").replace(/\s+/g, " ");
+      const bonus = +((txt.match(/(\d+(?:\.\d+)?)\s*%\s*BONUS/i) || [])[1] || 0);
+      const cash = txt.match(/Cash Buying Rate.*?\bUSD\s+(\d+\.\d+)/i), base = cash && +cash[1];
+      if (!(base > 100 && base < 1000) || !(bonus > 0 && bonus < 50)) { errs.push(`${u} read: base ${base}, bonus ${bonus}`); continue; }
+      const d = txt.match(/([A-Z][a-z]+ \d{1,2}, 20\d\d)\s+Cash Rates/);
+      return { US: { cur: "USD", rate: +(base * (1 + bonus / 100)).toFixed(2), fee: 0, bonus, base, board: d ? d[1] : "" } };
+    } catch (e) { errs.push(u + " " + e.message); }
+  }
+  throw new Error(errs.join(" | "));
 }
 
 // Wise's public comparison feed: Wise's own quote plus the providers Wise checks (Xoom among them), for a $500 transfer.
@@ -88,7 +98,7 @@ function fromComparison(j, alias, asPct) {
 
 // Bank apps that show their rate only inside the app: typed in at /inbox/rates, kept in KV as "manual"
 const MANUAL_APPS = ["CBE Connect", "CBE EthioDirect", "telebirr Remit", "Awash Remit"];
-const APPS_KEY = "https://balager-cache/apps-v4";
+const APPS_KEY = "https://balager-cache/apps-v7";
 
 async function appRates(env) {
   const cache = caches.default, key = new Request(APPS_KEY);
@@ -96,20 +106,21 @@ async function appRates(env) {
   if (hit) return hit.json();
   let last = {};
   try { last = JSON.parse((await env.COUNTER.get("apps")) || "{}") || {}; } catch (e) {}
-  const now = new Date().toISOString(), out = {};
+  const now = new Date().toISOString(), out = {}, errs = {};
   const cmp = wiseComparison().catch(() => null);
   const jobs = { taptap, westernunion, xe, abyssinia,
     wise: async () => fromComparison(await cmp, "wise", true),
     xoom: async () => fromComparison(await cmp, "xoom", false) };
   await Promise.all(Object.entries(jobs).map(async ([name, fn]) => {
     let v = null;
-    try { v = await fn(); } catch (e) {}
+    try { v = await fn(); } catch (e) { errs[name] = String(e && e.message || e).slice(0, 600); }
     if (v) out[name] = { at: now, rates: v };
     else if (last[name] && last[name].rates) out[name] = last[name]; // keep the last good figure, with its own date
   }));
   for (const name of ["wise", "xoom"]) { const c = out[name] && out[name].rates.US.collected; if (c) out[name] = { ...out[name], at: c }; }
   try { out.manual = JSON.parse((await env.COUNTER.get("manual")) || "{}") || {}; } catch (e) { out.manual = {}; }
   try { await env.COUNTER.put("apps", JSON.stringify(out)); } catch (e) {}
+  if (Object.keys(errs).length) out._errors = { at: now, ...errs }; // shown for checking only; the site ignores it
   await cache.put(key, new Response(JSON.stringify(out), { headers: { "Cache-Control": "max-age=3600" } }));
   return out;
 }
