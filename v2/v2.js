@@ -2,7 +2,9 @@
    PAGEOF is copied from app.js by tools/build_v2.py. */
 (function(){
 const PAGEOF={how:"guides",roadmap:"guides",moving:"guides",poa:"guides",fayda:"guides",goods:"guides",buyhome:"guides",remains:"guides",links:"guides",ratings:"developers",stories:"developers",verify:"developers",share:"developers",contract:"services",visit:"services",pricing:"services",soon:"services"};
-const pageOf=id=>PAGEOF[id]||"";
+/* sections that have their own page in v2 only */
+const V2PAGE={money:"rates",ask:"community",member:"community"};
+const pageOf=id=>V2PAGE[id]||PAGEOF[id]||"";
 const v2url=id=>"/v2/"+pageOf(id)+"#"+id;
 
 /* the shared app fetches boa.json, cbe.json and news.json relative to the page: point them at the site root */

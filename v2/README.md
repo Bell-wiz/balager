@@ -16,8 +16,9 @@ It uses the live `app.js` and `style.css`, so the rate table, hero calculator, S
 - All three keep long text (FAQ, rules) further down or folded away.
 
 ## How the pages are made
-- `v2/index.html` is the home page and holds the v2 header and footer.
-- `v2/guides.html`, `developers.html`, `services.html` and `privacy.html` are built by `python3 tools/build_v2.py` from the same page bodies the live site uses (`pages/*.main.html`, `privacy.html`), so the content never drifts. Run it after `tools/build_pages.py` whenever a page body changes.
+- `v2/index.html` is the home page and holds the v2 header and footer. The menu matches the live site: Exchange rates, Buying property, Our services, Guides, Community.
+- `v2/rates.html` and `v2/community.html` exist only in v2 (bodies in `v2/pages/`): on the live site the rate table, questions and membership sit on the long homepage.
+- All other v2 pages are built by `python3 tools/build_v2.py` from the same page bodies the live site uses (`pages/*.main.html`, `privacy.html`), so the content never drifts. Run it after `tools/build_pages.py` whenever a page body changes.
 - `v2/v2.js` keeps every link inside v2, points the shared data files at the site root, and runs the light/dark switch and the video.
 - Inner pages: on the light theme the live site's dark sections turn light (see the end of `v2.css`); the dark theme keeps the live look.
 

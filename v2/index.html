@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&family=Instrument+Serif:ital@1&family=Noto+Sans+Ethiopic:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css?v=8acb10a3">
-<link rel="stylesheet" href="/v2/v2.css?v=0f5433df">
+<link rel="stylesheet" href="/v2/v2.css?v=e68714bf">
 <script>try{if(localStorage.getItem("btheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 </head>
 <body>
@@ -22,15 +22,31 @@
 <div class="navin">
 <a class="brand" href="#top" aria-label="Balager home"><img src="/icon-48.png" width="30" height="30" alt=""><b>ባላገር</b><span>Balager</span></a>
 <nav class="menu" id="menu" aria-label="Main">
-<a href="#money">Rates</a>
-<a href="/v2/developers#ratings">Property</a>
-<a href="/v2/guides#how">Guides</a>
-<a href="/v2/services#visit">Services</a>
-<a href="#ask">Community</a>
-<a class="btn navcta menucta" href="#member">Be a member</a><button class="simplebtn" type="button" data-simple>Simple mode · ቀላል</button><button class="simplebtn instbtn" type="button" data-install hidden>📲 Install the app</button></nav>
+<a href="/v2/rates">Exchange rates</a>
+<div class="mg"><button class="mt" type="button" aria-expanded="false">Buying property<span aria-hidden="true">▾</span></button><div class="dd" data-g="Buying property">
+<a href="/v2/developers#ratings">Real estate developer ratings<small>Scores out of 100, with evidence</small></a>
+<a href="/v2/developers#stories">Real stories<small>What buyers lived through</small></a>
+<a href="#ask">Share your experience<small>In the Community forum</small></a>
+<a href="/v2/developers#verify">How we check<small>Scoring and the seven levels</small></a></div></div>
+<div class="mg"><button class="mt" type="button" aria-expanded="false">Our services<span aria-hidden="true">▾</span></button><div class="dd" data-g="Our services">
+<a href="/v2/services#contract">Contract review<small>A verified lawyer checks it · know every cost</small></a>
+<a href="/v2/services#visit">Site visits<small>An inspector goes for you · ~$100</small></a>
+<a href="/v2/services#pricing">Plans and prices<small>Free, Premium, for developers</small></a></div></div>
+<div class="mg"><button class="mt" type="button" aria-expanded="false">Guides<span aria-hidden="true">▾</span></button><div class="dd" data-g="Guides">
+<a href="/v2/guides#how">How it works<small>Step by step, six tasks</small></a>
+<a href="/v2/guides#roadmap">Your checklist<small>Money, property, paperwork, moving</small></a>
+<a href="/v2/guides#buyhome">Buying a home<small>Title, fees, property tax</small></a>
+<a href="/v2/guides#renttax">Renting it out<small>Rental tax calculator</small></a>
+<a href="/v2/guides#moving">Moving home<small>Rules in plain words</small></a>
+<a href="/v2/guides#poa">Power of attorney<small>Online via E-POA (Digital MoFA)</small></a>
+<a href="/v2/guides#remains">Bringing a loved one home<small>Repatriation for burial, step by step</small></a>
+<a href="/v2/guides#links">Official links<small>Visa, passport, Fayda; avoid fake sites</small></a>
+</div></div>
+<a href="/v2/community">Community</a>
+<a class="btn navcta menucta" href="/v2/community#member">Be a member</a><button class="simplebtn" type="button" data-simple>Simple mode · ቀላል</button><button class="simplebtn instbtn" type="button" data-install hidden>📲 Install the app</button></nav>
 <button class="iconbtn" id="themeBtn" type="button" aria-label="Switch to dark theme" title="Light or dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></button>
 <button id="newsBtn" class="newsbtn" type="button" aria-label="What’s new" aria-controls="news" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="nbadge" id="nbadge" hidden></span></button>
-<button class="simplebtn navs" type="button" data-simple>Simple · ቀላል</button><a class="btn navcta" href="#member">Be a member</a>
+<button class="simplebtn navs" type="button" data-simple>Simple · ቀላል</button><a class="btn navcta" href="/v2/community#member">Be a member</a>
 <button id="mbtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span></span></button>
 </div>
 </header>
@@ -55,7 +71,7 @@
 <p class="v-pill"><i></i><span id="pilltxt">Rates checked today</span></p>
 <h1>Home, <em class="s">handled</em> from anywhere.</h1>
 <p class="v-lede">Free, independent help for Ethiopians abroad: the best birr rate today, honest builder ratings, and step-by-step guides.</p>
-<a class="btn big" href="#money">Compare today’s rates</a>
+<a class="btn big" href="/v2/rates">Compare today’s rates</a>
 <ul class="v-trust"><li>Never paid by developers</li><li>Licensed channels only</li><li>Every check dated</li></ul>
 </div>
 <div class="v-calc" aria-label="Birr received">
@@ -63,7 +79,7 @@
 <label class="fromsel v-from">from <select id="hfrom" aria-label="Country you send from"><option value="US">United States · USD</option></select></label>
 <div class="v-calc-s">They receive, best three ways today</div>
 <div id="herorows"></div>
-<a class="v-calc-more" href="#money">See all apps and banks →</a>
+<a class="v-calc-more" href="/v2/rates">See all apps and banks →</a>
 </div>
 </div>
 </section>
@@ -72,7 +88,7 @@
 <section class="v-band" id="start"><div class="wrap">
 <h2 class="v-h2">What do you need to do?</h2>
 <div class="v-doors">
-<a class="v-door" href="#money">
+<a class="v-door" href="/v2/rates">
 <svg viewBox="0 0 320 180" aria-hidden="true" class="v-art"><rect width="320" height="180" rx="18" fill="#fdf0d5"/><circle cx="250" cy="44" r="26" fill="#f5c542" opacity=".55"/><rect x="58" y="34" width="70" height="124" rx="12" fill="#1f3b2d"/><rect x="65" y="46" width="56" height="96" rx="6" fill="#fffaf0"/><text x="93" y="88" text-anchor="middle" font-family="Sora,Inter,sans-serif" font-size="15" font-weight="700" fill="#1f7a54">ETB</text><rect x="74" y="98" width="38" height="6" rx="3" fill="#e9dcc0"/><rect x="74" y="110" width="28" height="6" rx="3" fill="#e9dcc0"/><path d="M140 96 C170 70 196 70 222 92" stroke="#c2602a" stroke-width="3" fill="none" stroke-dasharray="6 7" stroke-linecap="round"/><path d="M214 84 l10 9 -13 3" stroke="#c2602a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="246" cy="118" r="30" fill="#1f7a54"/><text x="246" y="126" text-anchor="middle" font-family="Noto Sans Ethiopic,sans-serif" font-size="22" font-weight="700" fill="#fffaf0">ብር</text></svg>
 <h3>Send money home</h3><p>See which app or bank gives your family the most birr today.</p><span class="v-go">Compare rates →</span></a>
 <a class="v-door" href="/v2/developers#ratings">
@@ -90,7 +106,6 @@
 <div class="v-video" id="vvideo"><video controls playsinline preload="metadata" poster="/v2/media/intro.jpg?v=2819837a" aria-label="Introducing Balagerhub, 1 minute 20 seconds"><source src="/v2/media/intro.mp4?v=f549b05f" type="video/mp4">Your browser can’t play this video. <a href="/v2/media/intro.mp4?v=f549b05f">Download it</a>.</video></div>
 <figcaption>Introducing Balagerhub · 1:20</figcaption>
 </figure>
-</div>
 <div>
 <h2 class="v-h2">How Balager helps</h2>
 <ol class="v-steps">
@@ -99,37 +114,6 @@
 <li><b>Send someone to look</b><span>A verified lawyer or inspector checks for you before you pay.</span></li>
 </ol>
 <a class="btn ghost" href="/v2/guides#how">See every step</a>
-</div>
-</div></section>
-
-<!-- 4. RATES (same table and behaviour as the live site) -->
-<section class="v-band" id="money"><div class="wrap">
-<div class="mhead">
-<div><h2 class="v-h2">How many birr <em class="s">actually</em> arrive?</h2>
-<p class="v-sub">Ranked by birr received after fees. Updated through the day.</p></div>
-<div class="mside"><label class="fromsel">Sending from <select id="mfrom" aria-label="Country you send from"><option value="US">United States · USD</option></select></label><div class="amts" id="amts"><button>$200</button><button aria-pressed="true">$500</button><button>$1,000</button><button>$5,000</button><input id="amt" inputmode="decimal" aria-label="Other amount" placeholder="Other $"></div></div>
-</div>
-<div class="mstrip" id="mstrip"></div>
-<div class="tabs" role="tablist" aria-label="Where are you?"><button role="tab" id="tabA" aria-selected="true" aria-controls="panA">🌍 <span class="mhide">Sending </span>from abroad</button><button role="tab" id="tabE" aria-selected="false" aria-controls="panE"><svg class="tflag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="6.67" fill="#078930"/><rect y="6.67" width="30" height="6.67" fill="#FCDD09"/><rect y="13.33" width="30" height="6.67" fill="#DA121A"/><circle cx="15" cy="10" r="4.2" fill="#0F47AF"/><path d="M15 6.9l.85 2.45h2.6l-2.1 1.5.8 2.45L15 11.8l-2.15 1.5.8-2.45-2.1-1.5h2.6z" fill="#FCDD09"/></svg> In Ethiopia<span class="mhide"> with cash</span></button></div>
-<div id="panA" role="tabpanel" aria-labelledby="tabA">
-<div class="tbl"><table><thead><tr><th>App or service</th><th class="mhide">Arrives in</th><th>Rate · fee</th><th class="r">Recipient gets</th></tr></thead><tbody id="mtable"></tbody></table></div>
-<details class="v-more"><summary>Where these rates come from, and what to do if a transfer gets stuck</summary>
-<p class="small">Ethiopian banks and telebirr come first. Bank app rates are the bank’s daily rate plus its published app bonus, read from the bank’s own site every few hours; international app rates are checked hourly from each app’s own calculator, for a transfer from the country you pick. When an app or bank publishes no rate for that country, we say so rather than guess. telebirr Remit and Awash Remit don’t publish their rates yet. App links go to each company’s own site; Balager earns nothing from them.</p>
-<p class="small"><b>Transfer stuck?</b> Complain to the app first. If it isn’t solved within 10 business days, the National Bank of Ethiopia takes complaints: <a href="https://nbe.gov.et/fcpe/complaint/" target="_blank" rel="noopener">how to file</a> · complaintoffice@nbe.gov.et · call 6230. Always double-check the phone number: a transfer to a wrong number usually can’t be reversed.</p>
-</details>
-</div>
-<div id="panE" role="tabpanel" aria-labelledby="tabE" hidden>
-<div class="split">
-<div class="tbl"><table><thead><tr><th>Forex bureau, cash <span id="bcur">USD</span> <span id="bdate"></span></th><th class="r">Buys</th><th class="r mhide">Sells</th><th class="r">You get</th></tr></thead><tbody id="btable"></tbody></table></div>
-<div>
-<h3 style="margin-top:26px">Change cash at a licensed bureau</h3>
-<p class="v-sub">Bureaus pay about <b id="prem">14%</b> more than the NBE rate for cash, close to the parallel market but legal and with a receipt.</p>
-<details class="v-more"><summary>Rules to know</summary>
-<p class="small">Bring your passport and keep the receipt. Visitors can exchange within 90 days of arrival; foreign cash you still hold after that must go into a non-resident foreign-currency account. People living in Ethiopia have 30 days to convert. Some bureau selling rates exclude a 0.5–2% service fee.</p>
-<p class="small">Bureau rates from the <a href="https://forex.mabellesystems.com">Addis Forex Board</a>, read from each bureau’s own site every morning.</p>
-</details>
-</div>
-</div>
 </div>
 </div></section>
 
@@ -144,36 +128,16 @@
 <p class="v-promise">Balager is independent. Scores are never for sale, and we never hold your money.</p>
 </div></section>
 
-<!-- 6. COMMUNITY + MEMBERSHIP -->
-<section class="v-band" id="ask"><div class="wrap v-two">
-<form class="qform" id="qform">
-<h2 class="v-h3">Ask people who’ve done it</h2>
-<p class="v-sub">Fayda, customs, buying, sending money. An advisor checks every answer before it’s published.</p>
-<div class="qtopics" id="qtopics"><button type="button" aria-pressed="true">Property &amp; building</button><button type="button" aria-pressed="false">Paperwork &amp; Fayda</button><button type="button" aria-pressed="false">Sending money</button><button type="button" aria-pressed="false">Moving home</button></div>
-<label for="qtext">Your question</label>
-<textarea id="qtext" required placeholder="For example: how did you clear household goods at customs?"></textarea>
-<div class="qrow"><div><label for="qname">First name (optional)</label><input id="qname" type="text" autocomplete="given-name"></div><div><label for="qcity">City (optional)</label><input id="qcity" type="text" placeholder="Toronto"></div></div>
-<label class="qconsent"><input id="qok" type="checkbox"><span>You may publish my question with my first name and city.</span></label>
-<button class="btn" type="submit">Send my question</button>
-<div class="small" id="qmsg" role="status">Your email app opens with the question ready.</div>
-</form>
-<form class="qform memform" id="mform">
-<span id="member" class="v-anchor"></span>
-<h2 class="v-h3">Be a member</h2>
-<p class="v-sub">Rate changes worth knowing, new developer evidence, and first access when site visits open.</p>
-<label for="memail">Email</label>
-<input id="memail" type="email" required autocomplete="email" placeholder="you@example.com">
-<div class="qrow"><div><label for="mname">First name (optional)</label><input id="mname" type="text" autocomplete="given-name"></div><div><label for="mcity">City (optional)</label><input id="mcity" type="text" placeholder="Toronto"></div></div>
-<input type="text" id="mhp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
-<button class="btn" type="submit">Join the waiting list</button>
-<div class="small" id="mmsg" role="status">No spam. Unsubscribe any time. See our <a href="/v2/privacy">privacy page</a>.</div>
-</form>
+<!-- 6. JOIN -->
+<section class="v-band" id="joinstrip"><div class="wrap v-join">
+<div><h2 class="v-h2">Questions? Ask people who’ve done it.</h2><p class="v-sub">Join the community, or get rate changes and new developer evidence by email.</p></div>
+<div class="v-joinbtns"><a class="btn big" href="/v2/community#ask">Ask a question</a><a class="btn ghost big" href="/v2/community#member">Be a member</a></div>
 </div></section>
 </main>
 
 <footer class="v-foot"><div class="wrap">
 <div class="v-word"><b>ባላገር</b><span>From ባለ ሀገር: the one the country belongs to. Wherever you live, you still have a stake at home.</span></div>
-<div class="v-flinks"><a href="#money">Rates</a><a href="/v2/developers">Property</a><a href="/v2/guides">Guides</a><a href="/v2/services">Services</a><a href="mailto:hello@balagerhub.com">hello@balagerhub.com</a><button class="simplebtn" type="button" data-install hidden>📲 Install the app</button></div>
+<div class="v-flinks"><a href="/v2/rates">Rates</a><a href="/v2/developers">Property</a><a href="/v2/guides">Guides</a><a href="/v2/services">Services</a><a href="mailto:hello@balagerhub.com">hello@balagerhub.com</a><button class="simplebtn" type="button" data-install hidden>📲 Install the app</button></div>
 <div id="visits" hidden></div>
 <div class="small">Not a government service · Information, not legal or financial advice · We never hold your money · <a href="/v2/privacy">Privacy</a></div>
 </div></footer>
@@ -206,7 +170,7 @@
 </div>
 
 
-<script src="/v2/v2.js?v=ec2a8eea"></script>
+<script src="/v2/v2.js?v=d77c163c"></script>
 <script src="/app.js?v=4234fb3e"></script>
 </body>
 </html>

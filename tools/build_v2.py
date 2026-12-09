@@ -16,11 +16,15 @@ PAGES = {
     "developers": "Real estate developer ratings · ባላገር Balager",
     "services": "Our services · ባላገር Balager",
     "privacy": "Privacy · ባላገር Balager",
+    # pages that exist only in v2; their bodies are in v2/pages/
+    "rates": "Exchange rates · how many birr arrive · ባላገር Balager",
+    "community": "Community questions and membership · ባላገር Balager",
 }
 
 def v2links(html):
     """Point links at the v2 pages instead of the live ones."""
     html = re.sub(r'href="/(developers|guides|services)(?=[#"])', r'href="/v2/\1', html)
+    html = re.sub(r'href="/v2/(rates|community)\.html', r'href="/v2/\1', html)
     html = re.sub(r'href="/?privacy(\.html)?"', 'href="/v2/privacy"', html)
     html = html.replace('href="/#', 'href="#')  # v2.js sends these to the right v2 page
     return html
@@ -52,6 +56,8 @@ for slug, title in PAGES.items():
         body = src[src.index("<main>") + 6: src.index("</main>")]
         body = re.sub(r'<a class="top" href="/">.*?</a>\n?', "", body, count=1)
         body = f'<section class="v-band v-doc"><div class="wrap">\n{body}</div></section>\n'
+    elif (V2 / "pages" / f"{slug}.main.html").exists():
+        body = (V2 / "pages" / f"{slug}.main.html").read_text()
     else:
         body = (ROOT / "pages" / f"{slug}.main.html").read_text()
     h = re.sub(r"<title>.*?</title>", f"<title>{title}</title>", head, count=1)

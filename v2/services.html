@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&family=Instrument+Serif:ital@1&family=Noto+Sans+Ethiopic:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css?v=8acb10a3">
-<link rel="stylesheet" href="/v2/v2.css?v=0f5433df">
+<link rel="stylesheet" href="/v2/v2.css?v=e68714bf">
 <script>try{if(localStorage.getItem("btheme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 </head>
 <body class="v-page v-services">
@@ -22,15 +22,31 @@
 <div class="navin">
 <a class="brand" href="/v2/" aria-label="Balager home"><img src="/icon-48.png" width="30" height="30" alt=""><b>ባላገር</b><span>Balager</span></a>
 <nav class="menu" id="menu" aria-label="Main">
-<a href="#money">Rates</a>
-<a href="/v2/developers#ratings">Property</a>
-<a href="/v2/guides#how">Guides</a>
-<a href="/v2/services#visit">Services</a>
-<a href="#ask">Community</a>
-<a class="btn navcta menucta" href="#member">Be a member</a><button class="simplebtn" type="button" data-simple>Simple mode · ቀላል</button><button class="simplebtn instbtn" type="button" data-install hidden>📲 Install the app</button></nav>
+<a href="/v2/rates">Exchange rates</a>
+<div class="mg"><button class="mt" type="button" aria-expanded="false">Buying property<span aria-hidden="true">▾</span></button><div class="dd" data-g="Buying property">
+<a href="/v2/developers#ratings">Real estate developer ratings<small>Scores out of 100, with evidence</small></a>
+<a href="/v2/developers#stories">Real stories<small>What buyers lived through</small></a>
+<a href="#ask">Share your experience<small>In the Community forum</small></a>
+<a href="/v2/developers#verify">How we check<small>Scoring and the seven levels</small></a></div></div>
+<div class="mg"><button class="mt" type="button" aria-expanded="false">Our services<span aria-hidden="true">▾</span></button><div class="dd" data-g="Our services">
+<a href="/v2/services#contract">Contract review<small>A verified lawyer checks it · know every cost</small></a>
+<a href="/v2/services#visit">Site visits<small>An inspector goes for you · ~$100</small></a>
+<a href="/v2/services#pricing">Plans and prices<small>Free, Premium, for developers</small></a></div></div>
+<div class="mg"><button class="mt" type="button" aria-expanded="false">Guides<span aria-hidden="true">▾</span></button><div class="dd" data-g="Guides">
+<a href="/v2/guides#how">How it works<small>Step by step, six tasks</small></a>
+<a href="/v2/guides#roadmap">Your checklist<small>Money, property, paperwork, moving</small></a>
+<a href="/v2/guides#buyhome">Buying a home<small>Title, fees, property tax</small></a>
+<a href="/v2/guides#renttax">Renting it out<small>Rental tax calculator</small></a>
+<a href="/v2/guides#moving">Moving home<small>Rules in plain words</small></a>
+<a href="/v2/guides#poa">Power of attorney<small>Online via E-POA (Digital MoFA)</small></a>
+<a href="/v2/guides#remains">Bringing a loved one home<small>Repatriation for burial, step by step</small></a>
+<a href="/v2/guides#links">Official links<small>Visa, passport, Fayda; avoid fake sites</small></a>
+</div></div>
+<a href="/v2/community">Community</a>
+<a class="btn navcta menucta" href="/v2/community#member">Be a member</a><button class="simplebtn" type="button" data-simple>Simple mode · ቀላል</button><button class="simplebtn instbtn" type="button" data-install hidden>📲 Install the app</button></nav>
 <button class="iconbtn" id="themeBtn" type="button" aria-label="Switch to dark theme" title="Light or dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></button>
 <button id="newsBtn" class="newsbtn" type="button" aria-label="What’s new" aria-controls="news" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="nbadge" id="nbadge" hidden></span></button>
-<button class="simplebtn navs" type="button" data-simple>Simple · ቀላል</button><a class="btn navcta" href="#member">Be a member</a>
+<button class="simplebtn navs" type="button" data-simple>Simple · ቀላል</button><a class="btn navcta" href="/v2/community#member">Be a member</a>
 <button id="mbtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span></span></button>
 </div>
 </header>
@@ -102,7 +118,7 @@
 
 <footer class="v-foot"><div class="wrap">
 <div class="v-word"><b>ባላገር</b><span>From ባለ ሀገር: the one the country belongs to. Wherever you live, you still have a stake at home.</span></div>
-<div class="v-flinks"><a href="#money">Rates</a><a href="/v2/developers">Property</a><a href="/v2/guides">Guides</a><a href="/v2/services">Services</a><a href="mailto:hello@balagerhub.com">hello@balagerhub.com</a><button class="simplebtn" type="button" data-install hidden>📲 Install the app</button></div>
+<div class="v-flinks"><a href="/v2/rates">Rates</a><a href="/v2/developers">Property</a><a href="/v2/guides">Guides</a><a href="/v2/services">Services</a><a href="mailto:hello@balagerhub.com">hello@balagerhub.com</a><button class="simplebtn" type="button" data-install hidden>📲 Install the app</button></div>
 <div id="visits" hidden></div>
 <div class="small">Not a government service · Information, not legal or financial advice · We never hold your money · <a href="/v2/privacy">Privacy</a></div>
 </div></footer>
@@ -135,7 +151,7 @@
 </div>
 
 
-<script src="/v2/v2.js?v=ec2a8eea"></script>
+<script src="/v2/v2.js?v=d77c163c"></script>
 <script src="/app.js?v=4234fb3e"></script>
 </body>
 </html>
