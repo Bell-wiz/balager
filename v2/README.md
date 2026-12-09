@@ -1,6 +1,6 @@
-# Balager homepage v2 (draft)
+# Balager v2 (draft redesign)
 
-A redesign of the homepage built in its own folder. The live site (`/index.html`, `style.css`, `app.js`) is not changed.
+A redesign of the whole site built in its own folder: home, Guides, Developers, Services and Privacy. The live site (`/index.html`, `style.css`, `app.js`) is not changed.
 It uses the live `app.js` and `style.css`, so the rate table, hero calculator, Selam, Simple mode, What's new, the Q&A form and the member form all work exactly as they do on the live page.
 
 ## What it answers (designer feedback, 8 Dec 2026)
@@ -15,5 +15,11 @@ It uses the live `app.js` and `style.css`, so the rate table, hero calculator, S
 - Monito: results ranked by amount received, provider scores, sources shown under each number.
 - All three keep long text (FAQ, rules) further down or folded away.
 
+## How the pages are made
+- `v2/index.html` is the home page and holds the v2 header and footer.
+- `v2/guides.html`, `developers.html`, `services.html` and `privacy.html` are built by `python3 tools/build_v2.py` from the same page bodies the live site uses (`pages/*.main.html`, `privacy.html`), so the content never drifts. Run it after `tools/build_pages.py` whenever a page body changes.
+- `v2/v2.js` keeps every link inside v2, points the shared data files at the site root, and runs the light/dark switch and the video.
+- Inner pages: on the light theme the live site's dark sections turn light (see the end of `v2.css`); the dark theme keeps the live look.
+
 ## Going live
-Merging this folder to `main` publishes it at balagerhub.com/v2/ (marked noindex) without touching the homepage. Switching the homepage over is a separate step, only when Bell says so.
+Merging this folder to `main` publishes it at balagerhub.com/v2/ (marked noindex) without touching the live pages. Switching the live site over is a separate step, only when Bell says so.
