@@ -3,7 +3,7 @@
 // GET /hit         -> counts a visit (one per browser session) and its country
 // GET /hit?new=1   -> the same, and also counts a new unique visitor (first visit ever on that browser)
 // GET /hit?src=X   -> also tallies where the visit came from (Telegram, WhatsApp, Facebook, Google...)
-// GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe), cached for an hour
+// GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe) by sender's country, cached for an hour
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
@@ -24,41 +24,56 @@ async function taptap() {
   return out.US ? out : null;
 }
 
+// Senders' countries the site offers under "Sending from" (besides the US), with their currency.
+// Taptap Send lists every country in one answer; Xe and Western Union are asked once per country.
+const SENDERS = { US: "USD", GB: "GBP", CA: "CAD", DE: "EUR", AE: "AED", SA: "SAR" };
+async function eachSender(fn) {
+  const out = {};
+  await Promise.all(Object.entries(SENDERS).map(async ([cc, cur]) => {
+    try { const v = await fn(cc, cur); if (v) out[cc] = v; } catch (e) {} // a country it doesn't serve just stays out
+  }));
+  return out.US ? out : null; // the US quote is the one the site can't do without
+}
+
 async function xe() {
-  // Xe charges a percentage fee to bank accounts, so ask for a $500 quote and keep the option that delivers most birr
-  const r = await fetch("https://launchpad-api.xe.com/v2/quotes", {
-    method: "POST",
-    headers: { ...UA, "Content-Type": "application/json", "X-Correlation-ID": crypto.randomUUID(), "deviceid": crypto.randomUUID() },
-    body: JSON.stringify({ sellCcy: "USD", buyCcy: "ETB", userCountry: "US", amount: 500, fixedCcy: "USD", countryTo: "ET" }),
+  // Xe charges a percentage fee to bank accounts, so ask for a quote of 500 and keep the option that delivers most birr
+  return eachSender(async (cc, cur) => {
+    const r = await fetch("https://launchpad-api.xe.com/v2/quotes", {
+      method: "POST",
+      headers: { ...UA, "Content-Type": "application/json", "X-Correlation-ID": crypto.randomUUID(), "deviceid": crypto.randomUUID() },
+      body: JSON.stringify({ sellCcy: cur, buyCcy: "ETB", userCountry: cc, amount: 500, fixedCcy: cur, countryTo: "ET" }),
+    });
+    const j = await r.json();
+    let best = null;
+    for (const q of j.quote?.individualQuotes || []) {
+      if (!q.isEnabled || !(q.rate > 0)) continue;
+      const fee = parseFloat(String(q.totalFees).replace(/,/g, "")) || 0, got = (500 - fee) * q.rate;
+      if (!best || got > best.got) best = { got, rate: +q.rate, pct: +(fee / 500 * 100).toFixed(2), to: q.deliveryMethod };
+    }
+    return best ? { cur, rate: best.rate, fee: 0, feePct: best.pct, to: best.to } : null;
   });
-  const j = await r.json();
-  let best = null;
-  for (const q of j.quote?.individualQuotes || []) {
-    if (!q.isEnabled || !(q.rate > 0)) continue;
-    const fee = parseFloat(String(q.totalFees).replace(/,/g, "")) || 0, got = (500 - fee) * q.rate;
-    if (!best || got > best.got) best = { got, rate: +q.rate, pct: +(fee / 500 * 100).toFixed(2), to: q.deliveryMethod };
-  }
-  return best ? { US: { cur: "USD", rate: best.rate, fee: 0, feePct: best.pct, to: best.to } } : null;
 }
 
 async function westernunion() {
-  const body = { header_request: { version: "0.5", request_type: "PRICECATALOG" },
-    sender: { client: "WUCOM", channel: "WWEB", funds_in: "*", curr_iso3: "USD", cty_iso2_ext: "US", send_amount: "1000" },
-    receiver: { funds_out: "*", curr_iso3: "ETB", cty_iso2_ext: "ET", cty_iso2: "ET" } };
-  const r = await fetch("https://www.westernunion.com/wuconnect/prices/catalog", {
-    method: "POST", headers: { ...UA, "Content-Type": "application/json" }, body: JSON.stringify(body),
+  return eachSender(async (cc, cur) => {
+    const body = { header_request: { version: "0.5", request_type: "PRICECATALOG" },
+      sender: { client: "WUCOM", channel: "WWEB", funds_in: "*", curr_iso3: cur, cty_iso2_ext: cc, send_amount: "1000" },
+      receiver: { funds_out: "*", curr_iso3: "ETB", cty_iso2_ext: "ET", cty_iso2: "ET" } };
+    const r = await fetch("https://www.westernunion.com/wuconnect/prices/catalog", {
+      method: "POST", headers: { ...UA, "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    const j = await r.json();
+    // best total for the receiver: highest rate, then lowest fee (paying from a bank account is usually free)
+    let best = null;
+    for (const g of j.services_groups || [])
+      for (const p of g.pay_groups || [])
+        if (p.fx_rate > 0 && (!best || p.receive_amount - p.gross_fee * p.fx_rate > best.receive_amount - best.gross_fee * best.fx_rate)) best = p;
+    return best ? { cur, rate: +best.fx_rate, fee: +best.gross_fee } : null;
   });
-  const j = await r.json();
-  // best total for the receiver: highest rate, then lowest fee (paying from a bank account is usually free)
-  let best = null;
-  for (const g of j.services_groups || [])
-    for (const p of g.pay_groups || [])
-      if (p.fx_rate > 0 && (!best || p.receive_amount - p.gross_fee * p.fx_rate > best.receive_amount - best.gross_fee * best.fx_rate)) best = p;
-  return best ? { US: { cur: "USD", rate: +best.fx_rate, fee: +best.gross_fee } } : null;
 }
 
 async function appRates(env) {
-  const cache = caches.default, key = new Request("https://balager-cache/apps-v6");
+  const cache = caches.default, key = new Request("https://balager-cache/apps-v7");
   const hit = await cache.match(key);
   if (hit) return hit.json();
   let last = {};

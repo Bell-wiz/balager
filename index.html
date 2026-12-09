@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&family=Instrument+Serif:ital@1&family=Noto+Sans+Ethiopic:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1e740c0d">
+<link rel="stylesheet" href="style.css?v=1dd699db">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -111,9 +111,10 @@
 <div class="ticks"><span>Scores are never for sale</span><span>NBE-licensed channels only</span><span>Every check dated and signed</span></div>
 </div>
 <div>
-<div class="glass" aria-label="Birr received for 100 dollars">
+<div class="glass" aria-label="Birr received">
 <div class="gtitle"><i></i>Best rate today</div>
-<div class="ghead"><label for="hamt" style="display:flex;align-items:center;gap:4px">YOU SEND $<input id="hamt" type="number" inputmode="decimal" min="1" value="100" aria-label="Dollars to send" style="width:72px;background:rgba(255,255,255,.08);border:1px solid var(--gold);border-radius:6px;color:var(--nink);font:inherit;font-weight:700;padding:3px 6px"></label><span>BIRR RECEIVED</span></div>
+<label class="fromsel hfrom">Sending from <select id="hfrom" aria-label="Country you send from"><option value="US">United States · USD</option></select></label>
+<div class="ghead"><label for="hamt" style="display:flex;align-items:center;gap:4px">YOU SEND <span id="hsym">$</span><input id="hamt" type="number" inputmode="decimal" min="1" value="100" aria-label="Amount to send" style="width:72px;background:rgba(255,255,255,.08);border:1px solid var(--gold);border-radius:6px;color:var(--nink);font:inherit;font-weight:700;padding:3px 6px"></label><span>BIRR RECEIVED</span></div>
 <div id="herorows"></div>
 <div class="small" style="margin-top:8px">Bureau rate live from the Addis Forex Board. App rates are checked hourly from each app’s own calculator.</div>
 </div>
@@ -129,21 +130,21 @@
 <div><div class="eyebrow">Money · free, updated daily</div>
 <h2>How many birr <em class="s">actually</em> arrive?</h2>
 <p class="lede">Licensed channels only, ranked by birr received after fees. Pick where you are.</p></div>
-<div class="amts" id="amts"><button>$200</button><button aria-pressed="true">$500</button><button>$1,000</button><button>$5,000</button><input id="amt" inputmode="decimal" aria-label="Other amount in US dollars" placeholder="Other $"></div>
+<div class="mside"><label class="fromsel">Sending from <select id="mfrom" aria-label="Country you send from"><option value="US">United States · USD</option></select></label><div class="amts" id="amts"><button>$200</button><button aria-pressed="true">$500</button><button>$1,000</button><button>$5,000</button><input id="amt" inputmode="decimal" aria-label="Other amount" placeholder="Other $"></div></div>
 </div>
 <div class="mstrip" id="mstrip"></div>
 <div class="tabs" role="tablist" aria-label="Where are you?"><button role="tab" id="tabA" aria-selected="true" aria-controls="panA">🌍 <span class="mhide">Sending </span>from abroad</button><button role="tab" id="tabE" aria-selected="false" aria-controls="panE"><svg class="tflag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="6.67" fill="#078930"/><rect y="6.67" width="30" height="6.67" fill="#FCDD09"/><rect y="13.33" width="30" height="6.67" fill="#DA121A"/><circle cx="15" cy="10" r="4.2" fill="#0F47AF"/><path d="M15 6.9l.85 2.45h2.6l-2.1 1.5.8 2.45L15 11.8l-2.15 1.5.8-2.45-2.1-1.5h2.6z" fill="#FCDD09"/></svg> In Ethiopia<span class="mhide"> with cash</span></button></div>
 <div id="panA" role="tabpanel" aria-labelledby="tabA">
 <div class="tbl"><table><thead><tr><th>App or service</th><th class="mhide">Arrives in</th><th>Rate · fee</th><th class="r">Recipient gets</th></tr></thead><tbody id="mtable"></tbody></table></div>
-<p class="small" style="margin-top:12px">Ethiopian banks and telebirr come first. Bank app rates are the bank’s daily rate plus its published app bonus, read from the bank’s own site every few hours; international app rates are checked hourly from each app’s own calculator, for a transfer from the US. telebirr Remit and Awash Remit don’t publish their rates yet. App links go to each company’s own site; Balager earns nothing from them.</p>
+<p class="small" style="margin-top:12px">Ethiopian banks and telebirr come first. Bank app rates are the bank’s daily rate plus its published app bonus, read from the bank’s own site every few hours; international app rates are checked hourly from each app’s own calculator, for a transfer from the country you pick. When an app or bank publishes no rate for that country, we say so rather than guess. telebirr Remit and Awash Remit don’t publish their rates yet. App links go to each company’s own site; Balager earns nothing from them.</p>
 <p class="small" style="margin-top:8px"><b>Transfer stuck?</b> Complain to the app first. If it isn’t solved within 10 business days, the National Bank of Ethiopia takes complaints: <a href="https://nbe.gov.et/fcpe/complaint/" target="_blank" rel="noopener" style="color:var(--gold)">how to file</a> · complaintoffice@nbe.gov.et · call 6230. Always double-check the phone number: a transfer to a wrong number usually can’t be reversed.</p>
 </div>
 <div id="panE" role="tabpanel" aria-labelledby="tabE" hidden>
 <div class="split">
-<div class="tbl"><table><thead><tr><th>Forex bureau, cash USD <span id="bdate"></span></th><th class="r">Buys</th><th class="r mhide">Sells</th><th class="r">You get</th></tr></thead><tbody id="btable"></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Forex bureau, cash <span id="bcur">USD</span> <span id="bdate"></span></th><th class="r">Buys</th><th class="r mhide">Sells</th><th class="r">You get</th></tr></thead><tbody id="btable"></tbody></table></div>
 <div>
 <h3 style="margin-top:26px">Change cash at a licensed bureau</h3>
-<p class="lede" style="font-size:16px">Bureaus pay about <b id="prem" style="color:var(--gold)">14%</b> more than the NBE rate for cash dollars, close to the parallel market but legal and with a receipt.</p>
+<p class="lede" style="font-size:16px">Bureaus pay about <b id="prem" style="color:var(--gold)">14%</b> more than the NBE rate for cash, close to the parallel market but legal and with a receipt.</p>
 <p class="note">Bring your passport and keep the receipt. Visitors can exchange within 90 days of arrival; foreign cash you still hold after that must go into a non-resident foreign-currency account. People living in Ethiopia have 30 days to convert.</p>
 <p class="note">Some bureau selling rates exclude a 0.5–2% service fee.</p>
 <p class="small">Bureau rates from the <a href="https://forex.mabellesystems.com" style="color:var(--gold)">Addis Forex Board</a>, read from each bureau’s own site every morning.</p>
@@ -308,6 +309,6 @@
 </div>
 </div>
 
-<script src="app.js?v=45d0f033"></script>
+<script src="app.js?v=4234fb3e"></script>
 </body>
 </html>

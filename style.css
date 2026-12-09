@@ -128,6 +128,13 @@ html.menuopen #selamBtn,html.menuopen #snudge{display:none!important}
 .amts button{border:1px solid var(--nline);background:transparent;color:var(--nink);border-radius:999px;padding:0 18px;min-height:44px;font:600 14px Sora,sans-serif;cursor:pointer}
 .amts button[aria-pressed=true]{background:var(--gold);color:#141814;border-color:var(--gold)}
 .amts input{width:7.5em;min-height:44px;border-radius:999px;border:1px solid var(--nline);background:var(--night2);color:var(--nink);padding:0 16px;font:16px Inter}
+.mside{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.fromsel{display:flex;align-items:center;gap:8px;font:600 13px Sora,sans-serif;color:var(--nmute,#a9b2aa)}
+.fromsel select{min-height:40px;border-radius:999px;border:1px solid var(--gold);background:var(--night2);color:var(--nink);padding:0 14px;font:600 14px Inter;cursor:pointer}
+.fromsel option{color:#141814;background:#fff}
+.fromsel.hfrom{margin:2px 0 10px;font-size:12px}
+.fromsel.hfrom select{min-height:32px;font-size:13px;background:rgba(255,255,255,.08)}
+
 .tbl{background:var(--night2);border:1px solid var(--nline);border-radius:20px;margin-top:26px;overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{font-size:12px;font-weight:500;color:var(--nmute);text-align:left;padding:14px 18px;border-bottom:1px solid var(--nline)}

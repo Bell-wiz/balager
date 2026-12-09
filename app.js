@@ -21,7 +21,27 @@ document.addEventListener("click",e=>{if(!e.target.closest(".mg"))closeMg(null)}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMg(null)});
 /* ---------- rates ---------- */
 const NAMES={ammann:"Ammann",ayotan:"Ayotan",dbh:"DBH",ethio:"Ethio",fourx:"Four X",global:"Global",grace:"Grace General",haron:"Haron",robust:"Robust",rooha:"Rooha",sheba:"Sheba",sibrat:"Sibrat",taypay:"Taypay",walia:"Walia",yoga:"Yoga"};
-let R={date:"2026-11-26",nbe:160.79,bureaus:[["Rooha",183.08,186.74,""],["Ammann",183,186.66,""],["Ethio",183,186.29,""],["Global",183,186.66,""],["Walia",183,186.66,""],["Taypay",183,186.66,""],["DBH",182.34,185.99,""],["Haron",182,185.64,"23 Nov"]]};
+/* where the sender lives: their currency, amount buttons, hero amount, and the country codes an app quotes for it */
+const FROM={US:{l:"United States",c:"USD",s:"$",a:[200,500,1000,5000],h:100,cc:["US"]},
+GB:{l:"United Kingdom",c:"GBP",s:"£",a:[150,400,800,4000],h:100,cc:["GB"]},
+CA:{l:"Canada",c:"CAD",s:"C$",a:[300,700,1400,7000],h:150,cc:["CA"]},
+EU:{l:"Euro countries",c:"EUR",s:"€",a:[200,500,1000,5000],h:100,cc:["DE","NL","BE","AT","IE","ES","PT","FI","GR","LU","MT","CY","EE","SK","HR","FR","IT"]},
+AE:{l:"UAE",c:"AED",s:"AED ",a:[750,2000,4000,20000],h:400,cc:["AE"]},
+SA:{l:"Saudi Arabia",c:"SAR",s:"SAR ",a:[750,2000,4000,20000],h:400,cc:["SA"]}};
+const guessFrom=()=>{try{const s=localStorage.getItem("bfrom");if(FROM[s])return s}catch(x){}
+const z=(Intl.DateTimeFormat().resolvedOptions().timeZone||"");
+return z==="Europe/London"?"GB":/^America\/(Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Halifax|Regina|St_Johns|Moncton|Whitehorse|Yellowknife)$/.test(z)?"CA":z==="Asia/Dubai"?"AE":z==="Asia/Riyadh"?"SA":/^Europe\/(Berlin|Paris|Rome|Madrid|Amsterdam|Brussels|Vienna|Dublin|Lisbon|Helsinki|Athens|Luxembourg|Malta|Nicosia|Tallinn|Bratislava|Zagreb|Riga|Vilnius|Ljubljana)$/.test(z)?"EU":"US"};
+let FR=guessFrom(),F=FROM[FR];
+const feeTxt=(f,o)=>o.feePct?o.feePct+"% fee":o.fee?f.s+o.fee+" fee":"no fee";
+/* bureau cash rates per currency (fallback until the Addis Forex Board feed loads) */
+const RX={USD:{date:"2026-11-26",nbe:160.79,bureaus:[["Rooha",183.08,186.74,""],["Ammann",183,186.66,""],["Ethio",183,186.29,""],["Global",183,186.66,""],["Walia",183,186.66,""],["Taypay",183,186.66,""],["DBH",182.34,185.99,""],["Haron",182,185.64,"23 Nov"]]},
+GBP:{date:"2026-12-09",nbe:210.81,bureaus:[["Rooha",238.01,242.77,""],["Global",238,242.76,""],["Ammann",237,241.74,""],["Haron",237,241.74,""],["Taypay",237,241.74,""],["Walia",236,240.72,""],["Ethio",235,239.47,""],["DBH",234.71,239.4,""]]},
+EUR:{date:"2026-12-09",nbe:176.29,bureaus:[["DBH",199.42,203.41,""],["Ammann",199,202.98,""],["Walia",199,202.98,""],["Taypay",199,202.98,""],["Haron",198,201.96,""],["Rooha",198,201.96,""],["Ethio",197,200.55,""]]},
+CAD:{date:"2026-12-09",nbe:113.9,bureaus:[["Walia",125,127.5,""],["Ethio",124.5,126.87,""],["Rooha",124.25,126.74,""],["Ammann",124,126.48,""],["Global",124,126.48,""],["Haron",124,126.48,""],["DBH",122.12,124.56,""]]},
+AED:{date:"2026-12-09",nbe:44.19,bureaus:[["Ammann",50,51,""],["Walia",50,51,""],["Haron",49.5,50.49,""],["Ethio",49.5,50.44,""],["Rooha",49.35,50.34,""],["Global",49.25,50.24,""],["DBH",49.25,50.24,""],["Taypay",49,49.98,""]]},
+SAR:{date:"2026-12-09",nbe:43.23,bureaus:[["Walia",48.5,49.47,""],["Rooha",48.22,49.18,""],["Ethio",48.22,49.13,""],["Ammann",48,48.96,""],["Global",48,48.96,""],["DBH",47.75,48.71,""],["Haron",47.5,48.45,""],["Taypay",47,47.94,""]]}};
+let R=RX[F.c];
+/* Rates below are for a transfer from the US; other countries come from the live feeds (a.by) when an app quotes them */
 const apps=[
 {n:"Taptap Send",url:"https://www.taptapsend.com/",k:"International app",to:"Bank, mobile wallet",rate:180.75,fee:0,note:"180.75, no fee (28 Nov)"},
 {n:"Xe",url:"https://www.xe.com/send-money/",k:"Via Ria (NBE-licensed)",to:"Bank",rate:181,fee:0,feePct:5,note:"181.00, 5% fee (28 Nov)"},
@@ -32,66 +52,88 @@ const apps=[
 {n:"Awash Remit",loc:1,k:"Awash Bank",to:"Bank account",rate:null,note:"Collecting"},
 {n:"Western Union",url:"https://www.westernunion.com/",k:"International",to:"Bank, cash pickup",rate:161.455,fee:0.99,note:"161.46, $0.99 fee (28 Nov)"}];
 /* hand-entered rates (e.g. from a provider notice) drop back to "In-app quote" after 8 days */
-apps.forEach(a=>{if(a.asOf&&Date.now()-new Date(a.asOf)>8*864e5){a.rate=null;a.note="In-app quote"}});
-let amt=500;
+apps.forEach(a=>{if(a.asOf&&Date.now()-new Date(a.asOf)>8*864e5){a.rate=null;a.note="In-app quote"}a.by={US:{rate:a.rate,fee:a.fee||0,feePct:a.feePct||0,note:a.note}}});
+/* show each app's figures for the country picked; say so plainly when it publishes none for that currency */
+function applyFrom(){apps.forEach(a=>{const o=a.by[FR];if(o){a.rate=o.rate;a.fee=o.fee||0;a.feePct=o.feePct||0;a.note=o.note;a.na=0}
+else{a.rate=null;a.fee=0;a.feePct=0;a.na=1;a.note=a.loc?`No ${F.c} rate published, check in the app`:`No ${F.c} quote found`}})}
+let amt=F.a[1];
 /* app link: the company's own site, or the right store for this phone */
 const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),ANDROID=/android/i.test(navigator.userAgent);
 const appUrl=a=>a.url||(IOS&&a.ios)||(a.play&&(ANDROID||!a.web)?(ANDROID?(a.play.startsWith("http")?a.play:"https://play.google.com/store/search?q="+encodeURIComponent(a.play)+"&c=apps"):a.ios):a.web)||a.ios||"";
 const getApp=a=>{const u=appUrl(a);return u?` · <a class="getapp" href="${u}" target="_blank" rel="noopener nofollow">Get the app ↗</a>`:""};
 const day=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"});
 const br=v=>"ETB "+Math.round(v).toLocaleString("en-US");
+const cash=v=>F.s+(+v).toLocaleString("en-US");
 const best=()=>R.bureaus.find(b=>!b[3])||R.bureaus[0];
 function rows(){
 const b=best();
 const live=apps.filter(a=>a.rate!=null).map(a=>({...a,v:Math.max(0,(amt*(1-(a.feePct||0)/100)-a.fee)*a.rate)}));
 live.sort((x,y)=>y.v-x.v);return {live,b}}
-let hamt=100;$("hamt").addEventListener("input",e=>{const v=parseFloat(e.target.value);hamt=v>0?v:0;drawMoney()});
+let hamt=F.h;$("hamt").addEventListener("input",e=>{const v=parseFloat(e.target.value);hamt=v>0?v:0;drawMoney()});
 function drawMoney(){
 const {live,b}=rows();
 /* Ethiopian banks and telebirr first, international apps below; each group ranked by birr received */
-const row=(a,i)=>a.rate!=null?`<tr class="${i===0?"best":""}"><td><b>${a.n}</b><small>${a.k}${getApp(a)}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r got">${amt?br(a.v):"—"}</td></tr>`:`<tr><td><b>${a.n}</b><small>${a.k}${getApp(a)}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r soon">Live soon</td></tr>`;
+const row=(a,i)=>a.rate!=null?`<tr class="${i===0?"best":""}"><td><b>${a.n}</b><small>${a.k}${getApp(a)}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r got">${amt?br(a.v):"—"}</td></tr>`:`<tr${a.na?' class="na"':""}><td><b>${a.n}</b><small>${a.k}${getApp(a)}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r soon">${a.na?"—":"Live soon"}</td></tr>`;
 const grp=(t,loc)=>`<tr class="grp"><td colspan="4">${t}</td></tr>`+live.filter(a=>!!a.loc===loc).concat(apps.filter(a=>a.rate==null&&!!a.loc===loc)).map((a,i)=>row(a,loc?i:-1)).join("");
 $("mtable").innerHTML=grp("Ethiopian banks and telebirr",true)+grp("International apps",false)
-+`<tr class="ref"><td><b>NBE official rate</b><small>for comparison</small></td><td class="mhide">—</td><td>${R.nbe.toFixed(2)} (${day(R.nbeDate||R.date)})</td><td class="r">${amt?br(amt*R.nbe):"—"}</td></tr>`;
++`<tr class="ref"><td><b>NBE official rate</b><small>${F.c}, for comparison</small></td><td class="mhide">—</td><td>${R.nbe.toFixed(2)} (${day(R.nbeDate||R.date)})</td><td class="r">${amt?br(amt*R.nbe):"—"}</td></tr>`;
 $("btable").innerHTML=R.bureaus.map(([n,bu,se,st],i)=>`<tr class="${i===0&&!st?"best":""}"><td><b>${n}</b>${st?`<small>last update ${st}</small>`:""}</td><td class="r">${bu.toFixed(2)}</td><td class="r mhide">${se.toFixed(2)}</td><td class="r got">${amt?br(amt*bu):"—"}</td></tr>`).join("")
 +`<tr class="ref"><td><b>NBE official rate</b><small>${day(R.nbeDate||R.date)}</small></td><td class="r">${R.nbe.toFixed(2)}</td><td class="r mhide">—</td><td class="r">${amt?br(amt*R.nbe):"—"}</td></tr>`;
 const top=live[0];
-$("mstrip").innerHTML=(top?`<div class="g">Best from abroad<b>${top.n} ${top.rate.toFixed(2)}</b></div>`:"")+`<div class="g">Best in Ethiopia, cash<b>${b[0]} ${b[1].toFixed(2)}</b></div><div>Official NBE rate<b>${R.nbe.toFixed(2)}</b></div>`;
-$("herorows").innerHTML=apps.filter(a=>a.rate!=null).map(a=>({n:a.n,s:a.feePct?a.feePct+"% fee":a.fee?"+$"+a.fee+" fee":"no fee",v:Math.max(0,(hamt*(1-(a.feePct||0)/100)-a.fee)*a.rate)})).sort((x,y)=>y.v-x.v).slice(0,3).map((a,i)=>`<div class="hrow ${i===0?"best":""}"><span><b>${a.n}</b><small>${a.s}</small></span><strong>${Math.round(a.v).toLocaleString("en-US")}</strong></div>`).join("")
-+`<div class="hsep">IF YOU’RE IN ETHIOPIA</div><div class="hrow"><span><b>${b[0]} bureau</b><small>cash</small></span><strong>${Math.round(hamt*b[1]).toLocaleString("en-US")}</strong></div>`;
+$("mstrip").innerHTML=(top?`<div class="g">Best from ${F.l}<b>${top.n} ${top.rate.toFixed(2)}</b></div>`:`<div class="g">From ${F.l}<b>No live app quote yet</b></div>`)+`<div class="g">Best in Ethiopia, cash ${F.c}<b>${b[0]} ${b[1].toFixed(2)}</b></div><div>Official NBE rate<b>${R.nbe.toFixed(2)}</b></div>`;
+const hr=apps.filter(a=>a.rate!=null).map(a=>({n:a.n,s:feeTxt(F,a),v:Math.max(0,(hamt*(1-(a.feePct||0)/100)-a.fee)*a.rate)})).sort((x,y)=>y.v-x.v).slice(0,3);
+$("herorows").innerHTML=(hr.length?hr.map((a,i)=>`<div class="hrow ${i===0?"best":""}"><span><b>${a.n}</b><small>${a.s}</small></span><strong>${Math.round(a.v).toLocaleString("en-US")}</strong></div>`).join(""):`<div class="hrow"><span><b>No app quotes ${F.c} yet</b><small>see the full table</small></span><strong>—</strong></div>`)
++`<div class="hsep">IF YOU’RE IN ETHIOPIA</div><div class="hrow"><span><b>${b[0]} bureau</b><small>cash ${F.c}</small></span><strong>${Math.round(hamt*b[1]).toLocaleString("en-US")}</strong></div>`;
 }
 function drawBureaus(){
-$("bdate").textContent="· "+day(R.date);
+$("bdate").textContent="· "+day(R.date);$("bcur").textContent=F.c;
 const b=best();$("prem").textContent=Math.round((b[1]/R.nbe-1)*100)+"%";
-const ba=apps.filter(x=>x.rate!=null).map(x=>({n:x.n,r:x.rate,v:(500*(1-(x.feePct||0)/100)-x.fee)*x.rate})).sort((x,y)=>y.v-x.v)[0];
-$("pilltxt").textContent=(ba?`Best from abroad: ${ba.n} ${ba.r.toFixed(2)} · `:"")+`Best bureau: ${b[0]} ${b[1].toFixed(2)} · NBE ${R.nbe.toFixed(2)} · ${day(R.date)}`;
-const items=R.bureaus.slice(0,5).map(x=>`<span><b>${x[0]}</b>${x[1].toFixed(2)} buys</span>`).concat([`<span><b>NBE</b>${R.nbe.toFixed(2)} · ${day(R.nbeDate||R.date)}</span>`,`<span><b>Western Union</b>${(apps.find(a=>a.n==="Western Union")||{rate:161.45}).rate.toFixed(2)}</span>`,`<span><b>Taptap Send</b>${(apps.find(a=>a.n==="Taptap Send")||{rate:180.75}).rate.toFixed(2)} · no fee</span>`,`<span><b>Remittances 2025/26</b>$8.2bn</span>`,`<span><b>Site visits</b>from ~$100</span>`]).join("");
+const live=apps.filter(x=>x.rate!=null).map(x=>({n:x.n,r:x.rate,v:(500*(1-(x.feePct||0)/100)-x.fee)*x.rate})).sort((x,y)=>y.v-x.v),ba=live[0];
+$("pilltxt").textContent=(ba?`Best from abroad (${F.c}): ${ba.n} ${ba.r.toFixed(2)} · `:"")+`Best bureau: ${b[0]} ${b[1].toFixed(2)} · NBE ${R.nbe.toFixed(2)} · ${day(R.date)}`;
+const items=R.bureaus.slice(0,5).map(x=>`<span><b>${x[0]}</b>${x[1].toFixed(2)} buys ${F.c}</span>`).concat([`<span><b>NBE</b>${F.c} ${R.nbe.toFixed(2)} · ${day(R.nbeDate||R.date)}</span>`],live.slice(0,2).map(x=>`<span><b>${x.n}</b>${x.r.toFixed(2)} from ${F.c}</span>`),[`<span><b>Remittances 2025/26</b>$8.2bn</span>`,`<span><b>Site visits</b>from ~$100</span>`]).join("");
 $("tick").innerHTML=items+items;
 }
-document.querySelectorAll("#amts button").forEach(bt=>bt.addEventListener("click",()=>{document.querySelectorAll("#amts button").forEach(x=>x.setAttribute("aria-pressed","false"));bt.setAttribute("aria-pressed","true");amt=parseFloat(bt.textContent.replace(/[^0-9.]/g,""));$("amt").value="";drawMoney()}));
-$("amt").addEventListener("input",e=>{const v=parseFloat(e.target.value.replace(/[^0-9.]/g,""));document.querySelectorAll("#amts button").forEach(x=>x.setAttribute("aria-pressed","false"));amt=v>0?v:0;drawMoney()});
-drawBureaus();drawMoney();
+function drawAmts(){$("amts").innerHTML=F.a.map((v,i)=>`<button aria-pressed="${v===amt}">${cash(v)}</button>`).join("")+`<input id="amt" inputmode="decimal" aria-label="Other amount in ${F.c}" placeholder="Other ${F.s.trim()}">`;
+$("amt").addEventListener("input",e=>{const v=parseFloat(e.target.value.replace(/[^0-9.]/g,""));$("amts").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));amt=v>0?v:0;drawMoney()})}
+$("amts").addEventListener("click",e=>{const bt=e.target.closest("button");if(!bt)return;$("amts").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));bt.setAttribute("aria-pressed","true");amt=parseFloat(bt.textContent.replace(/[^0-9.]/g,""));$("amt").value="";drawMoney()});
+/* "Sending from" pickers (money table and hero) stay in step; the choice is remembered on this browser */
+function setFrom(k,save){FR=FROM[k]?k:"US";F=FROM[FR];R=RX[F.c];amt=F.a[1];hamt=F.h;
+if(save)try{localStorage.setItem("bfrom",FR)}catch(x){}
+["mfrom","hfrom"].forEach(id=>{$(id).value=FR});$("hamt").value=hamt;$("hsym").textContent=F.s.trim();
+drawAmts();applyFrom();drawBureaus();drawMoney()}
+["mfrom","hfrom"].forEach(id=>{const s=$(id);s.innerHTML=Object.entries(FROM).map(([k,f])=>`<option value="${k}">${f.l} · ${f.c}</option>`).join("");s.addEventListener("change",()=>setFrom(s.value,1))});
+setFrom(FR);
 const mtab=w=>{const e=w==="E";$("tabA").setAttribute("aria-selected",!e);$("tabE").setAttribute("aria-selected",e);$("panA").hidden=e;$("panE").hidden=!e;try{localStorage.setItem("btab",w)}catch(x){}};
 $("tabA").onclick=()=>mtab("A");$("tabE").onclick=()=>mtab("E");
 try{if(localStorage.getItem("btab")==="E")mtab("E")}catch(x){}
+/* Addis Forex Board: each bureau's buy/sell and the NBE rate for every currency (USD, GBP, EUR, CAD, AED, SAR and more) */
 fetch("https://forex.mabellesystems.com/rates.json",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
 const days=(j.days||[]).slice(0,5);if(!days.length)return;const latest=days[0].date;
-const nd=days.find(d=>d.nbe&&d.nbe.USD);if(!nd)return;
-const seen={},bs=[];days.forEach(d=>Object.entries(d.quotes||{}).forEach(([k,q])=>{if(seen[k])return;const u=q.rates&&q.rates.USD;if(!u||!u.buy)return;seen[k]=1;const up=(q.updatedAt||d.date).slice(0,10);bs.push([NAMES[k]||k,u.buy,u.sell,up<latest?day(up):""])}));
+Object.keys(RX).forEach(cur=>{
+const nd=days.find(d=>d.nbe&&d.nbe[cur]);if(!nd)return;
+const seen={},bs=[];days.forEach(d=>Object.entries(d.quotes||{}).forEach(([k,q])=>{if(seen[k])return;const u=q.rates&&q.rates[cur];if(!u||!u.buy)return;seen[k]=1;const up=(q.updatedAt||d.date).slice(0,10);bs.push([NAMES[k]||k,u.buy,u.sell,up<latest?day(up):""])}));
 bs.sort((a,b)=>(a[3]?1:0)-(b[3]?1:0)||b[1]-a[1]);if(!bs.length)return;
-R={date:latest,nbe:nd.nbe.USD,nbeDate:nd.date,bureaus:bs};drawBureaus();drawMoney()}).catch(()=>{});
-/* Live app rates, fetched hourly by our Cloudflare worker (Taptap Send, Western Union, Xe, Abyssinia Remit) */
+RX[cur]={date:latest,nbe:nd.nbe[cur],nbeDate:nd.date,bureaus:bs}});
+R=RX[F.c];drawBureaus();drawMoney()}).catch(()=>{});
+/* Live app rates, fetched hourly by our Cloudflare worker, keyed by the sender's country (Taptap Send quotes many) */
 fetch("https://balager-counter.felleke.workers.dev/apps").then(r=>r.ok?r.json():Promise.reject()).then(j=>{
-let ch=0;[["taptap","Taptap Send",""],["westernunion","Western Union",""],["xe","Xe",""],["abyssinia","Abyssinia Remit",""]].forEach(([k,n,via])=>{
-const e=j[k],t=e&&e.rates&&e.rates.US,a=apps.find(x=>x.n===n);if(!t||!a||!e.at)return;
+let ch=0;[["taptap","Taptap Send"],["westernunion","Western Union"],["xe","Xe"],["abyssinia","Abyssinia Remit"]].forEach(([k,n])=>{
+const e=j[k],a=apps.find(x=>x.n===n);if(!e||!e.rates||!a||!e.at)return;
 const d=e.at.slice(0,10),fresh=(Date.now()-new Date(e.at))<36e5*30;
-a.rate=t.rate;a.fee=t.fee;a.feePct=t.feePct||0;a.note=`${t.rate.toFixed(2)}, ${a.feePct?a.feePct+"% fee":t.fee?"$"+t.fee+" fee":"no fee"+(t.bonus?`, incl. ${t.bonus}% bonus`:via)} (${fresh?"live, ":""}${day(d)})`;ch=1});
-if(ch){drawBureaus();drawMoney()}}).catch(()=>{});
+Object.entries(FROM).forEach(([C,f])=>{
+const qs=f.cc.map(c=>e.rates[c]).filter(t=>t&&t.rate>0&&(!t.cur||t.cur===f.c));if(!qs.length)return;
+const t=qs.reduce((x,y)=>y.rate>x.rate?y:x),lo=Math.min(...qs.map(q=>q.rate)),o={rate:+t.rate,fee:+t.fee||0,feePct:+t.feePct||0};
+o.note=`${o.rate.toFixed(2)}${lo<o.rate?` (${lo.toFixed(2)} in some countries)`:""}, ${feeTxt(f,o)}${!o.fee&&!o.feePct&&t.bonus?`, incl. ${t.bonus}% bonus`:""} (${fresh?"live, ":""}${day(d)})`;
+a.by[C]=o;ch=1})});
+if(ch){applyFrom();drawBureaus();drawMoney()}}).catch(()=>{});
 
-/* Bank apps: bank's daily USD rate + app bonus, read from each bank's site every 3 hours (boa.json, cbe.json) */
+/* Bank apps: bank's daily rate for each currency + app bonus, read from each bank's site every 3 hours (boa.json, cbe.json) */
 [["boa.json","Abyssinia Remit"],["cbe.json","CBE EthioDirect"]].forEach(([f,n])=>fetch(f,{cache:"no-cache"}).then(r=>r.ok?r.json():Promise.reject()).then(b=>{
 const a=apps.find(x=>x.n===n),d=b.board||(b.at||"").slice(0,10);if(!a||!(b.rate>0)||!d||Date.now()-new Date(d)>4*864e5)return;
-a.rate=b.rate;a.fee=0;a.feePct=0;a.note=`${b.rate.toFixed(2)}, no fee, incl. ${b.bonus}% bonus (${day(d)})`;drawBureaus();drawMoney()}).catch(()=>{}));
+const rs=b.rates||{USD:{rate:b.rate}};
+/* the bank's bonus applies to every currency the app takes, so the same formula gives GBP, EUR, CAD, AED and SAR */
+Object.entries(FROM).forEach(([C,f])=>{const r=rs[f.c];if(r&&r.rate>0)a.by[C]={rate:r.rate,fee:0,feePct:0,note:`${r.rate.toFixed(2)}, no fee, incl. ${b.bonus}% bonus (${day(d)})`}});
+applyFrom();drawBureaus();drawMoney()}).catch(()=>{}));
 
 /* ---------- ratings ---------- */
 const GC={A:"#4fc1c6",B:"#9ad6a0",C:"#f7e463",D:"#f0954a"};
@@ -138,7 +180,7 @@ Money:[
 {t:"Large property payment",a:"ትልቅ ክፍያ",b:"Checklist",i:"On a big payment, one bad day’s rate can cost thousands of birr.",f:[["Route","Through a bank"],["Into","Closed / escrow account"],["Timing","Rate alerts"],["Hedging","Ask about forward rates"]],c:["Pay through a bank into the project’s closed account","Set a rate alert","Ask your bank about forward rates (FXD/04/2026)","Never pay cash to an agent"],w:["Cash payments leave you with no proof and no recourse."]}],
 Paperwork:[
 {t:"Yellow Card",a:"ቢጫ ካርድ",b:"Guide",i:"The Ethiopian Origin ID lets you live, work and invest without a visa or permits.",f:[["Issue / renew","$300"],["If lost","$340"],["Apply","Online"],["Law","Proclamation 270/2002"]],c:["Apply or renew online","Set a reminder before it expires","Keep a scan somewhere safe","Carry it when you visit"],w:["Late renewals have been penalised. Fees and steps change, so check before you apply."]},
-{t:"Power of attorney",a:"ውክልና",b:"Guide",i:"Give a trusted person power to act for you, narrowly and for a set time. Power of attorney and document authentication are both done online now, through E-POA (Digital MoFA).",f:[["Apply","E-POA / Digital MoFA, web or app"],["Also","Document authentication"],["US documents","Authenticate at the US State Department first"],["E-POA help line","+1 202 800 4410"],["ID check","Video ID (teleSign)"],["Pay","telebirr"],["Time","About 24–48 hours"],["Embassy walk-in","Ended (US, Apr 2026)"],["Revoke","Online"]],l:[["Open E-POA ↗","https://eepoa.org/"],["Digital MoFA app ↗","https://digitalmofa.com/"],["በአማርኛ ↗","https://amh.digitalmofa.com/"]],c:["Apply on E-POA (Digital MoFA), the official service of the Ministry of Foreign Affairs with Ethio Telecom","US document going to Ethiopia? Authenticate it at the US Department of State first, then submit it on E-POA","Limit it to one task","Set an end date","Revoke it when the task is done"],w:["A general, open-ended power of attorney is a common way families lose property.","Use only eepoa.org, digitalmofa.com or the official Digital MoFA app, opened from here or your embassy’s own site, never from a link sent on WhatsApp. Embassies no longer take power of attorney or authentication in person, so anyone selling a “fast” paper route is a red flag."]},
+{t:"Power of attorney",a:"ውክልና",b:"Guide",i:"Give a trusted person power to act for you, narrowly and for a set time. Power of attorney and document authentication are both done online now, through E-POA (Digital MoFA).",f:[["Apply","E-POA / Digital MoFA, web or app"],["Also","Document authentication"],["Documents from abroad","Legalise them in the country that issued them first"],["E-POA help line","+1 202 800 4410 (US number)"],["ID check","Video ID (teleSign)"],["Pay","telebirr"],["Time","About 24–48 hours"],["Embassy walk-in","Ended (US, Apr 2026)"],["Revoke","Online"]],l:[["Open E-POA ↗","https://eepoa.org/"],["Digital MoFA app ↗","https://digitalmofa.com/"],["በአማርኛ ↗","https://amh.digitalmofa.com/"]],c:["Apply on E-POA (Digital MoFA), the official service of the Ministry of Foreign Affairs with Ethio Telecom","Document from abroad going to Ethiopia? Have it legalised in the country that issued it first: the US Department of State, the UK FCDO Legalisation Office, Global Affairs Canada, or the foreign ministry in an EU or Gulf country. Then submit it on E-POA","Limit it to one task","Set an end date","Revoke it when the task is done"],w:["A general, open-ended power of attorney is a common way families lose property.","Use only eepoa.org, digitalmofa.com or the official Digital MoFA app, opened from here or your embassy’s own site, never from a link sent on WhatsApp. Embassies no longer take power of attorney or authentication in person, so anyone selling a “fast” paper route is a red flag."]},
 {t:"Fayda digital ID",a:"ፋይዳ",b:"Deadline",i:"Banks will require Fayda for diaspora accounts once the National Bank’s waiver ends around 30–31 December 2026. Registration is free but only in person in Ethiopia, so if you can’t travel, a power of attorney lets someone you trust handle the account.",f:[["Diaspora waiver ends","≈ 30–31 Dec 2026"],["Where","Walk-in centre, in Ethiopia"],["Bring","Yellow Card"],["At the centre","About 1–3 hours"],["Card","Printed via id.gov.et, 3–5 days (24 h expedited), telebirr only"]],c:["Ask your bank what happens to your account after the deadline","Not in Ethiopia before then? Give a trusted person a power of attorney for the account","Next time you’re home: walk in to a registration centre with your Yellow Card","Give fingerprints, eye scan and photo","Receive your Fayda number by SMS","Print your ID card at id.gov.et","Link Fayda to your bank accounts"],w:["The National Bank’s waiver for people living abroad ends around 30–31 December 2026; no extension has been announced yet.","Fayda needs your fingerprints, eyes and photo in person in Ethiopia; registration abroad isn’t confirmed. Alerts saying “get Fayda now” don’t work for most people abroad.","Unlinked accounts can be put on “No Debit”: money can come in, but nothing can go out.","Deadlines have moved before. Confirm the current date with your bank."]}],
 "Moving home":[
 {t:"Household goods",a:"የቤት ዕቃ",b:"Guide",i:"Things you’ve used for 12 months or more come in duty-free. There’s no official list: you make your own.",f:[["Used for","12+ months"],["Electronics","One of each"],["Embassy letter","5+ years abroad"],["Time in Ethiopia","Max 90 days while abroad"],["Excluded","Vehicles"]],l:[["Open the embassy page ↗","https://ethiopianembassy.org/duty-free-notes/"],["Step by step ↓","#goods"]],c:["Check you qualify (5+ years abroad for the embassy letter)","List your items on the embassy form, with their age","Send the embassy application by tracked mail","Bring originals and the bill of lading to customs"],w:["There’s no official item list. Anything new, or a second of the same electronic item, pays duty.","Older guides list allowances that have since changed."]},
@@ -187,13 +229,13 @@ if(/property tax|land tax|house tax|yearly tax|annual tax|የንብረት ግብ
 if(/stamp duty|title (deed|transfer)|transfer (fee|tax|cost)|karta|ካርታ|ashura|closing cost|(buying|purchase) (fee|cost)|fees? (when|for) buy|what fees/.test(t)&&!/\$|dollar|remit|send|wire|western|taptap|xe\b/.test(t))return say(`Buying a resale home in Addis Ababa costs about <b>6% on top of the price</b>: 2% stamp duty plus a city transfer fee of about 4%, usually paid by the buyer. The seller pays 15% capital gains tax on their gain; new homes from a developer may carry 15% VAT (ask if it’s in the price). The title is reissued at the sub-city land office after the contract is signed at DARA. Rates vary, so get the exact amount in writing first. ${go("buyhome")}Step by step and all fees →</a>`,["When is property tax paid?","Contract review"]);
 if(/1388|foreigner|foreign national|foreign citizen|foreign passport|non.?citizen|can i (own|buy)|allowed to (own|buy)/.test(t))return say(`The 2025 law that lets foreigners own a home (Proclamation 1388/2025) <b>excludes people of Ethiopian origin</b>. If you hold a foreign passport, you buy with your Yellow Card (Proclamation 270/2002), which already gives you the same right to own property as a citizen. Ethiopian passport holders buy as citizens. ${go("buyhome")}Buying a home guide →</a>`,["Yellow Card","What fees do I pay when buying?"]);
 if(/contract|agreement|lawyer|legal review|ውል|ጠበቃ/.test(t))return say(`Contract review: an independent and verified lawyer checks the agreement and documents so you know every cost: no hidden price rises, fees or surprises. It opens soon; join the waiting list and we’ll tell you first. ${go("contract")}See contract review →</a>`,["Book a site visit","Talk to a person"]);
-if(/send|remit|transfer|cheap|arrive|\$\s?\d|dollar/.test(t)&&!/cash|bureau|visit/.test(t)){const m=t.match(/\d[\d,]*/);const a=m?Math.min(1e6,parseFloat(m[0].replace(/,/g,""))):500;const l=bestSend(a);return say(`For $${a.toLocaleString("en-US")}: ${l.slice(0,3).map((x,i)=>`${i+1}. ${esc(x.n)} ≈ ETB ${Math.round(x.v).toLocaleString("en-US")} (${esc(x.note)})`).join("<br>")}<br>Once you’re in Ethiopia with cash, ${esc(best()[0])} bureau pays ${best()[1].toFixed(2)} (≈ ETB ${Math.round(a*best()[1]).toLocaleString("en-US")}). ${go("money")}Full table →</a>`,["Change cash on a visit","Talk to a person"])}
+if(/send|remit|transfer|cheap|arrive|\$\s?\d|dollar/.test(t)&&!/cash|bureau|visit/.test(t)){const m=t.match(/\d[\d,]*/);const a=m?Math.min(1e6,parseFloat(m[0].replace(/,/g,""))):500;const l=bestSend(a);return say(`For ${cash(a)} from ${F.l}: ${l.slice(0,3).map((x,i)=>`${i+1}. ${esc(x.n)} ≈ ETB ${Math.round(x.v).toLocaleString("en-US")} (${esc(x.note)})`).join("<br>")}<br>Once you’re in Ethiopia with cash ${F.c}, ${esc(best()[0])} bureau pays ${best()[1].toFixed(2)} (≈ ETB ${Math.round(a*best()[1]).toLocaleString("en-US")}). ${go("money")}Full table →</a>`,["Change cash on a visit","Talk to a person"])}
 if(/developer|builder|rating|score|real estate|grade/.test(t))return say(`Each developer is scored out of 100: handover on time 25, court record 25, licence 15, permits 15, escrow 10 and our own site visits 10. So far handover and court records are checked. Highest provisional grade: <b>${esc(DEV[0].n)}</b> (${DEV[0].g}). Name a developer and I’ll tell you what we found. ${go("ratings")}Open the ratings →</a>`,DEV.slice(0,4).map(d=>d.n.split(" ")[0]));
-if(/bureau|cash|forex|exchange|rate|90 day|nbe/.test(t)){const b=best();return say(`Today (${day(R.date)}) the best licensed bureau is <b>${b[0]}</b>, buying dollars at ${b[1].toFixed(2)} birr, against the NBE rate of ${R.nbe.toFixed(2)}. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp. ${go("money")}All bureaus →</a>`,["Cheapest way to send $500"])}
+if(/bureau|cash|forex|exchange|rate|90 day|nbe/.test(t)){const b=best();return say(`Today (${day(R.date)}) the best licensed bureau is <b>${b[0]}</b>, buying ${F.c} at ${b[1].toFixed(2)} birr, against the NBE rate of ${R.nbe.toFixed(2)}. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp. ${go("money")}All bureaus →</a>`,["Cheapest way to send $500"])}
 if(/sim ?card|telebirr wallet|open telebirr|get telebirr|register telebirr|ቴሌብር|ሲም/.test(t))return say(`telebirr in six steps: get an Ethio Telecom SIM at any Ethio Telecom shop with your passport or Yellow Card, then dial *127# or download the telebirr SuperApp, verify your ID, set a secret PIN, and add money at an agent or from your bank. You need it to pay for Fayda printing and more. Never share your PIN or SMS codes. ${go("how")}See the steps →</a>`);
 if(/visit|inspect|site|engineer|check my|book/.test(t))return say(`A site verification visit is about $100 ($50–150 by location and scope): a credible, independent inspector, GPS and time-stamped photos and video, and a signed report on an agreed timeline. It opens soon, together with contract review by a verified lawyer. ${go("visit")}Join the waiting list →</a>`,["Talk to a person"]);
 if(/yellow|origin id|ቢጫ/.test(t))return say(`Yellow Card (Ethiopian Origin ID): apply or renew online, about $300 ($340 if lost). It lets you live and work without a visa or permits and invest as a domestic investor. Renew before it expires; late renewals have been penalised. ${go("roadmap")}Open the checklist →</a>`);
-if(/power of attorney|poa|wekil|ውክልና|attorney/.test(t))return say(`Power of attorney and document authentication are now done online through <a href="https://eepoa.org/" target="_blank" rel="noopener">E-POA</a> (Digital MoFA, web or app, <a href="https://amh.digitalmofa.com/" target="_blank" rel="noopener">Amharic here</a>), the official Ministry of Foreign Affairs service run with Ethio Telecom: video ID, pay by telebirr, about 24–48 hours. Help line +1 202 800 4410. US documents must be authenticated by the US State Department first. Embassies no longer take it in person. Keep it narrow: one task and an end date, and revoke it when done. ${go("poa")}Power of attorney guide →</a>`);
+if(/power of attorney|poa|wekil|ውክልና|attorney/.test(t))return say(`Power of attorney and document authentication are now done online through <a href="https://eepoa.org/" target="_blank" rel="noopener">E-POA</a> (Digital MoFA, web or app, <a href="https://amh.digitalmofa.com/" target="_blank" rel="noopener">Amharic here</a>), the official Ministry of Foreign Affairs service run with Ethio Telecom: video ID, pay by telebirr, about 24–48 hours. Help line +1 202 800 4410. Documents issued abroad must first be legalised in that country (US State Department, UK FCDO Legalisation Office, Global Affairs Canada, or the foreign ministry in the EU or Gulf). The US embassy no longer takes it in person; elsewhere, ask your embassy. Keep it narrow: one task and an end date, and revoke it when done. ${go("poa")}Power of attorney guide →</a>`);
 if(/fayda|ፋይዳ|digital id/.test(t))return say(`Fayda: walk in to a registration centre in Ethiopia with your Yellow Card. They take your fingerprints, eyes and photo, your 12-digit number comes by SMS, then you print the card at id.gov.et and link it to your bank accounts. Expect about 1–3 hours at the centre; printing takes 3–5 days (24 hours expedited) and is paid by telebirr only. Banks are expected to require it, with a deadline reported as 31 December 2026. ${go("roadmap")}Open the checklist →</a>`);
 if(/\bcars?\b|vehicle|\bev\b|electric/.test(t))return say(`Petrol and diesel car imports have been banned since January 2024, and the returnee car route is closed. Only electric cars can be imported; fully built EVs pay 15% duty. ${go("moving")}All moving-home rules →</a>`);
 if(/household|goods|furniture|luggage|duty|shipment|container/.test(t))return say(`Moving your things home: there’s no official list of allowed items; you make your own on the embassy form. Things you’ve used for 12+ months come in duty-free, with one of each electronic item; anything new, a second of the same item, or a vehicle pays duty. Most people need an embassy letter, which requires 5+ years abroad (and no more than 90 days a year back home). ${go("goods")}Step by step, with the forms →</a>`);
@@ -207,7 +249,7 @@ say("I don’t have a checked answer for that yet, and I’d rather not guess. A
 /* Selam AI: free questions go to the worker, which answers from kb.json with Workers AI. Live calculations stay here. */
 const SH=[];
 const QUICK=/\bmember|membership|newsletter|waiting ?list|sign ?up|subscribe|አባል|\bperson\b|human|talk to|contact|^(hi|hello|hey|selam|ሰላም)\b|^send \$|bureau cash/;
-function liveFacts(){try{const b=best();const ap=bestSend(100).slice(0,3).map(x=>`${x.n} ≈ ETB ${Math.round(x.v)} for $100 (${x.note})`).join("; ");return `Rates date ${R.date}. Best licensed bureau for cash dollars: ${b[0]} at ${b[1].toFixed(2)} birr per dollar. NBE official rate ${R.nbe.toFixed(2)}. Money apps: ${ap}.`}catch(e){return ""}}
+function liveFacts(){try{const b=best();const ap=bestSend(100).slice(0,3).map(x=>`${x.n} ≈ ETB ${Math.round(x.v)} for ${cash(100)} (${x.note})`).join("; ");return `Visitor sends from ${F.l} in ${F.c}. Rates date ${R.date}. Best licensed bureau for cash ${F.c}: ${b[0]} at ${b[1].toFixed(2)} birr per ${F.c}. NBE official ${F.c} rate ${R.nbe.toFixed(2)}. Money apps: ${ap}.`}catch(e){return ""}}
 function aiHtml(text,src){const byN={};(src||[]).forEach(s=>byN[s.n]=s);const link=s=>{if(/^https?:/.test(s.u))return `href="${esc(s.u)}" target="_blank" rel="noopener"`;const h=s.u.includes("#")?"#"+s.u.split("#")[1]:s.u;return `href="${esc(h)}" data-go="${esc(h.replace("#",""))}"`};
 let h=esc(text).replace(/\[(\d)\]/g,(m,n)=>byN[n]?`<a class="cite" ${link(byN[n])}>[${n}]</a>`:"");
 h=h.split(/\n+/).map(l=>/^\s*[-•*]\s+/.test(l)?"• "+l.replace(/^\s*[-•*]\s+/,""):l).join("<br>");

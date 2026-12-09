@@ -92,6 +92,10 @@ html[data-theme=dark] .iconbtn .moon{display:none}
 .amts button{border-color:var(--line);color:var(--ink);background:var(--card)}
 .amts button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .amts input{background:var(--card);border-color:var(--line);color:var(--ink)}
+.fromsel{color:var(--mute)}
+.fromsel select{background:var(--card);border-color:var(--line);color:var(--ink)}
+.fromsel.v-from{margin:4px 0 2px;font-size:13px}
+.fromsel.v-from select{min-height:34px;font-size:14px}
 .mstrip div{background:var(--card);border-color:var(--line);color:var(--mute)}
 .mstrip b{color:var(--ink)}
 .mstrip .g b,tr.best .got{color:var(--accent)}
