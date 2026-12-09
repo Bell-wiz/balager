@@ -7,7 +7,7 @@ It uses the live `app.js` and `style.css`, so the rate table, hero calculator, S
 - **Where do my eyes land?** One headline, one button ("Compare today's rates"), and the birr calculator as the single focal point. The same pattern Wise, Remitly and Monito use: amount in, amount received out.
 - **Laundry list.** Ten homepage sections became six: hero, three doors (money, property, paperwork), video and three steps, rates, three numbers, ask and join. The ticker and the duplicated service and guide cards were removed; the long rate notes are folded into "Where these rates come from".
 - **Text heavy, no images.** Each door has an illustration and one sentence. Replace the illustrations with real photos when we have them (our own photos of families, inspectors on site and Addis homes will beat stock photos).
-- **No video.** A 16:9 video slot sits next to "How Balager helps". Put a YouTube video id in `data-youtube` on `#vvideo` and the play button plays it.
+- **No video.** The intro video (`v2/media/intro.mp4`, 1:20, 5.5 MB, poster `intro.jpg`) plays next to "How Balager helps". It is served from the site itself; to use YouTube instead, clear `data-src` and put the video id in `data-youtube` on `#vvideo`.
 - **Dark background.** Light by default. The moon button switches to dark and remembers the choice.
 
 ## What we borrowed from similar sites
