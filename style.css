@@ -450,3 +450,9 @@ footer a{color:var(--gold)}
 .rtlines{margin-top:18px;border-top:1px solid var(--line)}
 .rtline{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}.rtline b{color:var(--ink);font-weight:600;white-space:nowrap}.rtline.tot{color:var(--ink);font-weight:600}.rtline.br{font-size:13px;padding:6px 0 6px 12px;border-bottom-style:dashed}
 .rtwarn{margin-top:14px;border:1px solid rgba(224,85,122,.45);background:rgba(224,85,122,.08);border-radius:12px;padding:12px 14px;font-size:14px;color:#ffd9e3}
+/* intro video (same file as v2) */
+.intro{padding-block:clamp(40px,6vw,72px)}
+.introgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.introvid{margin:0;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:#fff;border:1px solid var(--nline);box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.introvid video{width:100%;height:100%;object-fit:contain;display:block;background:#fff}
+@media(max-width:860px){.introgrid{grid-template-columns:minmax(0,1fr)}.introgrid>div{order:-1}}
