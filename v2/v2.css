@@ -123,7 +123,7 @@ tr.grp td{color:var(--goldd);border-bottom-color:var(--line)}
 .v-two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
 .qform{background:var(--card);border-color:var(--line);position:relative}
 .qform label{color:var(--mute)}
-.qform textarea,.qform input[type=text],.qform input[type=email]{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.qform select,.qform textarea,.qform input[type=text],.qform input[type=email]{background:var(--bg);color:var(--ink);border-color:var(--line)}
 .qtopics button{border-color:var(--line);color:var(--ink);background:transparent}
 .qtopics button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .qform .btn{justify-self:start}
@@ -157,3 +157,37 @@ html:not([data-theme=dark]) #selamBtn small{color:var(--mute)}
 .v-vcap{left:16px;bottom:12px}.v-vcap b{font-size:15px}
 .v-video::before{font-size:38px;left:16px;top:8px}
 }
+
+/* ---------- inner pages (Guides, Developers, Services, Privacy) ----------
+   They use the live page bodies. On the light theme, the live site's "night" colours
+   inside <main> become the light ones; the dark theme keeps the live look. */
+:root:not([data-theme=dark]) main{--night:var(--soft);--night2:var(--card);--nink:var(--ink);--nmute:var(--mute);--nline:var(--line);--gold:#e0a91b}
+:root:not([data-theme=dark]) main .dark em.s,:root:not([data-theme=dark]) main .ghero em.s,:root:not([data-theme=dark]) main .eyebrow{color:var(--goldd)}
+.v-page main .band{padding-block:clamp(48px,6vw,84px)}
+.ghero{border-bottom:1px solid var(--line)}
+.ghero h1{font-size:clamp(36px,5vw,60px)}
+.gjump .btn.ghost{background:var(--card)}
+:root:not([data-theme=dark]) main [style*="#0e130f"]{background:var(--soft)!important}
+:root:not([data-theme=dark]) main .ticklist li::before,:root:not([data-theme=dark]) main .plan li::before,:root:not([data-theme=dark]) main .round .now{color:var(--accent)}
+:root:not([data-theme=dark]) main .levels li::before{border-color:var(--accent);color:var(--accent)}
+:root:not([data-theme=dark]) main .devs button[aria-pressed=true]{border-color:var(--accent);background:rgba(31,157,107,.06)}
+:root:not([data-theme=dark]) main .vcard.visit{background:#fdeef2;color:var(--ink);border-color:#f1c4d1}
+:root:not([data-theme=dark]) main .vcard.visit .k,:root:not([data-theme=dark]) main .plan.vis .k,:root:not([data-theme=dark]) main .glink.svc .small{color:#b0325a}
+:root:not([data-theme=dark]) main .soonbar [style*="ffd9e3"],:root:not([data-theme=dark]) main [style*="ff9bb3"]{color:#8a2343!important}
+:root:not([data-theme=dark]) main .rtwarn{color:#8a2343}
+:root:not([data-theme=dark]) main .xfile,:root:not([data-theme=dark]) main .rtrow{background:var(--bg)}
+:root:not([data-theme=dark]) main .snav{background:rgba(255,255,255,.95)}
+:root:not([data-theme=dark]) main .sdots i{background:rgba(0,0,0,.15)}
+:root:not([data-theme=dark]) main .sdots i.on{background:#c2602a}
+:root:not([data-theme=dark]) main .steps li::after{color:rgba(0,0,0,.05)}
+:root:not([data-theme=dark]) main .steps li::before{background:rgba(224,169,27,.16);color:var(--goldd)}
+:root:not([data-theme=dark]) main .fh,:root:not([data-theme=dark]) main .goods,:root:not([data-theme=dark]) main .rtin{background:var(--card)}
+:root:not([data-theme=dark]) main .tasks button[aria-selected=true]{border-color:var(--accent);background:rgba(31,157,107,.06)}
+:root:not([data-theme=dark]) main a[style*="var(--gold)"],:root:not([data-theme=dark]) main .glink .small{color:var(--accent)!important}
+.v-doc h1{font-size:clamp(32px,4vw,44px)}
+.v-doc h2{font-size:20px;margin:30px 0 6px}
+.v-doc .wrap{max-width:760px}
+.v-doc p,.v-doc li{color:var(--mute)}
+.v-doc a{color:var(--accent)}
+:root:not([data-theme=dark]) main #buyhome,:root:not([data-theme=dark]) main #remains{background:var(--soft)}
+:root:not([data-theme=dark]) main .facts div,:root:not([data-theme=dark]) main .sjoin input{background:var(--bg)}

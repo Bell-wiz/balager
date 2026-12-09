@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Build the v2 (redesign) pages in v2/ from v2/index.html and the same page
+bodies the live site uses (pages/*.main.html, privacy.html).
+
+Edit the v2 header and footer in v2/index.html, then run:
+    python3 tools/build_v2.py
+The live pages are not touched. Run it after tools/build_pages.py whenever a
+page body changes, so v2 shows the same content.
+"""
+import pathlib, re
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+V2 = ROOT / "v2"
+PAGES = {
+    "guides": "Guides · ባላገር Balager",
+    "developers": "Real estate developer ratings · ባላገር Balager",
+    "services": "Our services · ባላገር Balager",
+    "privacy": "Privacy · ባላገር Balager",
+}
+
+def v2links(html):
+    """Point links at the v2 pages instead of the live ones."""
+    html = re.sub(r'href="/(developers|guides|services)(?=[#"])', r'href="/v2/\1', html)
+    html = re.sub(r'href="/?privacy(\.html)?"', 'href="/v2/privacy"', html)
+    html = html.replace('href="/#', 'href="#')  # v2.js sends these to the right v2 page
+    return html
+
+# v2.js keeps the same "which section lives on which page" map as app.js
+app = (ROOT / "app.js").read_text()
+pageof = re.search(r"const PAGEOF=\{.*?\};", app).group(0)
+js = V2 / "v2.js"
+js.write_text(re.sub(r"const PAGEOF=\{.*?\};", lambda m: pageof, js.read_text(), count=1))
+
+# the shared stylesheet and script carry the live site's cache version
+live = (ROOT / "index.html").read_text()
+home = (V2 / "index.html").read_text()
+for pat in (r'/style\.css\?v=\w+', r'/app\.js\?v=\w+'):
+    home = re.sub(pat, re.search(pat.replace("/", "", 1), live).group(0).join(["/", ""]), home)
+home = v2links(home)
+(V2 / "index.html").write_text(home)
+
+head = home[: home.index("<main>")]
+tail = home[home.index('<footer class="v-foot"'):]
+for slug, title in PAGES.items():
+    if slug == "privacy":
+        src = (ROOT / "privacy.html").read_text()
+        body = src[src.index("<main>") + 6: src.index("</main>")]
+        body = re.sub(r'<a class="top" href="/">.*?</a>\n?', "", body, count=1)
+        body = f'<section class="v-band v-doc"><div class="wrap">\n{body}</div></section>\n'
+    else:
+        body = (ROOT / "pages" / f"{slug}.main.html").read_text()
+    h = re.sub(r"<title>.*?</title>", f"<title>{title}</title>", head, count=1)
+    h = h.replace('<a class="brand" href="#top"', '<a class="brand" href="/v2/"')
+    h = h.replace("<body>", f'<body class="v-page v-{slug}">', 1)
+    (V2 / f"{slug}.html").write_text(h + "<main>\n" + v2links(body) + "</main>\n\n" + tail)
+    print("built v2/" + slug + ".html")
