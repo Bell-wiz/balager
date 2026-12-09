@@ -195,3 +195,18 @@ html:not([data-theme=dark]) #selamBtn small{color:var(--mute)}
 .v-doc a{color:var(--accent)}
 :root:not([data-theme=dark]) main #buyhome,:root:not([data-theme=dark]) main #remains{background:var(--soft)}
 :root:not([data-theme=dark]) main .facts div,:root:not([data-theme=dark]) main .sjoin input{background:var(--bg)}
+/* intro video with its own poster */
+.v-video.has-poster{background:#fff center/cover no-repeat;box-shadow:0 24px 60px rgba(60,45,15,.18);border:1px solid var(--line)}
+.v-video.has-poster::before{content:none}
+.v-video.has-poster .v-play{background:#e0a91b;color:#fff;box-shadow:0 0 0 12px rgba(224,169,27,.18);margin-top:34%}
+.v-video.has-poster .v-vcap{color:#17211b}
+.v-video.has-poster .v-vcap small{opacity:.7}
+.v-video video{position:absolute;inset:0;width:100%;height:100%;background:#000}
+@media(max-width:900px){.v-video.has-poster .v-play{margin-top:30%;margin-bottom:0}}
+.v-video.has-poster{cursor:pointer}.v-vcap{pointer-events:none}
+@media(max-width:900px){.v-video.has-poster .v-vcap b{font-size:14px}.v-video.has-poster .v-play{width:54px;height:54px;font-size:19px;margin-top:22%}}
+/* poster already shows the title: small play button and duration along the bottom */
+.v-video.has-poster .v-play{position:absolute;right:18px;bottom:16px;margin:0;width:58px;height:58px;font-size:20px}
+.v-video.has-poster .v-vcap b{display:none}
+.v-video.has-poster .v-vcap small{font:600 14px Sora,Inter,sans-serif;opacity:.75}
+@media(max-width:900px){.v-video.has-poster .v-play{right:12px;bottom:10px;width:48px;height:48px;font-size:17px;margin:0}.v-video.has-poster .v-vcap{left:14px;bottom:20px}}
