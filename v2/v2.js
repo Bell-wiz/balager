@@ -20,12 +20,7 @@ const b=document.getElementById("themeBtn"),root=document.documentElement,m=docu
 const set=d=>{if(d)root.dataset.theme="dark";else delete root.dataset.theme;if(b)b.setAttribute("aria-label",d?"Switch to light theme":"Switch to dark theme");if(m)m.content=d?"#0b0f0c":"#fbf8f2";try{localStorage.setItem("btheme",d?"dark":"light")}catch(e){}};
 set(root.dataset.theme==="dark");if(b)b.addEventListener("click",()=>set(root.dataset.theme!=="dark"));
 
-/* intro video: a file in data-src (played here), or a YouTube video id in data-youtube */
-const v=document.getElementById("vvideo");
-if(v){const src=v.dataset.src,id=v.dataset.youtube;
-v.addEventListener("click",()=>{if(v.querySelector("video,iframe"))return;
-if(src){v.innerHTML='<video controls autoplay playsinline preload="auto"></video>';const el=v.firstChild;el.src=src;el.poster=v.style.backgroundImage.slice(5,-2);el.play&&el.play().catch(()=>{});window.bev&&bev("intro_video");return}
-if(!id){location.hash="#how";return}
-v.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1&rel=0" title="Introducing Balagerhub" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'})}
+/* count plays of the intro video (it's a plain <video> with its own controls) */
+const iv=document.querySelector("#vvideo video");if(iv)iv.addEventListener("play",()=>{window.bev&&bev("intro_video")},{once:true});
 fixHash();
 })();
