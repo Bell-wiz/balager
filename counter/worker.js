@@ -547,11 +547,17 @@ async function asksPage(env) {
 }
 
 
-// ---------- News watch: daily check of The Reporter, Capital, Addis Fortune, Birr Metrics and Shega (Cron Trigger) ----------
+// ---------- News watch: check every few hours of The Reporter, Capital, Addis Fortune, Birr Metrics and Shega (Cron Trigger) ----------
 // Reads the papers' public RSS feeds, keeps headlines about real estate, housing, the diaspora, banking and paperwork,
 // drafts a two-sentence summary with Workers AI, and waits for approval in /inbox/news. Nothing is published on its own.
 // Approved items are served at /news and shown in the site's "What's new" panel. A digest email goes out on Mondays.
 const FEEDS = [["The Reporter", "https://www.thereporterethiopia.com/feed/"], ["Capital", "https://capitalethiopia.com/feed/"], ["Addis Fortune", "https://addisfortune.news/feed/"], ["Birr Metrics", "https://birrmetrics.com/feed/"], ["Shega", "https://shega.co/rss"]];
+// Feeds hold only the newest few stories (Capital: 4, about a day), so stories can drop off between checks.
+// Also read older pages of each WordPress feed, and Capital's search feeds, which keep older stories on our topics.
+const MORE_FEEDS = [
+  ...FEEDS.filter(f => f[1].endsWith("/feed/")).flatMap(([n, u]) => [[n, u + "?paged=2"], [n, u + "?paged=3"]]),
+  ...["real estate", "housing", "diaspora", "property"].map(q => ["Capital", "https://capitalethiopia.com/?s=" + encodeURIComponent(q).replace(/%20/g, "+") + "&feed=rss2"]),
+];
 const AS_IS = new Set(["Shega"]); // its RSS terms: show the feed's own text unchanged, credited and linked
 const NEWS_KEYS = /real estate|developer|housing|condominium|apartment|\brent\b|rental|landlord|tenant|\bland\b|lease|property|title deed|mortgage|diaspora|remittance|yellow card|origin id|fayda|digital id|exchange rate|forex|birr|national bank|\bnbe\b|passport|visa|immigration|customs|duty.free|power of attorney|e-poa|mofa|returnee|expatriate|abroad/i;
 const NEWS_TAGS = ["Property", "Housing", "Banking", "Rates", "Investment", "Travel", "Paperwork", "Law"];
@@ -570,7 +576,8 @@ async function newsWatch(env) {
   await save(false);
   let aiLeft = 12; // AI summaries per run; any extra stories keep the paper's own excerpt until edited
   const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
-  for (const [src, url] of FEEDS) {
+  const seenRun = new Set();
+  for (const [src, url] of FEEDS.concat(MORE_FEEDS)) {
     let items = [];
     try { // an honest client name; if a paper blocks it, we skip that paper rather than disguise ourselves
       const get = bust => fetch(url + (bust ? (url.includes("?") ? "&" : "?") + "t=" + Date.now() : ""), { cf: { cacheTtl: 0, cacheEverything: false }, headers: { "User-Agent": "BalagerNewsWatch/1.0 (+https://balagerhub.com; hello@balagerhub.com)", Accept: "application/rss+xml, application/xml, text/xml", "Cache-Control": "no-cache", Pragma: "no-cache" } });
@@ -581,7 +588,9 @@ async function newsWatch(env) {
     } catch (e) { report.push(`${src}: ${e.message}`); continue; }
     let added = 0;
     for (const it of items) {
-      if (!it.link || !/^https:\/\//.test(it.link) || !NEWS_KEYS.test(`${it.title} ${it.excerpt} ${it.cats}`)) continue;
+      if (!it.link || seenRun.has(it.link)) continue;
+      seenRun.add(it.link);
+      if (!/^https:\/\//.test(it.link) || !NEWS_KEYS.test(`${it.title} ${it.excerpt} ${it.cats}`)) continue;
       if (await D.prepare("SELECT 1 FROM news WHERE link = ?").bind(it.link).first()) continue;
       let summary = it.excerpt.replace(/\s*(\[…\]|…|\.\.\.)\s*$/, "").slice(0, 280), tag = "Property";
       if (AS_IS.has(src)) summary = it.excerpt.slice(0, 400);
@@ -599,11 +608,23 @@ async function newsWatch(env) {
       await D.prepare("INSERT OR IGNORE INTO news (link,src,title,pub,excerpt,summary,tag,status,created) VALUES (?,?,?,?,?,?,?,'new',?)").bind(it.link, src, it.title.slice(0, 300), pub, it.excerpt, summary, tag, new Date().toISOString()).run();
       added++;
     }
-    report.push(`${src}: ${items.length} in feed, ${added} new`);
+    if (FEEDS.some(f => f[1] === url)) report.push(`${src}: ${items.length} in feed, ${added} new`);
+    else if (added) report.push(`${src} (older pages/search): ${added} new`);
     await save(false);
   }
   await save(true);
   return { report };
+}
+// true the first time it's called on a given day (UTC) for this key, so a job that runs several times a day acts once
+async function firstToday(env, key) {
+  const D = await db(env); if (!D) return false;
+  try {
+    await D.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)").run();
+    const d = today(), m = await D.prepare("SELECT v FROM meta WHERE k=?").bind(key).first();
+    if (m && m.v === d) return false;
+    await D.prepare("INSERT INTO meta (k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(key, d).run();
+    return true;
+  } catch (e) { return false; }
 }
 async function newsDigest(env) {
   const D = await db(env); if (!D) return;
@@ -715,7 +736,7 @@ export default {
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": ORIGINS.includes(origin) ? origin : ORIGINS[0] },
     });
   },
-  async scheduled(event, env, ctx) { // Cron Trigger: daily news check, digest email on Mondays
-    ctx.waitUntil((async () => { await newsWatch(env); if (new Date().getUTCDay() === 1) await newsDigest(env); })());
+  async scheduled(event, env, ctx) { // Cron Trigger: news check every few hours (set "0 */3 * * *" in Cloudflare), digest email once on Mondays
+    ctx.waitUntil((async () => { await newsWatch(env); if (new Date().getUTCDay() === 1 && await firstToday(env, "digest")) await newsDigest(env); })());
   },
 };

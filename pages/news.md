@@ -4,6 +4,12 @@
 # Newest first. Only add news that has been checked against an official or reliable source.
 # Run python3 tools/build_pages.py after editing (it builds news.json and updates Selam).
 
+## 2026-12-06 | Property
+Homebuyers wait years as the real estate law still lacks its rules
+Capital reports buyers facing long delays, extra payment demands and missing title documents, while the rules that would put the 2024 real estate law (Proclamation 1357/2024) into practice are still being drafted. One buyer paid $260,000 seven years ago for a house due in 36 months and is still waiting. Check a developer's record and have the agreement reviewed before you pay.
+source: Capital
+link: https://capitalethiopia.com/2026/12/06/homebuyers-report-delays-as-real-estate-law-still-awaits-implementation-rules/
+
 ## 2026-12-05 | Rates | expires 2026-12-13
 CBE Connect: 180 birr per dollar, no commission
 CBE Connect announced a rate of 1 US dollar = 180 birr with no commission for money sent through its app. Compare it with the other apps in today's table.

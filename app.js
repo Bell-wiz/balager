@@ -128,7 +128,7 @@ a.by[C]=o;ch=1})});
 if(ch){applyFrom();drawBureaus();drawMoney()}}).catch(()=>{});
 
 /* Bank apps: bank's daily rate for each currency + app bonus, read from each bank's site every 3 hours (boa.json, cbe.json) */
-[["boa.json","Abyssinia Remit"],["cbe.json","CBE EthioDirect"]].forEach(([f,n])=>fetch(f,{cache:"no-cache"}).then(r=>r.ok?r.json():Promise.reject()).then(b=>{
+[["/boa.json","Abyssinia Remit"],["/cbe.json","CBE EthioDirect"]].forEach(([f,n])=>fetch(f,{cache:"no-cache"}).then(r=>r.ok?r.json():Promise.reject()).then(b=>{
 const a=apps.find(x=>x.n===n),d=b.board||(b.at||"").slice(0,10);if(!a||!(b.rate>0)||!d||Date.now()-new Date(d)>4*864e5)return;
 const rs=b.rates||{USD:{rate:b.rate}};
 /* the bank's bonus applies to every currency the app takes, so the same formula gives GBP, EUR, CAD, AED and SAR */
@@ -479,7 +479,7 @@ function close_(){if(!NP)return;NP.classList.remove("open");NP.setAttribute("ari
 if(NB&&NP){NB.addEventListener("click",()=>NP.classList.contains("open")?close_():open_());document.getElementById("nclose").addEventListener("click",close_);NS.addEventListener("click",close_);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&NP.classList.contains("open"))close_()});
 NP.addEventListener("click",e=>{const t=e.target.closest("[data-t]");if(t){tag=t.dataset.t;draw();return}if(e.target.closest("[data-nclose]"))close_()});
-Promise.all([fetch("news.json",{cache:"no-cache"}).then(r=>r.json()).catch(()=>({items:[]})),fetch("https://balager-counter.felleke.workers.dev/news").then(r=>r.json()).catch(()=>({items:[]}))]).then(([a,b])=>{const all=[...(a.items||[]),...(b.items||[])],su=new Set();items=all.filter(x=>!x.x||x.x>=today).filter(x=>!su.has(x.u)&&su.add(x.u)).sort((p,q)=>p.d<q.d?1:p.d>q.d?-1:0);badge();
+Promise.all([fetch("/news.json",{cache:"no-cache"}).then(r=>r.json()).catch(()=>({items:[]})),fetch("https://balager-counter.felleke.workers.dev/news").then(r=>r.json()).catch(()=>({items:[]}))]).then(([a,b])=>{const all=[...(a.items||[]),...(b.items||[])],su=new Set();items=all.filter(x=>!x.x||x.x>=today).filter(x=>!su.has(x.u)&&su.add(x.u)).sort((p,q)=>p.d<q.d?1:p.d>q.d?-1:0);badge();
 const u=items.find(x=>x.urgent&&!(store("bnews_hide")||[]).includes(x.id)),R_=document.getElementById("nribbon");
 if(u&&R_){R_.innerHTML=`<span>⚠ <b>${nesc(u.t)}</b></span> <a href="#" id="nrmore">What to do →</a><button type="button" aria-label="Hide this alert" id="nrx">×</button>`;R_.hidden=false;
 document.getElementById("nrmore").addEventListener("click",e=>{e.preventDefault();open_()});document.getElementById("nrx").addEventListener("click",()=>{store("bnews_hide",[...(store("bnews_hide")||[]),u.id]);R_.hidden=true})}}).catch(()=>{})}}
