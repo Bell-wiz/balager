@@ -225,3 +225,46 @@ html:not([data-theme=dark]) #selamBtn small{color:var(--mute)}
 .navcta{padding:0 14px}
 .navin{padding-inline:max(2vw,16px)}
 }
+
+/* dark theme: "midnight" look (Bell chose it, 10 Dec 2026). Near-black, faint dot grid, Balager gold as the one accent */
+:root[data-theme=dark]{--bg:#0b0e0c;--soft:#111513;--card:#161b18;--line:rgba(255,255,255,.08);--accent:#f5c542;--accent-ink:#141814;--goldd:#f5c542}
+[data-theme=dark] .v-scene{display:none}
+[data-theme=dark] .v-hero{background:radial-gradient(900px 480px at 85% 20%,rgba(245,197,66,.10),transparent 60%),radial-gradient(700px 420px at 0% 100%,rgba(31,157,107,.12),transparent 60%),#0b0e0c}
+[data-theme=dark] .v-hero::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:28px 28px;-webkit-mask-image:linear-gradient(180deg,#000 30%,transparent 95%);mask-image:linear-gradient(180deg,#000 30%,transparent 95%)}
+[data-theme=dark] .v-pill{background:rgba(245,197,66,.08);border-color:rgba(245,197,66,.35);color:#f2f1ec}
+[data-theme=dark] .v-calc{box-shadow:0 30px 80px rgba(0,0,0,.5)}
+[data-theme=dark] .v-calc .hrow.best{background:rgba(245,197,66,.10)}
+[data-theme=dark] .btn.big{box-shadow:none}
+[data-theme=dark] .v-door{background:#121714}
+[data-theme=dark] .v-door:hover{box-shadow:0 18px 40px rgba(0,0,0,.45)}
+
+/* Selam voice (v2/voice.js): mic in the chat, call screen, Listen on answers */
+.sf .smic{background:transparent;border:1px solid rgba(245,197,66,.55);color:var(--gold);display:grid;place-items:center;flex:none}
+.sf .smic:hover{background:rgba(245,197,66,.12)}
+.slisten{display:flex;width:max-content;align-items:center;gap:6px;margin-top:8px;background:none;border:1px solid rgba(245,197,66,.45);color:var(--gold);border-radius:999px;padding:4px 11px;font:500 13px Inter,sans-serif;cursor:pointer;min-height:32px}
+.slisten.on{background:rgba(245,197,66,.14)}
+.svoice{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;background:radial-gradient(120% 70% at 50% 36%,#1d1a0e 0%,var(--night) 62%);color:var(--nink)}
+.svoice[hidden]{display:none}
+.svh{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--nline)}
+.svh b{font:600 15px Sora,sans-serif}
+.svlang{margin-left:auto;display:flex;gap:6px}
+.svlang button{min-height:36px;min-width:44px;border-radius:999px;border:1px solid var(--nline);background:none;color:var(--nmute);padding:0 12px;cursor:pointer;font:500 13px Inter,"Noto Sans Ethiopic",sans-serif}
+.svlang button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#141814}
+.svbody{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:18px;text-align:center;overflow:auto}
+.svav .av{width:92px;height:92px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#078930;box-shadow:0 0 0 6px rgba(245,197,66,.14),0 0 40px rgba(245,197,66,.22)}
+.svav .av svg{width:140px;height:auto;flex:none}.svav .av i{display:none}
+.svoice[data-mode=speak] .svav .av{animation:svpulse 1.6s ease-in-out infinite}
+@keyframes svpulse{50%{box-shadow:0 0 0 12px rgba(245,197,66,.08),0 0 56px rgba(245,197,66,.35)}}
+.svbars{display:flex;gap:6px;align-items:center;height:68px}
+.svbars i{width:7px;height:8px;border-radius:4px;background:var(--gold);transition:height .1s}
+.svbars.you i{background:var(--nink)}
+.svstate{font:600 15px Sora,"Noto Sans Ethiopic",sans-serif;color:var(--gold);min-height:22px}
+.svcap{max-width:330px;font-size:15px;line-height:1.5}
+.svcap p{margin:0 0 8px}.svyou{color:var(--nmute)}
+.svctl{display:flex;gap:10px;justify-content:center;padding:14px;border-top:1px solid var(--nline)}
+.svctl button{min-height:48px;border-radius:999px;padding:0 20px;font:600 14px Inter,"Noto Sans Ethiopic",sans-serif;cursor:pointer;border:1px solid var(--nline);background:var(--night2);color:var(--nink)}
+.svctl .svgo{background:var(--gold);border-color:var(--gold);color:#141814;min-width:130px}
+.svctl .svgo:disabled{opacity:.55;cursor:default}
+.svpriv{font-size:12px;color:var(--nmute);text-align:center;padding:0 12px 10px}
+.svoice button:focus-visible,.smic:focus-visible,.slisten:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.svbars i{transition:none}.svoice[data-mode=speak] .svav .av{animation:none}}

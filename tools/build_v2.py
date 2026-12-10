@@ -43,7 +43,7 @@ for pat in (r'/style\.css\?v=\w+', r'/app\.js\?v=\w+'):
 home = v2links(home)
 # v2's own files get a version too, so phones don't keep an old copy
 import hashlib
-for name in ("v2.css", "v2.js"):
+for name in ("v2.css", "v2.js", "voice.js"):
     v = hashlib.sha1((V2 / name).read_bytes()).hexdigest()[:8]
     home = re.sub(rf'/v2/{re.escape(name)}(\?v=\w+)?"', f'/v2/{name}?v={v}"', home)
 (V2 / "index.html").write_text(home)
