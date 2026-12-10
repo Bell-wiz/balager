@@ -213,3 +213,15 @@ html:not([data-theme=dark]) #selamBtn small{color:var(--mute)}
 .v-joinbtns{display:flex;gap:12px;flex-wrap:wrap}
 .v-joinbtns .btn.big{margin-top:0}
 .menu a.btn,.menu a.btn:hover{color:var(--accent-ink);background:var(--accent)}
+
+/* header: nothing in the bar may shrink into its neighbour */
+@media(min-width:1001px){.navin>*,.menu>*,.brand>*{flex:none}.navin{gap:10px}}
+@media(min-width:1001px) and (max-width:1279px){
+.brand span{display:none}
+.menu a,.mt{font-size:14px;padding:8px 9px}
+.navin{gap:4px}
+.iconbtn,.newsbtn{width:38px;height:38px;margin-right:2px}
+.simplebtn.navs{padding:0 10px;font-size:13px}
+.navcta{padding:0 14px}
+.navin{padding-inline:max(2vw,16px)}
+}
