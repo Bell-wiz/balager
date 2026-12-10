@@ -678,6 +678,57 @@ ${view === "approved" ? `<button name="act" value="unpublish">Unpublish</button>
 <form method="post" style="margin:10px 0"><button name="act" value="check">Check the papers now</button></form>${lastRun}<p>${tabs}</p>${srcBar}${(srcSel || tagSel ? rows.map(card).join("") : FEEDS.map(f => { const g = rows.filter(r => r.src === f[0]); return g.length ? `<h2 style="margin:22px 0 4px;font-size:18px">${esc(f[0])} <small style="color:#888;font-weight:400">${g.length}</small></h2>` + g.map(card).join("") : ""; }).join("")) || "<p>Nothing here.</p>"}</main>`);
 }
 
+/* ---------- Selam voice (v2): speech to text and Amharic text to speech ---------- */
+const STT_MODEL = "@cf/openai/whisper-large-v3-turbo", VOICE_LIMIT = 80;
+async function overLimit(request, env, kind, limit) { // per visitor per day (hashed IP, nothing stored in plain)
+  const D = await db(env); if (!D) return false;
+  const ip = request.headers.get("CF-Connecting-IP") || "", h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip + today()));
+  const key = [...new Uint8Array(h)].slice(0, 8).map(x => x.toString(16).padStart(2, "0")).join("");
+  await D.prepare("INSERT INTO counts (day,kind,k,n) VALUES (?,?,?,1) ON CONFLICT(day,kind,k) DO UPDATE SET n=n+1").bind(today(), kind, key).run();
+  const r = await D.prepare("SELECT n FROM counts WHERE day=? AND kind=? AND k=?").bind(today(), kind, key).first();
+  return !!(r && r.n > limit);
+}
+// the site sends the recording as a plain body (no Content-Type, so no CORS preflight); the audio is not stored
+async function stt(request, url, env, cors) {
+  const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": cors } });
+  if (!env.AI) return j({ ok: false, error: "ai-off" }, 503);
+  const buf = await request.arrayBuffer();
+  if (buf.byteLength < 800) return j({ ok: false, error: "empty" }, 400);
+  if (buf.byteLength > 4e6) return j({ ok: false, error: "too-long" }, 413);
+  if (await overLimit(request, env, "sttip", VOICE_LIMIT)) return j({ ok: false, error: "limit" }, 429);
+  const lang = url.searchParams.get("lang") === "am" ? "am" : "en";
+  const u = new Uint8Array(buf); let bin = "";
+  for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  try {
+    const r = await env.AI.run(STT_MODEL, { audio: btoa(bin), language: lang, task: "transcribe", vad_filter: true });
+    return j({ ok: true, text: String((r && r.text) || "").replace(/\s+/g, " ").trim().slice(0, 500) });
+  } catch (e) { return j({ ok: false, error: "stt" }, 502); }
+}
+// Amharic (and English, if a device has no voice) read out loud with Microsoft's neural voices.
+// Needs the secrets AZURE_SPEECH_KEY and AZURE_SPEECH_REGION (e.g. eastus). Answers are cached for 30 days.
+const TTS_VOICE = { am: ["am-ET", "am-ET-MekdesNeural"], en: ["en-US", "en-US-AvaMultilingualNeural"] };
+async function tts(request, env, ctx, cors) {
+  const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": cors } });
+  if (!env.AZURE_SPEECH_KEY) return j({ ok: false, error: "tts-off" }, 503);
+  let b; try { b = JSON.parse(await request.text()); } catch (e) { return j({ ok: false }, 400); }
+  const text = String(b.text || "").replace(/\s+/g, " ").trim().slice(0, 1200), lang = b.lang === "am" ? "am" : "en";
+  if (text.length < 2) return j({ ok: false }, 400);
+  const hh = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(lang + "|" + text));
+  const key = new Request("https://tts.balager.cache/" + [...new Uint8Array(hh)].map(x => x.toString(16).padStart(2, "0")).join(""));
+  const cache = caches.default, hit = await cache.match(key);
+  const send = audio => new Response(audio, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": cors } });
+  if (hit) return send(await hit.arrayBuffer());
+  if (await overLimit(request, env, "ttsip", VOICE_LIMIT)) return j({ ok: false, error: "limit" }, 429);
+  const [xl, voice] = TTS_VOICE[lang], x = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const r = await fetch(`https://${env.AZURE_SPEECH_REGION || "eastus"}.tts.speech.microsoft.com/cognitiveservices/v1`, { method: "POST",
+    headers: { "Ocp-Apim-Subscription-Key": env.AZURE_SPEECH_KEY, "Content-Type": "application/ssml+xml", "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3", "User-Agent": "balager-counter" },
+    body: `<speak version="1.0" xml:lang="${xl}"><voice name="${voice}">${x}</voice></speak>` });
+  if (!r.ok) return j({ ok: false, error: "tts" }, 502);
+  const audio = await r.arrayBuffer();
+  ctx.waitUntil(cache.put(key, new Response(audio, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=2592000" } })));
+  return send(audio);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
@@ -686,6 +737,8 @@ export default {
     if (url.pathname === "/submit" && request.method === "POST") return submit(request, env, cors, ctx);
     if (url.pathname === "/join" && request.method === "POST") return join(request, env, cors);
     if (url.pathname === "/ask" && request.method === "POST") return ask(request, env, cors);
+    if (url.pathname === "/stt" && request.method === "POST") return stt(request, url, env, cors);
+    if (url.pathname === "/tts" && request.method === "POST") return tts(request, env, ctx, cors);
     if (url.pathname === "/news") return newsPublic(env, cors);
     if (url.pathname.startsWith("/inbox")) return inbox(request, url, env, ctx);
     if (url.pathname === "/apps") {
