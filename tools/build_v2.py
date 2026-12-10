@@ -29,20 +29,6 @@ def v2links(html):
     html = html.replace('href="/#', 'href="#')  # v2.js sends these to the right v2 page
     return html
 
-def guides_v2_only(body):
-    """Mesob guide: on v2 only until Bell approves it for the live site.
-    Its section is v2/pages/guides.mesob.html; to go live, move it into
-    pages/guides.main.html (with the jump button and link card) and delete
-    this function."""
-    mesob = (V2 / "pages" / "guides.mesob.html").read_text()
-    body = body.replace('<section class="band" id="remains">', mesob + '<section class="band" id="remains">', 1)
-    body = body.replace('<a class="btn ghost" href="#remains">', '<a class="btn ghost" href="#mesob">Mesob one-stop centres</a><a class="btn ghost" href="#remains">', 1)
-    card = ('<a class="rule glink" href="https://mesobcenter.et/" target="_blank" rel="noopener"><h3>Mesob one-stop centres</h3>'
-            '<p>Government services, required documents, fees and processing times in one place.</p><span class="small">mesobcenter.et ↗</span></a>\n')
-    body = body.replace('<a class="rule glink" href="https://ethiopianembassy.org/duty-free-notes/"', card + '<a class="rule glink" href="https://ethiopianembassy.org/duty-free-notes/"', 1)
-    assert body.count('id="mesob"') == 1 and body.count('mesobcenter.et ↗') == 1
-    return body
-
 # v2.js keeps the same "which section lives on which page" map as app.js
 app = (ROOT / "app.js").read_text()
 pageof = re.search(r"const PAGEOF=\{.*?\};", app).group(0)
@@ -74,8 +60,6 @@ for slug, title in PAGES.items():
         body = (V2 / "pages" / f"{slug}.main.html").read_text()
     else:
         body = (ROOT / "pages" / f"{slug}.main.html").read_text()
-    if slug == "guides":
-        body = guides_v2_only(body)
     h = re.sub(r"<title>.*?</title>", f"<title>{title}</title>", head, count=1)
     h = h.replace('<a class="brand" href="#top"', '<a class="brand" href="/v2/"')
     h = h.replace("<body>", f'<body class="v-page v-{slug}">', 1)

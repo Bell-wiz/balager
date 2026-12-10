@@ -12,7 +12,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGES = {
     "guides": {
         "title": "Guides · ባላገር Balager · Fayda, Yellow Card, power of attorney, moving home",
-        "desc": "Step-by-step guides for Ethiopians abroad: Fayda ID, Yellow Card, telebirr, power of attorney via Digital MoFA, buying a home and the rules for moving home.",
+        "desc": "Step-by-step guides for Ethiopians abroad: Fayda ID, Yellow Card, telebirr, power of attorney via Digital MoFA, Mesob one-stop centres, buying a home and the rules for moving home.",
     },
     "developers": {
         "title": "Real estate developer ratings · ባላገር Balager · Addis Ababa",
