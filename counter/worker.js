@@ -678,8 +678,8 @@ ${view === "approved" ? `<button name="act" value="unpublish">Unpublish</button>
 <form method="post" style="margin:10px 0"><button name="act" value="check">Check the papers now</button></form>${lastRun}<p>${tabs}</p>${srcBar}${(srcSel || tagSel ? rows.map(card).join("") : FEEDS.map(f => { const g = rows.filter(r => r.src === f[0]); return g.length ? `<h2 style="margin:22px 0 4px;font-size:18px">${esc(f[0])} <small style="color:#888;font-weight:400">${g.length}</small></h2>` + g.map(card).join("") : ""; }).join("")) || "<p>Nothing here.</p>"}</main>`);
 }
 
-/* ---------- Selam voice (v2): speech to text and Amharic text to speech ---------- */
-const STT_MODEL = "@cf/openai/whisper-large-v3-turbo", VOICE_LIMIT = 80;
+/* ---------- Selam voice (v2): speech to text and text to speech (Hasab first) ---------- */
+const STT_MODEL = "@cf/openai/whisper-large-v3-turbo", VOICE_LIMIT = 80, HASAB = "https://api.hasab.ai/api";
 async function overLimit(request, env, kind, limit) { // per visitor per day (hashed IP, nothing stored in plain)
   const D = await db(env); if (!D) return false;
   const ip = request.headers.get("CF-Connecting-IP") || "", h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip + today()));
@@ -691,12 +691,23 @@ async function overLimit(request, env, kind, limit) { // per visitor per day (ha
 // the site sends the recording as a plain body (no Content-Type, so no CORS preflight); the audio is not stored
 async function stt(request, url, env, cors) {
   const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": cors } });
-  if (!env.AI) return j({ ok: false, error: "ai-off" }, 503);
   const buf = await request.arrayBuffer();
   if (buf.byteLength < 800) return j({ ok: false, error: "empty" }, 400);
   if (buf.byteLength > 4e6) return j({ ok: false, error: "too-long" }, 413);
   if (await overLimit(request, env, "sttip", VOICE_LIMIT)) return j({ ok: false, error: "limit" }, 429);
   const lang = url.searchParams.get("lang") === "am" ? "am" : "en";
+  if (env.HASAB_API_KEY) { // Hasab: much better Amharic. Falls back to Whisper below if it fails.
+    try {
+      const m = url.searchParams.get("m") || "audio/webm", ext = /mp4|aac|m4a/.test(m) ? "m4a" : /ogg/.test(m) ? "ogg" : "webm";
+      const fd = new FormData();
+      fd.append("audio", new File([buf], "selam." + ext, { type: m.split(";")[0] }));
+      fd.append("source_language", lang === "am" ? "amh" : "en");
+      const r = await fetch(HASAB + "/v1/upload-audio", { method: "POST", headers: { Authorization: "Bearer " + env.HASAB_API_KEY, Accept: "application/json" }, body: fd });
+      const o = await r.json().catch(() => ({}));
+      if (r.ok && typeof o.transcription === "string") return j({ ok: true, text: o.transcription.replace(/\s+/g, " ").trim().slice(0, 500), by: "hasab" });
+    } catch (e) {}
+  }
+  if (!env.AI) return j({ ok: false, error: "ai-off" }, 503);
   const u = new Uint8Array(buf); let bin = "";
   for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
   try {
@@ -704,29 +715,35 @@ async function stt(request, url, env, cors) {
     return j({ ok: true, text: String((r && r.text) || "").replace(/\s+/g, " ").trim().slice(0, 500) });
   } catch (e) { return j({ ok: false, error: "stt" }, 502); }
 }
-// Amharic (and English, if a device has no voice) read out loud with Microsoft's neural voices.
-// Needs the secrets AZURE_SPEECH_KEY and AZURE_SPEECH_REGION (e.g. eastus). Answers are cached for 30 days.
+// Answers read out loud in Selam's voice: Hasab's "Selam" speaker (secret HASAB_API_KEY), or else
+// Microsoft's neural voices (secrets AZURE_SPEECH_KEY and AZURE_SPEECH_REGION). Cached for 30 days.
+// With neither, it answers 503 and the site uses the phone's own voice.
 const TTS_VOICE = { am: ["am-ET", "am-ET-MekdesNeural"], en: ["en-US", "en-US-AvaMultilingualNeural"] };
 async function tts(request, env, ctx, cors) {
   const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": cors } });
-  if (!env.AZURE_SPEECH_KEY) return j({ ok: false, error: "tts-off" }, 503);
+  if (!env.HASAB_API_KEY && !env.AZURE_SPEECH_KEY) return j({ ok: false, error: "tts-off" }, 503);
   let b; try { b = JSON.parse(await request.text()); } catch (e) { return j({ ok: false }, 400); }
   const text = String(b.text || "").replace(/\s+/g, " ").trim().slice(0, 1200), lang = b.lang === "am" ? "am" : "en";
   if (text.length < 2) return j({ ok: false }, 400);
   const hh = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(lang + "|" + text));
-  const key = new Request("https://tts.balager.cache/" + [...new Uint8Array(hh)].map(x => x.toString(16).padStart(2, "0")).join(""));
+  const key = new Request("https://tts.balager.cache/" + (env.HASAB_API_KEY ? "h/" : "a/") + [...new Uint8Array(hh)].map(x => x.toString(16).padStart(2, "0")).join(""));
   const cache = caches.default, hit = await cache.match(key);
-  const send = audio => new Response(audio, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": cors } });
-  if (hit) return send(await hit.arrayBuffer());
+  const send = (audio, type) => new Response(audio, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": cors } });
+  if (hit) return send(await hit.arrayBuffer(), hit.headers.get("Content-Type") || "audio/mpeg");
   if (await overLimit(request, env, "ttsip", VOICE_LIMIT)) return j({ ok: false, error: "limit" }, 429);
+  const keep = (audio, type) => { ctx.waitUntil(cache.put(key, new Response(audio, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=2592000" } }))); return send(audio, type); };
+  if (env.HASAB_API_KEY) {
+    const r = await fetch(HASAB + "/v1/tts/synthesize", { method: "POST", headers: { Authorization: "Bearer " + env.HASAB_API_KEY, "Content-Type": "application/json", Accept: "audio/wav" },
+      body: JSON.stringify({ text, language: lang === "am" ? "amh" : "eng", speaker_name: "Selam", sample_rate: 16000 }) });
+    if (r.ok && /audio/.test(r.headers.get("Content-Type") || "audio")) return keep(await r.arrayBuffer(), "audio/wav");
+    if (!env.AZURE_SPEECH_KEY) return j({ ok: false, error: "tts", status: r.status }, 502);
+  }
   const [xl, voice] = TTS_VOICE[lang], x = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const r = await fetch(`https://${env.AZURE_SPEECH_REGION || "eastus"}.tts.speech.microsoft.com/cognitiveservices/v1`, { method: "POST",
     headers: { "Ocp-Apim-Subscription-Key": env.AZURE_SPEECH_KEY, "Content-Type": "application/ssml+xml", "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3", "User-Agent": "balager-counter" },
     body: `<speak version="1.0" xml:lang="${xl}"><voice name="${voice}">${x}</voice></speak>` });
   if (!r.ok) return j({ ok: false, error: "tts" }, 502);
-  const audio = await r.arrayBuffer();
-  ctx.waitUntil(cache.put(key, new Response(audio, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=2592000" } })));
-  return send(audio);
+  return keep(await r.arrayBuffer(), "audio/mpeg");
 }
 
 export default {
