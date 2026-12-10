@@ -2,8 +2,7 @@
    A mic in Selam's chat opens a call screen: you talk, the worker turns your voice into text
    (/stt, Whisper on Cloudflare), the question goes through Selam's normal chat, and the answer
    is read out loud with captions. Every answer in the chat also gets a "Listen" button.
-   English answers use the phone's own voice; Amharic uses one on the device if there is one,
-   otherwise the worker's /tts (Microsoft Amharic voice). Nothing is voice-only: all of it stays in the chat. */
+   Answers are read in Selam's voice from the worker's /tts (Hasab); the phone's own voice is the fallback. Nothing is voice-only: all of it stays in the chat. */
 (function(){
 const API="https://balager-counter.felleke.workers.dev";
 const $=id=>document.getElementById(id);
@@ -32,15 +31,20 @@ if(window.speechSynthesis&&speechSynthesis.addEventListener)speechSynthesis.addE
 function clean(el){const c=el.cloneNode(true);c.querySelectorAll(".ssrc,.slisten,form,small.sjmsg").forEach(x=>x.remove());
 return c.textContent.replace(/\[\d\]/g,"").replace(/[→←•]/g," ").replace(/\s+/g," ").trim()}
 function hush(){if(speaking){const s=speaking;speaking=null;s.stop()}}
-/* resolves true when done, false if it can't speak on this device */
+/* Selam's own voice comes from the worker (/tts: Hasab's "Selam" speaker). If the worker can't speak a
+   language, the device's voice reads it instead, and we stop asking the worker for that language.
+   Resolves true when done, false if nothing on this device can speak it. */
+const noServer={};
 function speak(text,l){hush();text=text.slice(0,1200);
-return new Promise(async res=>{let done=false;const fin=ok=>{if(done)return;done=true;if(speaking&&speaking.id===id)speaking=null;res(ok)};const id=Math.random();
-const v=window.speechSynthesis&&deviceVoice(l);
-if(v&&(l==="en"||!/^en/i.test(v.lang))){const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.onend=()=>fin(true);u.onerror=()=>fin(true);
-speaking={id,stop:()=>{speechSynthesis.cancel();fin(true)}};speechSynthesis.cancel();speechSynthesis.speak(u);return}
+return new Promise(async res=>{let done=false;const id=Math.random();const fin=ok=>{if(done)return;done=true;if(speaking&&speaking.id===id)speaking=null;res(ok)};
+const device=()=>{const v=window.speechSynthesis&&deviceVoice(l);if(!v)return fin(false);
+const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.onend=()=>fin(true);u.onerror=()=>fin(true);
+speaking={id,stop:()=>{speechSynthesis.cancel();fin(true)}};speechSynthesis.cancel();speechSynthesis.speak(u)};
+if(noServer[l])return device();
 speaking={id,stop:()=>{player.pause();fin(true)}};
-try{const r=await fetch(API+"/tts",{method:"POST",body:JSON.stringify({text,lang:l})});if(done)return;if(!r.ok)return fin(false);
-const url=URL.createObjectURL(await r.blob());if(done)return;player.src=url;player.onended=()=>fin(true);player.onerror=()=>fin(false);await player.play()}catch(e){fin(false)}})}
+try{const r=await fetch(API+"/tts",{method:"POST",body:JSON.stringify({text,lang:l})});if(done)return;
+if(!r.ok){if(r.status===503)noServer[l]=true;return device()}
+const url=URL.createObjectURL(await r.blob());if(done)return;player.src=url;player.onended=()=>fin(true);player.onerror=()=>device();await player.play()}catch(e){if(!done)device()}})}
 
 /* ---- "Listen" on every answer ---- */
 function addListen(m){if(m.querySelector(".slisten")||m.classList.contains("typing"))return;
