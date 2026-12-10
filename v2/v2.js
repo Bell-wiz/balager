@@ -24,5 +24,8 @@ set(root.dataset.theme==="dark");if(b)b.addEventListener("click",()=>set(root.da
 
 /* count plays of the intro video (it's a plain <video> with its own controls) */
 const iv=document.querySelector("#vvideo video");if(iv)iv.addEventListener("play",()=>{window.bev&&bev("intro_video")},{once:true});
+/* the news ribbon sticks right under the header (the live CSS assumes the taller live header) */
+const hdr=document.querySelector("header.top"),rib=document.getElementById("nribbon");
+const pin=()=>{if(hdr&&rib)rib.style.top=hdr.offsetHeight+"px"};pin();addEventListener("resize",pin,{passive:true});
 fixHash();
 })();
