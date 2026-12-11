@@ -31,7 +31,7 @@ html[data-theme=dark] .iconbtn .moon{display:none}
 .v-hero{position:relative;overflow:hidden}
 .v-scene{position:absolute;inset:0;width:100%;height:100%}
 .v-in{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(28px,5vw,72px);align-items:center;max-width:1160px;margin:0 auto;padding:clamp(48px,7vw,96px) max(5vw,18px) clamp(80px,9vw,130px)}
-.v-hero h1{font-size:clamp(40px,5.6vw,68px);color:var(--ink)}
+.v-hero h1{font-size:clamp(32px,4.2vw,50px);color:var(--ink)}
 .v-lede{font-size:clamp(17px,1.6vw,20px);color:var(--mute);max-width:34ch;margin:18px 0 0;line-height:1.5}
 .v-pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;margin:0 0 22px;max-width:100%}
 .v-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
