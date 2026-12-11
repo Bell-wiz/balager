@@ -48,14 +48,16 @@ if(cv&&vid){cv.addEventListener("click",()=>{cv.hidden=true;vid.play().catch(()=
 
 /* best rate today: amount buttons, and each app's rate and fee beside it */
 const am=$("vamts"),ha=$("hamt"),src=$("amts"),mt=$("mtable");
-if(am&&ha&&src){const val=t=>+t.replace(/[^0-9.]/g,"");
+if(am&&ha&&src){/* (preset buttons: kept for a page that has #vamts) */const val=t=>+t.replace(/[^0-9.]/g,"");
 const draw=()=>{const sym=txt($("hsym"))||"$",list=[val(ha.value)].concat([...src.querySelectorAll("button")].map(b=>val(b.textContent))).filter((v,i,a)=>v>0&&a.indexOf(v)===i).sort((a,b)=>a-b),cur=val(ha.value);
 am.innerHTML=list.map(v=>`<button type="button" aria-pressed="${v===cur}" data-v="${v}">${sym}${v.toLocaleString("en-US")}</button>`).join("")};
 am.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;ha.value=b.dataset.v;ha.dispatchEvent(new Event("input"));draw()});
 new MutationObserver(draw).observe(src,{childList:true});draw();
+}
+
 const rows=$("herorows"),addRate=()=>{if(!mt)return;const note={};mt.querySelectorAll("tr").forEach(tr=>{const td=tr.querySelectorAll("td");if(td.length===4)note[txt(td[0].querySelector("b"))]=txt(td[2])});
 rows.querySelectorAll(".hrow").forEach(r=>{if(r.querySelector(".v-rate"))return;const n=txt(r.querySelector("b"));if(note[n]){const s=document.createElement("em");s.className="v-rate";s.textContent="Rate "+note[n];r.querySelector("span").appendChild(s);const sm=r.querySelector("small");if(sm)sm.hidden=true}})};
-if(rows){new MutationObserver(addRate).observe(rows,{childList:true});new MutationObserver(addRate).observe(mt,{childList:true});addRate()}}
+if(rows&&mt){new MutationObserver(addRate).observe(rows,{childList:true});new MutationObserver(addRate).observe(mt,{childList:true});addRate()}
 
 /* developer ratings: the top four with a grade, one card each */
 const vd=$("vdevs"),dv=$("devs");

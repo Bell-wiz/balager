@@ -284,8 +284,6 @@ html:not([data-theme=dark]) #selamBtn small{color:var(--mute)}
 header.top{background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
 #selam,#snudge{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 /* Simple mode: bigger and gold, v1 colours */
-header.top .simplebtn{background:#f5c542;border-color:#f5c542;color:#1a1405;font-size:15px;min-height:44px;padding:0 18px;font-weight:700}
-header.top .simplebtn:hover{background:#ffd45c}
 .v-wahdr{color:#25d366!important}
 /* introduction: words left, video right */
 .v-hero .v-in{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-bottom:clamp(56px,6vw,88px)}
@@ -297,8 +295,7 @@ header.top .simplebtn:hover{background:#ffd45c}
 .v-cover-logo{font:700 clamp(54px,7vw,84px)/1 "Noto Sans Ethiopic",sans-serif;color:#f5c542}
 .v-cover-t{font:600 clamp(17px,1.8vw,22px) Sora,Inter,sans-serif;color:#f2f1ec;margin-top:6px}
 .v-cover-am{font:500 14px "Noto Sans Ethiopic",sans-serif;color:rgba(242,241,236,.7)}
-.v-cover .v-play{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#f5c542;color:#0b0f0c;margin:14px 0 4px;box-shadow:0 0 0 8px rgba(245,197,66,.18)}
-.v-cover .v-play svg{margin-left:3px}
+.v-cover .v-play{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#f5c542;color:#0b0f0c;margin:14px 0 4px;padding:0;flex:none;box-shadow:0 0 0 8px rgba(245,197,66,.18)}
 .v-watch{font:600 13px Inter,sans-serif;color:rgba(242,241,236,.8);letter-spacing:.02em}
 .v-cover:hover .v-play{transform:scale(1.05)}.v-cover .v-play{transition:transform .2s}
 /* best rate today: one row */
@@ -375,10 +372,10 @@ header.top .simplebtn:hover{background:#ffd45c}
 .v-langs{background:none;border:0;padding:0;color:var(--mute);font:500 14px Inter,"Noto Sans Ethiopic",sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:1100px){.v-devs{grid-template-columns:repeat(2,minmax(0,1fr))}.v-stats4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.v-hero .v-in{grid-template-columns:1fr}.v-bestrows,.v-svcs,.v-comm{grid-template-columns:1fr}.v-bestrows .hrow{flex-direction:row;align-items:center}.v-bestrows .hrow strong{font-size:22px}.v-bestrows .hrow strong::after{content:" birr"}}
-@media(max-width:600px){.v-devs,.v-stats4{grid-template-columns:1fr}header.top .simplebtn{font-size:14px;padding:0 14px}}
+@media(max-width:600px){.v-devs,.v-stats4{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.v-cover .v-play{transition:none}}
 @media(max-width:600px){.v-wahdr{display:none!important}}
-@media(min-width:1001px) and (max-width:1439px){.v-wahdr{display:none!important}header.top .simplebtn{font-size:14px;padding:0 14px}}
+@media(min-width:1001px) and (max-width:1439px){.v-wahdr{display:none!important}}
 /* developer ratings page cards (v2 brief): colour by level, last checked, see evidence */
 .v-developers .devs button .gr circle+circle{stroke:#8d958f}
 .v-developers .devs button.strong .gr circle+circle{stroke:#f5c542}
@@ -396,3 +393,23 @@ header.top .simplebtn:hover{background:#ffd45c}
 .v-developers .grades span:nth-child(3) i{background:#8d958f!important;color:#fff}
 .v-developers .grades span:nth-child(4) i{background:#e0533d!important;color:#fff}
 .v-developers .devs button .gr circle:first-child{stroke:var(--line)}
+
+/* Bell, 11 Dec: v1 Simple mode button back (gold outline, gold text) */
+header.top .simplebtn{background:transparent;border:1px solid rgba(245,197,66,.6);color:#f5c542}
+:root:not([data-theme=dark]) header.top .simplebtn{border-color:var(--goldd);color:var(--goldd)}
+header.top .simplebtn:hover{background:rgba(245,197,66,.1)}
+/* Bell, 11 Dec: v1 calculator back, type an amount and the three update as you type */
+.v-youSend{display:inline-flex;align-items:center;gap:10px;font:600 15px Inter,sans-serif;color:var(--mute)}
+.v-amtbox{display:inline-flex;align-items:center;gap:2px;border:1.5px solid var(--goldd);border-radius:12px;padding:0 12px;min-height:48px;background:var(--card)}
+.v-amtbox span{font:700 22px Sora,sans-serif;color:var(--ink)}
+.v-amtbox input{width:110px;border:0;background:transparent;color:var(--ink);font:700 22px Sora,sans-serif;padding:6px 0;outline:none}
+.v-amtbox:focus-within{box-shadow:0 0 0 3px rgba(245,197,66,.25)}
+.v-best .v-from select{min-height:48px}
+/* second best: a very light green-gold tint */
+.v-bestrows .hrow:nth-child(2){background:#f3f8e6;border-color:#dfe9c4}
+:root[data-theme=dark] .v-bestrows .hrow:nth-child(2){background:rgba(190,220,120,.07);border-color:rgba(190,220,120,.22)}
+@media(max-width:900px){.v-cover .v-play{margin:10px 0 4px;width:54px;height:54px;font-size:inherit}}
+@media(max-width:600px){.v-cover{gap:2px;padding:10px}.v-cover-logo{font-size:40px}.v-cover-t{font-size:16px;margin-top:2px}.v-cover-am{font-size:12px}.v-cover .v-play{width:46px;height:46px;margin:8px 0 2px;box-shadow:0 0 0 6px rgba(245,197,66,.18)}.v-watch{font-size:12px}}
+/* room for the longer "Simple mode · ቀላል" label */
+@media(min-width:1001px) and (max-width:1079px){.menu a,.mt{padding:8px 6px}}
+@media(min-width:1280px) and (max-width:1365px){.menu a,.mt{padding-inline:9px}.simplebtn.navs{padding:0 12px}.navin{gap:8px}}
