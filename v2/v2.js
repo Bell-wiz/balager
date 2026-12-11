@@ -88,3 +88,11 @@ b.classList.add(!graded?"none":p>=70?"strong":p>=55?"avg":"weak");
 const f=document.createElement("span");f.className="v-devfoot";f.innerHTML=`<span>${checked[n]?"Last checked "+checked[n]:""}</span><span class="v-ev">See evidence →</span>`;b.appendChild(f)});
 new MutationObserver(deco).observe(dv,{childList:true});deco();
 });
+
+/* ---------- Community: recommend an inspector (sent by email, like the question form) ---------- */
+document.addEventListener("DOMContentLoaded",()=>{
+const f=document.getElementById("rform");if(!f)return;const v=id=>(document.getElementById(id)||{}).value.trim();
+f.addEventListener("submit",e=>{e.preventDefault();window.bev&&bev("inspector_recommend",1);
+location.href="mailto:hello@balagerhub.com?subject="+encodeURIComponent("Inspector recommendation: "+v("xname"))+"&body="+encodeURIComponent(`Name: ${v("xname")}\nCity: ${v("xcity")}\nPhone / WhatsApp: ${v("xphone")}\n`);
+const m=document.getElementById("rmsg");if(m)m.textContent="Your email app should open with it ready. Press Send. If nothing opens, email it to hello@balagerhub.com."});
+});

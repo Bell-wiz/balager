@@ -413,3 +413,7 @@ header.top .simplebtn:hover{background:rgba(245,197,66,.1)}
 /* room for the longer "Simple mode · ቀላል" label */
 @media(min-width:1001px) and (max-width:1079px){.menu a,.mt{padding:8px 6px}}
 @media(min-width:1280px) and (max-width:1365px){.menu a,.mt{padding-inline:9px}.simplebtn.navs{padding:0 12px}.navin{gap:8px}}
+/* recommend an inspector (Bell, 11 Dec) */
+.v-recform{max-width:640px;margin:0 auto}
+.v-vetnote{margin:4px 0 6px;padding:12px 16px;border-radius:12px;border-left:4px solid var(--goldd);background:var(--soft);color:var(--ink);font-size:15px;line-height:1.5}
+.v-vetnote b{color:var(--goldd)}
