@@ -379,3 +379,20 @@ header.top .simplebtn:hover{background:#ffd45c}
 @media(prefers-reduced-motion:reduce){.v-cover .v-play{transition:none}}
 @media(max-width:600px){.v-wahdr{display:none!important}}
 @media(min-width:1001px) and (max-width:1439px){.v-wahdr{display:none!important}header.top .simplebtn{font-size:14px;padding:0 14px}}
+/* developer ratings page cards (v2 brief): colour by level, last checked, see evidence */
+.v-developers .devs button .gr circle+circle{stroke:#8d958f}
+.v-developers .devs button.strong .gr circle+circle{stroke:#f5c542}
+.v-developers .devs button.weak .gr circle+circle{stroke:#e0533d}
+.v-developers .devs button.none .gr circle+circle{stroke:transparent}
+.v-developers .devs button .gr>span{font-weight:700}
+.v-developers .devs button.strong .gr>span{color:var(--goldd)}
+.v-developers .devs button.weak .gr>span{color:#e0533d}
+.v-developers .devs .chip{display:none}
+.v-devfoot{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+.v-ev{font-weight:600;font-size:13px;color:var(--accent);white-space:nowrap}
+.v-developers .devs button[aria-pressed=true]{border-color:var(--goldd)}
+/* legend in the same three levels as the cards */
+.v-developers .grades span:nth-child(1) i,.v-developers .grades span:nth-child(2) i{background:#f5c542!important;color:#1a1405}
+.v-developers .grades span:nth-child(3) i{background:#8d958f!important;color:#fff}
+.v-developers .grades span:nth-child(4) i{background:#e0533d!important;color:#fff}
+.v-developers .devs button .gr circle:first-child{stroke:var(--line)}
