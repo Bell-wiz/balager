@@ -278,6 +278,6 @@ html:not([data-theme=dark]) #selamBtn small{color:var(--mute)}
 @media(max-width:900px){.v-hero .v-lede{font-size:16px}.v-hero .v-lede.v-lead1{font-size:18px}}
 /* rates ticker at the bottom of the hero, under the trust row (Bell, 11 Dec 2026) */
 .v-hero .v-in{padding-bottom:28px}
-.v-hero .v-hticker{position:relative;max-width:1160px;margin:0 auto clamp(36px,4vw,56px);width:calc(100% - 2*max(5vw,18px));border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--mute);-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.v-hero .v-hticker{position:relative;width:100%;margin:0 0 clamp(36px,4vw,56px);border-block:1px solid var(--line);background:var(--card);color:var(--mute)}
 .v-hero .v-hticker .tr{padding:11px 0}
 .v-hero .v-hticker b{color:var(--ink)}
