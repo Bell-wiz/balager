@@ -86,3 +86,12 @@ b.classList.add(!graded?"none":p>=70?"strong":p>=55?"avg":"weak");
 const f=document.createElement("span");f.className="v-devfoot";f.innerHTML=`<span>${checked[n]?"Last checked "+checked[n]:""}</span><span class="v-ev">See evidence →</span>`;b.appendChild(f)});
 new MutationObserver(deco).observe(dv,{childList:true});deco();
 });
+
+/* ---------- Community: become or recommend an inspector (sent by email, like the question form) ---------- */
+document.addEventListener("DOMContentLoaded",()=>{
+const v=id=>(document.getElementById(id)||{}).value||"",mail=(subj,body,msg)=>{location.href="mailto:hello@balagerhub.com?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(body);const m=document.getElementById(msg);if(m)m.textContent="Your email app should open with it ready. Press Send. If nothing opens, email it to hello@balagerhub.com."};
+const fi=document.getElementById("iform");if(fi)fi.addEventListener("submit",e=>{e.preventDefault();window.bev&&bev("inspector_apply",1);
+mail("Inspector application: "+v("iname").trim(),`Name: ${v("iname")}\nPhone / WhatsApp: ${v("iphone")}\nCity and areas: ${v("icity")}\nValid ID: ${v("iid")}\nBackground: ${v("ibg")||"(not given)"}\n\nWriting test:\n${v("itest")}\n\nReference: ${v("rname")}, ${v("rphone")} (${v("rrel")})\nNo work for developers, brokers or sellers: yes\n`,"imsg")});
+const fr=document.getElementById("rform");if(fr)fr.addEventListener("submit",e=>{e.preventDefault();window.bev&&bev("inspector_recommend",1);
+mail("Inspector recommendation: "+v("xname").trim(),`Name: ${v("xname")}\nPhone / WhatsApp: ${v("xphone")}\nCity: ${v("xcity")}\n\nWhy I trust them:\n${v("xwhy")}\n`,"rmsg")});
+});
