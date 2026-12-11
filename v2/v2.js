@@ -29,3 +29,43 @@ const hdr=document.querySelector("header.top"),rib=document.getElementById("nrib
 const pin=()=>{if(hdr&&rib)rib.style.top=hdr.offsetHeight+"px"};pin();addEventListener("resize",pin,{passive:true});
 fixHash();
 })();
+
+/* ---------- homepage blocks from the v2 brief (Dec 2026). Run once the shared app.js has set up ---------- */
+(function(){
+/* the live site's "What's new" also asks the worker: give up on it after 5 s so the panel never sits on "Loading…" */
+const f0=window.fetch;window.fetch=(u,o)=>{if(typeof u==="string"&&u.includes("workers.dev/news")&&window.AbortController){const c=new AbortController();setTimeout(()=>c.abort(),5000);return f0(u,Object.assign({},o,{signal:c.signal}))}return f0(u,o)};
+/* "Be a member" in Selam's nudge goes to the v2 Community page, not the live homepage */
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#snmem")&&!document.getElementById("member")){e.stopImmediatePropagation();location.href="/v2/community#member"}},true);
+
+document.addEventListener("DOMContentLoaded",()=>{
+const $=id=>document.getElementById(id);
+/* app.js keeps its data inside a block, so read what it renders into hidden holders (#amts, #mtable, #devs) */
+const txt=el=>el?el.textContent.trim():"";
+
+/* video: a clean cover; the file loads only when someone presses play */
+const cv=document.querySelector(".v-cover"),vid=document.querySelector("#vvideo video");
+if(cv&&vid){cv.addEventListener("click",()=>{cv.hidden=true;vid.play().catch(()=>{});vid.focus()});vid.addEventListener("play",()=>{cv.hidden=true;window.bev&&bev("intro_video")},{once:true})}
+
+/* best rate today: amount buttons, and each app's rate and fee beside it */
+const am=$("vamts"),ha=$("hamt"),src=$("amts"),mt=$("mtable");
+if(am&&ha&&src){const val=t=>+t.replace(/[^0-9.]/g,"");
+const draw=()=>{const sym=txt($("hsym"))||"$",list=[val(ha.value)].concat([...src.querySelectorAll("button")].map(b=>val(b.textContent))).filter((v,i,a)=>v>0&&a.indexOf(v)===i).sort((a,b)=>a-b),cur=val(ha.value);
+am.innerHTML=list.map(v=>`<button type="button" aria-pressed="${v===cur}" data-v="${v}">${sym}${v.toLocaleString("en-US")}</button>`).join("")};
+am.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;ha.value=b.dataset.v;ha.dispatchEvent(new Event("input"));draw()});
+new MutationObserver(draw).observe(src,{childList:true});draw();
+const rows=$("herorows"),addRate=()=>{if(!mt)return;const note={};mt.querySelectorAll("tr").forEach(tr=>{const td=tr.querySelectorAll("td");if(td.length===4)note[txt(td[0].querySelector("b"))]=txt(td[2])});
+rows.querySelectorAll(".hrow").forEach(r=>{if(r.querySelector(".v-rate"))return;const n=txt(r.querySelector("b"));if(note[n]){const s=document.createElement("em");s.className="v-rate";s.textContent="Rate "+note[n];r.querySelector("span").appendChild(s);const sm=r.querySelector("small");if(sm)sm.hidden=true}})};
+if(rows){new MutationObserver(addRate).observe(rows,{childList:true});new MutationObserver(addRate).observe(mt,{childList:true});addRate()}}
+
+/* developer ratings: the top four with a grade, one card each */
+const vd=$("vdevs"),dv=$("devs");
+if(vd&&dv){const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cards=[...dv.querySelectorAll("button")].map(b=>{const f=b.querySelector(".fact").cloneNode(true),graded=!!f.querySelector(".chip")&&!/Not enough/.test(txt(f.querySelector(".chip")));f.querySelectorAll(".chip").forEach(c=>c.remove());return {n:txt(b.querySelector("b")),pct:+txt(b.querySelector(".gr>span"))||0,m:txt(b.querySelector(".meta")),f:txt(f),graded}}).filter(d=>d.graded).slice(0,4);
+const lvl=p=>p>=70?"strong":p>=55?"avg":"weak";
+vd.innerHTML=cards.map(d=>`<article class="v-dev ${lvl(d.pct)}"><div class="v-dev-top"><h3>${esc(d.n)}</h3><span class="v-score"><b>${d.pct}</b>/100</span></div><div class="v-bar" role="img" aria-label="Score ${d.pct} out of 100"><i style="width:${d.pct}%"></i></div><p class="v-dev-m">${esc(d.m)}</p><p class="v-dev-f">${esc(d.f)}</p><div class="v-dev-b"><span>Scored from public records</span><a href="/v2/developers#ratings">See evidence →</a></div></article>`).join("")}
+
+/* homepage membership: carry the email to the full form on the Community page */
+const mf=$("vmem");if(mf)mf.addEventListener("submit",e=>{e.preventDefault();const v=mf.querySelector("input").value.trim();location.href="/v2/community?e="+encodeURIComponent(v)+"#member"});
+const me=$("memail"),qe=new URLSearchParams(location.search).get("e");if(me&&qe&&!me.value)me.value=qe;
+});
+})();
