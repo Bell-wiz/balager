@@ -268,3 +268,11 @@ html:not([data-theme=dark]) #selamBtn small{color:var(--mute)}
 .svpriv{font-size:12px;color:var(--nmute);text-align:center;padding:0 12px 10px}
 .svoice button:focus-visible,.smic:focus-visible,.slisten:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.svbars i{transition:none}.svoice[data-mode=speak] .svav .av{animation:none}}
+
+/* hero words from the live site (Bell, 11 Dec 2026) */
+.v-hero .v-lede{max-width:44ch;font-size:17px;margin-top:12px}
+.v-hero .v-lede.v-lead1{font:600 19px Sora,Inter,sans-serif;color:var(--ink);margin-top:20px}
+.v-hero .v-lede.v-gold{color:var(--goldd);font-weight:600}
+.v-meaning{margin:14px 0 0;font-size:14px;color:var(--mute)}
+.v-meaning b{font-family:"Noto Sans Ethiopic",sans-serif;color:var(--goldd);margin-right:4px}
+@media(max-width:900px){.v-hero .v-lede{font-size:16px}.v-hero .v-lede.v-lead1{font-size:18px}}
