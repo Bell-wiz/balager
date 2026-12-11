@@ -69,3 +69,20 @@ const mf=$("vmem");if(mf)mf.addEventListener("submit",e=>{e.preventDefault();con
 const me=$("memail"),qe=new URLSearchParams(location.search).get("e");if(me&&qe&&!me.value)me.value=qe;
 });
 })();
+
+/* ---------- developer ratings page: one clear card per developer (v2 brief) ---------- */
+document.addEventListener("DOMContentLoaded",()=>{
+const dv=document.getElementById("devs"),dd=document.getElementById("ddetail");if(!dv||!dd||dv.hidden)return;
+const MON={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11},checked={};
+/* the newest dated item in each developer's evidence trail: open each card's detail once, quietly */
+const siv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(){};
+const btns=()=>[...dv.querySelectorAll("button")],sel=Math.max(0,btns().findIndex(b=>b.getAttribute("aria-pressed")==="true"));
+btns().forEach((_,i)=>{const b=btns()[i];if(!b)return;const n=(b.querySelector("b")||{}).textContent;b.click();let best=null;
+dd.querySelectorAll(".trail .d").forEach(x=>{const m=/(\d{1,2}) (\w{3}) (\d{4})/.exec(x.textContent);if(m&&MON[m[2]]!=null){const t=new Date(+m[3],MON[m[2]],+m[1]);if(!best||t>best)best=t}});
+if(best)checked[n]=best.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})});
+if(btns()[sel])btns()[sel].click();Element.prototype.scrollIntoView=siv;
+const deco=()=>btns().forEach(b=>{if(b.dataset.v2)return;b.dataset.v2=1;const n=(b.querySelector("b")||{}).textContent,p=+((b.querySelector(".gr>span")||{}).textContent)||0,graded=!/Not enough/.test(b.textContent);
+b.classList.add(!graded?"none":p>=70?"strong":p>=55?"avg":"weak");
+const f=document.createElement("span");f.className="v-devfoot";f.innerHTML=`<span>${checked[n]?"Last checked "+checked[n]:""}</span><span class="v-ev">See evidence →</span>`;b.appendChild(f)});
+new MutationObserver(deco).observe(dv,{childList:true});deco();
+});
