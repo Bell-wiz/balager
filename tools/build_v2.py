@@ -11,14 +11,24 @@ import pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 V2 = ROOT / "v2"
+import sys
+sys.path.insert(0, str(ROOT / "tools"))
+import seo
+# title and search/share description of each page (the home page's are in v2/index.html)
 PAGES = {
-    "guides": "Guides · ባላገር Balager",
-    "developers": "Real estate developer ratings · ባላገር Balager",
-    "services": "Our services · ባላገር Balager",
-    "privacy": "Privacy · ባላገር Balager",
+    "guides": ("Guides for Ethiopians abroad: Fayda, Yellow Card, power of attorney · Balagerhub",
+               "Step-by-step guides for Ethiopians abroad: Fayda ID, Yellow Card, telebirr, power of attorney via Digital MoFA, Mesob one-stop centres, buying a home and the rules for moving home."),
+    "developers": ("Addis Ababa real estate developer ratings · Balagerhub",
+                   "Independent ratings of Addis Ababa real estate developers for Ethiopians abroad: scores out of 100 from court records, licences, handover history and site visits, plus real buyer stories."),
+    "services": ("Contract review and site visits in Ethiopia · Balagerhub",
+                 "Independent help on the ground for Ethiopians abroad: contract review by a verified lawyer, site verification visits by an inspector, and Balagerhub plans and prices."),
+    "privacy": ("Privacy · Balagerhub",
+                "How Balagerhub handles your data: what we collect, why, and how to ask us to delete it."),
     # pages that exist only in v2; their bodies are in v2/pages/
-    "rates": "Exchange rates · how many birr arrive · ባላገር Balager",
-    "community": "Community questions and membership · ባላገር Balager",
+    "rates": ("USD to ETB today: how many birr arrive with each app and bank · Balagerhub",
+              "Compare today's dollar to birr rates from remittance apps and Ethiopian banks, after fees: see which one puts the most birr in your family's hands."),
+    "community": ("Community questions and membership · Balagerhub",
+                  "Ask Ethiopians abroad who have done it: sending money, buying property and paperwork at home. Share your experience and join Balagerhub."),
 }
 
 def v2links(html):
@@ -50,7 +60,7 @@ for name in ("v2.css", "v2.js", "voice.js"):
 
 head = home[: home.index("<main>")]
 tail = home[home.index('<footer class="v-foot"'):]
-for slug, title in PAGES.items():
+for slug, (title, desc) in PAGES.items():
     if slug == "privacy":
         src = (ROOT / "privacy.html").read_text()
         body = src[src.index("<main>") + 6: src.index("</main>")]
@@ -60,7 +70,7 @@ for slug, title in PAGES.items():
         body = (V2 / "pages" / f"{slug}.main.html").read_text()
     else:
         body = (ROOT / "pages" / f"{slug}.main.html").read_text()
-    h = re.sub(r"<title>.*?</title>", f"<title>{title}</title>", head, count=1)
+    h = seo.page(head, f"{seo.SITE}/v2/{slug}", title, desc)
     h = h.replace('<a class="brand" href="#top"', '<a class="brand" href="/v2/"')
     h = h.replace("<body>", f'<body class="v-page v-{slug}">', 1)
     (V2 / f"{slug}.html").write_text(h + "<main>\n" + v2links(body) + "</main>\n\n" + tail)

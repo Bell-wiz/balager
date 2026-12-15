@@ -24,3 +24,6 @@ It uses the live `app.js` and `style.css`, so the rate table, hero calculator, S
 
 ## Going live
 Merging this folder to `main` publishes it at balagerhub.com/v2/ (marked noindex) without touching the live pages. Switching the live site over is a separate step, only when Bell says so.
+
+## Search (SEO) at the switch
+Every v2 page already carries its own title, description, share picture (`v2/media/og.png`, 1200x630) and Organization/WebSite data, set by `tools/seo.py`. When v2 moves to the site root: remove `<meta name="robots" content="noindex">`, change the canonical and `og:url` addresses from `/v2/...` to the root addresses, add `/rates` and `/community` to `sitemap.xml`, and redirect old links (`/#money` and so on) to the new pages.

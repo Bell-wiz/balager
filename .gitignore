@@ -2,3 +2,4 @@
 !*.keystore.enc
 android/app/build/
 android/.gradle/
+tools/__pycache__/
