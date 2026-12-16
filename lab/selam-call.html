@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Call Selam (test) · Balagerhub</title>
+<link rel="icon" href="/icon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&family=Noto+Sans+Ethiopic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Test page for Selam's live voice call. Not linked from the site; robots.txt keeps it out of search. */
+:root{color-scheme:dark;--bg:#0b0d10;--p:#13161b;--p2:#1a1e25;--line:#2a2f38;--ink:#eef0f3;--mute:#9aa3b0;--gold:#f5c542}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg) radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.2px) 0 0/22px 22px;color:var(--ink);font:16px/1.55 Inter,"Noto Sans Ethiopic",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center}
+.top{width:100%;max-width:560px;display:flex;align-items:center;gap:10px;padding:16px 18px}
+.top a{color:var(--ink);text-decoration:none;font:700 17px Sora,sans-serif;display:flex;align-items:center;gap:8px}
+.top a img{border-radius:8px}
+.tag{margin-left:auto;font-size:12.5px;color:var(--gold);border:1px solid rgba(245,197,66,.4);border-radius:999px;padding:3px 10px}
+.call{width:min(560px,100%);flex:1;display:flex;flex-direction:column;padding:0 14px 16px}
+.card{flex:1;min-height:540px;background:radial-gradient(120% 70% at 50% 34%,#1d1a0e 0%,var(--p) 62%);border:1px solid var(--line);border-radius:24px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.head b{font:600 16px Sora,sans-serif;display:block}.head small{color:var(--mute);font-size:13px}
+.lang{margin-left:auto;display:flex;gap:6px}
+.lang button{min-height:40px;min-width:48px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mute);padding:0 12px;cursor:pointer;font:500 14px Inter,"Noto Sans Ethiopic",sans-serif}
+.lang button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#141814}
+.body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;text-align:center}
+.av{width:108px;height:108px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#078930;box-shadow:0 0 0 6px rgba(245,197,66,.14),0 0 40px rgba(245,197,66,.22);transition:box-shadow .3s}
+.av svg{width:162px;flex:none}
+[data-state=speaking] .av{box-shadow:0 0 0 12px rgba(245,197,66,.12),0 0 60px rgba(245,197,66,.4)}
+.bars{display:flex;gap:6px;align-items:center;height:72px}
+.bars i{width:7px;height:8px;border-radius:4px;background:var(--gold);transition:height .09s}
+[data-state=listening] .bars i{background:var(--ink)}
+.state{font:600 16px Sora,"Noto Sans Ethiopic",sans-serif;color:var(--gold);min-height:24px}
+.cap{width:100%;max-width:420px;min-height:110px}
+.cap p{margin:0 0 10px}.cap .you{color:var(--mute);font-size:15px}.cap .sel{font-size:17px}
+.ctl{display:flex;gap:10px;justify-content:center;padding:16px;border-top:1px solid var(--line)}
+.ctl button{min-height:52px;border-radius:999px;padding:0 26px;font:600 15px Inter,"Noto Sans Ethiopic",sans-serif;cursor:pointer;border:1px solid var(--line)}
+.go{background:var(--gold);border-color:var(--gold);color:#141814;min-width:170px}
+.end{background:#da121a;border-color:#da121a;color:#fff}
+.mute{background:var(--p2);color:var(--ink)}
+.mute[aria-pressed=true]{background:#3a2a10;border-color:var(--gold);color:var(--gold)}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.note{color:var(--mute);font-size:13px;text-align:center;margin:12px 6px 0}
+@media(prefers-reduced-motion:reduce){.bars i,.av{transition:none}}
+</style>
+</head>
+<body>
+<div class="top"><a href="/"><img src="/icon-48.png" width="28" height="28" alt="">Balagerhub</a><span class="tag">Test · not public</span></div>
+<main class="call">
+<div class="card" id="card" data-state="idle">
+<div class="head">
+<div><b>Selam <span lang="am">ሰላም</span></b><small id="timer">Voice call · up to 5 minutes</small></div>
+<div class="lang" role="group" aria-label="Language"><button type="button" data-l="am" lang="am" aria-pressed="true">አማርኛ</button><button type="button" data-l="en" aria-pressed="false">English</button></div>
+</div>
+<div class="body">
+<div class="av" aria-hidden="true"><svg viewBox="0 0 30 20"><rect width="30" height="6.67" fill="#078930"/><rect y="6.67" width="30" height="6.67" fill="#FCDD09"/><rect y="13.33" width="30" height="6.67" fill="#DA121A"/><circle cx="15" cy="10" r="5" fill="#0F47AF"/><path d="M15 6.4 16.1 9.6H19.4L16.7 11.6 17.7 14.8 15 12.9 12.3 14.8 13.3 11.6 10.6 9.6H13.9Z" fill="none" stroke="#FCDD09" stroke-width=".7"/></svg></div>
+<div class="bars" id="bars" aria-hidden="true"></div>
+<div class="state" id="state" aria-live="polite"></div>
+<div class="cap" aria-live="polite"><p class="you" id="you"></p><p class="sel" id="sel"></p></div>
+</div>
+<div class="ctl"><button type="button" class="go" id="go"></button><button type="button" class="mute" id="mute" aria-pressed="false" hidden></button><button type="button" class="end" id="end" hidden></button></div>
+</div>
+<p class="note" id="note"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.0/dist/livekit-client.umd.js"></script>
+<script>
+{
+const API="https://balager-counter.felleke.workers.dev";
+const LK=window.LivekitClient;
+const T={am:{idle:"ይደውሉና በአማርኛ ይናገሩ",connecting:"ሰላምን በመጥራት ላይ…",initializing:"ሰላም እየተዘጋጀች ነው…",listening:"እያዳመጥኩ ነው፤ ይናገሩ",thinking:"እያሰብኩ ነው…",speaking:"ሰላም እየተናገረች ነው",ended:"ጥሪው አልቋል",go:"ሰላምን ይደውሉ",end:"ጨርስ",mute:"ድምፅ አጥፋ",unmute:"ድምፅ አብራ",you:"እርስዎ",
+noagent:"ሰላም አልመጣችም። ትንሽ ቆይተው ይሞክሩ።",off:"የድምፅ ጥሪው ገና አልበራም።",limit:"ለዛሬ የጥሪ ገደብ ደርሷል።",nomic:"ማይክሮፎኑን መጠቀም አልቻልኩም። በብራውዘርዎ ይፍቀዱ።",err:"ይቅርታ፣ ጥሪው አልተሳካም። እንደገና ይሞክሩ።",
+note:"ሙከራ ነው። ድምፅዎ ወደ ጽሑፍ ተቀይሮ ለመልሱ ብቻ ይውላል፤ አይቀመጥም። መረጃ ብቻ ነው፣ የሕግ ምክር አይደለም።"},
+en:{idle:"Call and just talk",connecting:"Calling Selam…",initializing:"Selam is getting ready…",listening:"Listening, go ahead",thinking:"Thinking…",speaking:"Selam is speaking",ended:"Call ended",go:"Call Selam",end:"End call",mute:"Mute",unmute:"Unmute",you:"You",
+noagent:"Selam didn't join. Please try again in a moment.",off:"Voice calls aren't switched on yet.",limit:"You've reached today's call limit.",nomic:"I can't use the microphone. Please allow it in your browser.",err:"Sorry, the call didn't connect. Please try again.",
+note:"Test version. Your voice is turned into text only to answer you and isn't stored. Information, not legal advice."}};
+let lang="am";try{lang=localStorage.getItem("selamCallLang")||"am"}catch(e){}
+const $=id=>document.getElementById(id),card=$("card"),st=$("state"),you=$("you"),sel=$("sel"),go=$("go"),end=$("end"),mute=$("mute"),timer=$("timer"),note=$("note");
+const bars=[];for(let i=0;i<15;i++){const b=document.createElement("i");$("bars").appendChild(b);bars.push(b)}
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let room=null,state="idle",msg="",tick=0,raf=0,actx=null,agentAn=null,micAn=null,t0=0,waitAgent=0;
+const tr=k=>T[lang][k];
+function paint(){document.documentElement.lang=lang==="am"?"am":"en";card.dataset.state=state;
+st.textContent=msg||tr(state)||"";go.textContent=tr("go");end.textContent=tr("end");mute.textContent=mute.getAttribute("aria-pressed")==="true"?tr("unmute"):tr("mute");note.textContent=tr("note");
+document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.l===lang)));
+const inCall=!!room;go.hidden=inCall;end.hidden=!inCall;mute.hidden=!inCall;go.disabled=state==="connecting"}
+function setState(s,m){state=s;msg=m||"";paint()}
+/* sound bars follow Selam's voice when she speaks and yours when she listens */
+function analyser(track){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const a=actx.createAnalyser();a.fftSize=256;actx.createMediaStreamSource(new MediaStream([track])).connect(a);return a}catch(e){return null}}
+function level(a){if(!a)return 0;const d=new Uint8Array(a.fftSize);a.getByteTimeDomainData(d);let s=0;for(const x of d){const v=(x-128)/128;s+=v*v}return Math.sqrt(s/d.length)}
+function loop(){const a=state==="speaking"?agentAn:state==="listening"?micAn:null;const l=Math.min(1,level(a)*5);
+bars.forEach((b,i)=>{const c=1-Math.abs(i-7)/9;b.style.height=calm?(l>.05?"24px":"8px"):(8+l*60*c*(.55+Math.random()*.45))+"px"});raf=requestAnimationFrame(loop)}
+function clock(){const s=Math.floor((Date.now()-t0)/1000);timer.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+" / 5:00"}
+/* live captions: LiveKit sends both sides as text streams on the "lk.transcription" topic */
+const segs={};
+function onText(reader,who){const id=reader.info.attributes&&reader.info.attributes["lk.segment_id"]||reader.info.id;const mine=room&&who.identity===room.localParticipant.identity;
+(async()=>{let txt=segs[id]||"";for await(const chunk of reader){txt+=chunk;segs[id]=txt;if(mine)you.textContent=tr("you")+": "+txt;else sel.textContent=txt}})().catch(()=>{})}
+async function start(){if(room)return;setState("connecting");you.textContent="";sel.textContent="";
+try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume()}catch(e){}
+let j;try{const r=await fetch(API+"/voice-token?lang="+lang);j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)return setState("idle",r.status===429?tr("limit"):r.status===503?tr("off"):tr("err"))}catch(e){return setState("idle",tr("err"))}
+room=new LK.Room({adaptiveStream:true,dynacast:true});
+room.on(LK.RoomEvent.TrackSubscribed,(track,pub,p)=>{if(track.kind!=="audio")return;const el=track.attach();el.dataset.selam="1";document.body.appendChild(el);agentAn=analyser(track.mediaStreamTrack)});
+room.on(LK.RoomEvent.TrackUnsubscribed,track=>track.detach().forEach(e=>e.remove()));
+room.on(LK.RoomEvent.ParticipantConnected,()=>{clearTimeout(waitAgent);if(state==="connecting")setState("initializing")});
+room.on(LK.RoomEvent.ParticipantAttributesChanged,(changed,p)=>{const s=p.attributes&&p.attributes["lk.agent.state"];if(s&&p!==room.localParticipant&&T.en[s])setState(s)});
+room.on(LK.RoomEvent.ParticipantDisconnected,()=>{if(room)hang(tr("ended"))});
+room.on(LK.RoomEvent.Disconnected,()=>{if(room)hang(tr("ended"))});
+room.registerTextStreamHandler("lk.transcription",onText);
+try{await room.connect(j.url,j.token)}catch(e){room=null;return setState("idle",tr("err"))}
+try{await room.localParticipant.setMicrophoneEnabled(true,{echoCancellation:true,noiseSuppression:true,autoGainControl:true});
+const mic=room.localParticipant.getTrackPublication(LK.Track.Source.Microphone);if(mic&&mic.track)micAn=analyser(mic.track.mediaStreamTrack)}
+catch(e){await hang(tr("nomic"));return}
+t0=Date.now();clock();tick=setInterval(clock,1000);paint();
+if(room.remoteParticipants.size)setState("initializing");else waitAgent=setTimeout(()=>{if(room&&!room.remoteParticipants.size)hang(tr("noagent"))},25000)}
+async function hang(m){clearInterval(tick);clearTimeout(waitAgent);const r=room;room=null;agentAn=micAn=null;
+document.querySelectorAll("audio[data-selam]").forEach(e=>e.remove());
+if(r){try{await r.disconnect()}catch(e){}}timer.textContent=t0?timer.textContent:"";mute.setAttribute("aria-pressed","false");setState("idle",m||tr("ended"))}
+go.addEventListener("click",start);
+end.addEventListener("click",()=>hang());
+mute.addEventListener("click",async()=>{if(!room)return;const on=mute.getAttribute("aria-pressed")!=="true";mute.setAttribute("aria-pressed",String(on));try{await room.localParticipant.setMicrophoneEnabled(!on)}catch(e){}paint()});
+document.querySelector(".lang").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;lang=b.dataset.l;try{localStorage.setItem("selamCallLang",lang)}catch(x){}
+if(room)room.localParticipant.setAttributes({lang}).catch(()=>{});paint()});
+addEventListener("pagehide",()=>{if(room)room.disconnect()});
+if(!LK){go.disabled=true;msg=tr("err")}
+paint();raf=requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
