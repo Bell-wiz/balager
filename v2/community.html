@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&family=Instrument+Serif:ital@1&family=Noto+Sans+Ethiopic:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css?v=8acb10a3">
-<link rel="stylesheet" href="/v2/v2.css?v=140cd201">
+<link rel="stylesheet" href="/v2/v2.css?v=958331dd">
 <script>try{if(localStorage.getItem("btheme")!=="light")document.documentElement.dataset.theme="dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 </head>
 <body class="v-page v-community">
@@ -78,28 +78,41 @@
 <section class="v-band" id="ask"><div class="wrap v-two">
 <form class="qform" id="qform">
 <h2 class="v-h3">Ask people who’ve done it</h2>
-<p class="v-sub">Fayda, customs, buying, sending money. An advisor checks every answer before it’s published.</p>
+<p class="v-sub">Fayda, customs, buying, building, sending money. An advisor checks every answer before it’s published.</p>
+<label>Topic</label>
 <div class="qtopics" id="qtopics"><button type="button" aria-pressed="true">Property &amp; building</button><button type="button" aria-pressed="false">Paperwork &amp; Fayda</button><button type="button" aria-pressed="false">Sending money</button><button type="button" aria-pressed="false">Moving home</button></div>
 <label for="qtext">Your question</label>
 <textarea id="qtext" required placeholder="For example: how did you clear household goods at customs?"></textarea>
-<div class="qrow"><div><label for="qname">First name (optional)</label><input id="qname" type="text" autocomplete="given-name"></div><div><label for="qcity">City (optional)</label><input id="qcity" type="text" placeholder="Toronto"></div></div>
-<label class="qconsent"><input id="qok" type="checkbox"><span>You may publish my question with my first name and city.</span></label>
+<div class="qrow"><div><label for="qname">First name (optional)</label><input id="qname" type="text" autocomplete="given-name"></div><div><label for="qcity">City where you live (optional)</label><input id="qcity" type="text" placeholder="Toronto"></div></div>
+<label class="qconsent"><input id="qok" type="checkbox"><span>You may publish my question with my first name and city. Without this tick it is published anonymously.</span></label>
 <button class="btn" type="submit">Send my question</button>
-<div class="small" id="qmsg" role="status">Your email app opens with the question ready.</div>
+<div class="small" id="qmsg" role="status">Your email app opens with the question ready. We reply to you, and publish it once an advisor has checked the answer.</div>
 </form>
-<form class="qform memform" id="mform">
+<div class="qempty">
+<h3>Answered questions</h3>
+<p class="small" style="margin:6px 0 0">The first advisor-checked answers will appear here. Until then:</p>
+<ol><li>Your question reaches a real person at hello@balagerhub.com.</li><li>People who have done it, and an advisor, answer it.</li><li>The checked answer is published here for everyone, and you get it by email.</li></ol>
+<p class="small" style="margin-top:14px">Need an answer now? Try <a href="/v2/guides#how">How it works</a>, the <a href="/v2/guides#roadmap">checklists</a>, or ask Selam.</p>
+</div>
+</div></section>
+<section class="v-band v-soft" id="memberband"><div class="wrap v-two">
+<div style="position:relative">
 <span id="member" class="v-anchor"></span>
-<h2 class="v-h3">Be a member</h2>
-<p class="v-sub">Rate changes worth knowing, new developer evidence, and first access when site visits open.</p>
+<div class="eyebrow">Be a member</div>
+<h2 class="v-h3">Stay close to home, <em class="s">from anywhere.</em></h2>
+<p class="v-sub">Subscribe to our newsletter for property insights and service updates, and join the waiting list for Balager membership.</p>
+<ul class="ticklist mtick"><li>Developer ratings and new evidence as it comes in</li><li>Rate changes worth knowing about</li><li>First access when membership and site visits open</li></ul>
+</div>
+<form class="qform memform" id="mform">
 <label for="memail">Email</label>
 <input id="memail" type="email" required autocomplete="email" placeholder="you@example.com">
-<div class="qrow"><div><label for="mname">First name (optional)</label><input id="mname" type="text" autocomplete="given-name"></div><div><label for="mcity">City (optional)</label><input id="mcity" type="text" placeholder="Toronto"></div></div>
+<div class="qrow"><div><label for="mname">First name (optional)</label><input id="mname" type="text" autocomplete="given-name"></div><div><label for="mcity">City where you live (optional)</label><input id="mcity" type="text" placeholder="Toronto"></div></div>
 <input type="text" id="mhp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
-<button class="btn" type="submit">Join the waiting list</button>
-<div class="small" id="mmsg" role="status">No spam. Unsubscribe any time. See our <a href="/v2/privacy">privacy page</a>.</div>
+<button class="btn" type="submit">Join the Membership waiting list</button>
+<div class="small" id="mmsg" role="status">No spam. Unsubscribe any time by replying to any email. See our <a href="/v2/privacy">privacy page</a>.</div>
 </form>
 </div></section>
-<section class="v-band v-soft" id="inspector"><div class="wrap">
+<section class="v-band" id="inspector"><div class="wrap">
 <form class="qform v-recform" id="rform">
 <h2 class="v-h3">Recommend an inspector</h2>
 <p class="v-sub">Know someone trusted on the ground? Tell us who they are and we’ll get in touch with them.</p>
@@ -114,11 +127,11 @@
 
 <footer class="v-foot"><div class="wrap">
 <div class="v-tag"><b>Know the facts before you act.</b><span lang="am">ከመወሰንዎ በፊት እውነታውን ይወቁ።</span></div>
-<div class="v-word"><b>ባላገር</b><span>From ባለ ሀገር: the one the country belongs to. Wherever you live, you still have a stake at home.</span></div>
+<div class="v-word"><b>ባላገር</b><span>Everyone writes it ባላገር. It comes from ባለ ሀገር: the one the country belongs to. Wherever you live, you still have a stake at home. Balager is where you check the facts before you send money, buy a home or move back. We never hold your money, and no developer can pay for a better score.</span></div>
 <div class="v-flinks"><a href="/v2/rates">Rates</a><a href="/v2/developers">Property</a><a href="/v2/guides">Guides</a><a href="/v2/services">Services</a><a href="/v2/community">Community</a></div>
 <div class="v-social"><a class="v-wa" href="https://wa.me/13322487854" rel="noopener" target="_blank">WhatsApp chat</a><a class="v-wa" href="https://chat.whatsapp.com/IqOfdDI8ovdBzuz5YLG0Mf" rel="noopener" target="_blank">WhatsApp group</a><a href="https://x.com/balagerhub" rel="noopener" target="_blank">X @balagerhub</a><a href="mailto:hello@balagerhub.com">hello@balagerhub.com</a><button class="v-langs" type="button" data-simple>English · አማርኛ · ትግርኛ · Afaan Oromoo</button><button class="simplebtn" type="button" data-install hidden>📲 Install the app</button></div>
 <div id="visits" hidden></div>
-<div class="small">Not a government service · Information, not legal or financial advice · We never hold your money · <a href="/v2/privacy">Privacy</a></div>
+<div class="small">ባላገር Balager · balagerhub.com · Addis Ababa · Not a government service · Information, not legal or financial advice · We never hold your money · <a href="/v2/privacy">Privacy</a></div>
 </div></footer>
 
 <aside class="news" id="news" aria-label="What’s new" aria-hidden="true">
@@ -151,6 +164,5 @@
 
 <script src="/v2/v2.js?v=1b2aadce"></script>
 <script src="/app.js?v=c3363fbe"></script>
-<script src="/v2/voice.js?v=e8e42dfe"></script>
 </body>
 </html>
