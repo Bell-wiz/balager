@@ -12,7 +12,8 @@ import html, json, pathlib, re, subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGES = {"": ROOT / "index.html", "guides": ROOT / "pages/guides.main.html",
-         "developers": ROOT / "pages/developers.main.html", "services": ROOT / "pages/services.main.html"}
+         "developers": ROOT / "pages/developers.main.html", "services": ROOT / "pages/services.main.html",
+         "rates": ROOT / "pages/rates.main.html", "community": ROOT / "pages/community.main.html"}
 SKIP = {"top", "join", "name", "gtop", "dtop", "stop", "member", "guides", "devs-t", "svc-t"}  # hero/intro/forms: little to answer from
 chunks = []
 
@@ -78,7 +79,7 @@ for k, f in d["FLOW"].items():
 for s in d["ST"]:
     add(f"Real story · {s['co']}", "/developers#stories",
         f"{s['w']}, {s['co']}: \"{s['q']}\" Waited {s['f']}: {s['fl']}. What could have helped: {s['h']}. Source: {s['s']} {s['u']}")
-add("Money apps compared", "/#money",
+add("Money apps compared", "/rates#money",
     "Apps that send money to Ethiopia, as listed on Balager: " + "; ".join(
         f"{a['n']} ({a.get('k','')}, pays to {a.get('to','')}" + (f", {a['note']}" if a.get('note') else ", coming soon") + ")" for a in d["apps"])
     + ". Live amounts are calculated on the page and given to Selam separately.")

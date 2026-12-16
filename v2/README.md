@@ -1,4 +1,6 @@
-# Balager v2 (draft redesign)
+# Balager v2 (now the live site)
+
+**16 Dec 2026: this redesign is the live site at the root (balagerhub.com).** The home page is `/index.html`, page bodies are in `pages/*.main.html` (including `rates`, `community`, `privacy`), and `python3 tools/build_pages.py` builds every page. This folder keeps the shared `v2.css`, `v2.js`, `media/` and the set-aside `voice.js`; the `v2/*.html` files are only redirects from the old preview addresses. The notes below are the history of the preview.
 
 A redesign of the whole site built in its own folder: home, Guides, Developers, Services and Privacy. The live site (`/index.html`, `style.css`, `app.js`) is not changed.
 It uses the live `app.js` and `style.css`, so the rate table, hero calculator, Selam, Simple mode, What's new, the Q&A form and the member form all work exactly as they do on the live page.

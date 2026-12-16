@@ -1,6 +1,6 @@
-"""Search and sharing tags shared by build_pages.py and build_v2.py.
+"""Search and sharing tags used by build_pages.py.
 
-The home page (index.html, v2/index.html) holds the full set of tags;
+The home page (index.html) holds the full set of tags;
 page(head, ...) copies them onto another page with that page's own address,
 title and description, so Google, WhatsApp, Facebook and X show the right
 words and picture for every page.
