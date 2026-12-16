@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://balagerhub.com/</loc></url>
-  <url><loc>https://balagerhub.com/guides</loc></url>
+  <url><loc>https://balagerhub.com/rates</loc></url>
   <url><loc>https://balagerhub.com/developers</loc></url>
+  <url><loc>https://balagerhub.com/guides</loc></url>
   <url><loc>https://balagerhub.com/services</loc></url>
+  <url><loc>https://balagerhub.com/community</loc></url>
   <url><loc>https://balagerhub.com/privacy</loc></url>
 </urlset>

@@ -5,7 +5,7 @@ const PAGEOF={how:"guides",roadmap:"guides",moving:"guides",poa:"guides",fayda:"
 /* sections that have their own page in v2 only */
 const V2PAGE={money:"rates",ask:"community",member:"community"};
 const pageOf=id=>V2PAGE[id]||PAGEOF[id]||"";
-const v2url=id=>"/v2/"+pageOf(id)+"#"+id;
+const v2url=id=>"/"+pageOf(id)+"#"+id;
 
 /* the shared app fetches boa.json, cbe.json and news.json relative to the page: point them at the site root */
 const f=window.fetch;window.fetch=(u,o)=>f(typeof u==="string"&&/^[a-z]+\.json$/.test(u)?"/"+u:u,o);
@@ -35,7 +35,7 @@ fixHash();
 /* the live site's "What's new" also asks the worker: give up on it after 5 s so the panel never sits on "Loading…" */
 const f0=window.fetch;window.fetch=(u,o)=>{if(typeof u==="string"&&u.includes("workers.dev/news")&&window.AbortController){const c=new AbortController();setTimeout(()=>c.abort(),5000);return f0(u,Object.assign({},o,{signal:c.signal}))}return f0(u,o)};
 /* "Be a member" in Selam's nudge goes to the v2 Community page, not the live homepage */
-document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#snmem")&&!document.getElementById("member")){e.stopImmediatePropagation();location.href="/v2/community#member"}},true);
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#snmem")&&!document.getElementById("member")){e.stopImmediatePropagation();location.href="/community#member"}},true);
 
 document.addEventListener("DOMContentLoaded",()=>{
 const $=id=>document.getElementById(id);
@@ -64,10 +64,10 @@ const vd=$("vdevs"),dv=$("devs");
 if(vd&&dv){const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const cards=[...dv.querySelectorAll("button")].map(b=>{const f=b.querySelector(".fact").cloneNode(true),graded=!!f.querySelector(".chip")&&!/Not enough/.test(txt(f.querySelector(".chip")));f.querySelectorAll(".chip").forEach(c=>c.remove());return {n:txt(b.querySelector("b")),pct:+txt(b.querySelector(".gr>span"))||0,m:txt(b.querySelector(".meta")),f:txt(f),graded}}).filter(d=>d.graded).slice(0,4);
 const lvl=p=>p>=70?"strong":p>=55?"avg":"weak";
-vd.innerHTML=cards.map(d=>`<article class="v-dev ${lvl(d.pct)}"><div class="v-dev-top"><h3>${esc(d.n)}</h3><span class="v-score"><b>${d.pct}</b>/100</span></div><div class="v-bar" role="img" aria-label="Score ${d.pct} out of 100"><i style="width:${d.pct}%"></i></div><p class="v-dev-m">${esc(d.m)}</p><p class="v-dev-f">${esc(d.f)}</p><div class="v-dev-b"><span>Scored from public records</span><a href="/v2/developers#ratings">See evidence →</a></div></article>`).join("")}
+vd.innerHTML=cards.map(d=>`<article class="v-dev ${lvl(d.pct)}"><div class="v-dev-top"><h3>${esc(d.n)}</h3><span class="v-score"><b>${d.pct}</b>/100</span></div><div class="v-bar" role="img" aria-label="Score ${d.pct} out of 100"><i style="width:${d.pct}%"></i></div><p class="v-dev-m">${esc(d.m)}</p><p class="v-dev-f">${esc(d.f)}</p><div class="v-dev-b"><span>Scored from public records</span><a href="/developers#ratings">See evidence →</a></div></article>`).join("")}
 
 /* homepage membership: carry the email to the full form on the Community page */
-const mf=$("vmem");if(mf)mf.addEventListener("submit",e=>{e.preventDefault();const v=mf.querySelector("input").value.trim();location.href="/v2/community?e="+encodeURIComponent(v)+"#member"});
+const mf=$("vmem");if(mf)mf.addEventListener("submit",e=>{e.preventDefault();const v=mf.querySelector("input").value.trim();location.href="/community?e="+encodeURIComponent(v)+"#member"});
 const me=$("memail"),qe=new URLSearchParams(location.search).get("e");if(me&&qe&&!me.value)me.value=qe;
 });
 })();
