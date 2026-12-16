@@ -417,3 +417,10 @@ header.top .simplebtn:hover{background:rgba(245,197,66,.1)}
 .v-recform{max-width:640px;margin:0 auto}
 .v-vetnote{margin:4px 0 6px;padding:12px 16px;border-radius:12px;border-left:4px solid var(--goldd);background:var(--soft);color:var(--ink);font-size:15px;line-height:1.5}
 .v-vetnote b{color:var(--goldd)}
+/* v1 content parity (2026-12-16): rates source note, "real?" question, closing strip, community panels */
+.v-ratesrc{margin:10px 0 0;color:var(--mute)}
+.v-whyq{max-width:72ch;margin-bottom:18px}.v-whyq b{color:var(--ink)}
+.v-final{display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:28px;padding:22px 24px;border:1px solid var(--line);border-radius:20px}
+.v-final h3{margin:0;font:700 22px Sora,sans-serif}.v-final p{margin:6px 0 0;color:var(--mute);max-width:60ch}.v-final .v-cta{display:flex;gap:10px;flex-wrap:wrap;margin:0}
+#ask .qempty{align-self:start}
+#memberband .v-sub{max-width:46ch}

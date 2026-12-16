@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&family=Instrument+Serif:ital@1&family=Noto+Sans+Ethiopic:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css?v=8acb10a3">
-<link rel="stylesheet" href="/v2/v2.css?v=140cd201">
+<link rel="stylesheet" href="/v2/v2.css?v=958331dd">
 <script>try{if(localStorage.getItem("btheme")!=="light")document.documentElement.dataset.theme="dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 </head>
 <body>
@@ -96,7 +96,7 @@
 <figure class="v-videobox v-herovid">
 <div class="v-video" id="vvideo"><video controls playsinline preload="none" aria-label="Introducing Balagerhub, 1 minute 20 seconds"><source src="/v2/media/intro.mp4?v=f549b05f" type="video/mp4">Your browser can’t play this video. <a href="/v2/media/intro.mp4?v=f549b05f">Download it</a>.</video>
 <button class="v-cover" type="button" aria-label="Play the video: Introducing Balagerhub, 1 minute 20 seconds"><span class="v-cover-logo" aria-hidden="true">ባ</span><span class="v-cover-t">Know the facts before you act.</span><span class="v-cover-am" lang="am">ከመወሰንዎ በፊት እውነታውን ይወቁ።</span><span class="v-play" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M8.5 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span><span class="v-watch">Watch · 1:20</span></button></div>
-<figcaption>Introducing Balagerhub · 1:20</figcaption>
+<figcaption>Balagerhub in 80 seconds: what we check for you, and how it protects your money back home.</figcaption>
 </figure>
 </div>
 </section>
@@ -110,6 +110,7 @@
 </div>
 <div id="herorows" class="v-bestrows"></div>
 <div id="amts" hidden></div><table hidden><tbody id="mtable"></tbody></table>
+<p class="small v-ratesrc">Bureau rate live from the Addis Forex Board. App rates are checked hourly from each app’s own calculator.</p>
 <a class="v-more" href="/v2/rates">See all banks &amp; apps →</a>
 </div></section>
 <div class="ticker v-hticker" aria-label="Today's rates"><div class="tr" id="tick"></div></div>
@@ -151,13 +152,14 @@
 <!-- 6. WHY IT MATTERS: four numbers, each with its source -->
 <section class="v-band v-soft" id="problem"><div class="wrap">
 <h2 class="v-h2">Why it matters</h2>
+<p class="v-sub v-whyq"><b>“How can I know this is real when I’m not in Ethiopia?”</b> The diaspora sends billions home, but every big step (an ID, a house, a power of attorney, an inheritance) still depends on information you can’t check and people you can’t see.</p>
 <div class="v-stats v-stats4">
-<div><b>$8.2bn</b><span>sent home by the diaspora in 2025/26</span><small>Ethiopian Diaspora Service, Sep 2026</small></div>
-<div><b>2,703</b><span>homes one developer sold, mostly to diaspora buyers, before work stalled</span><small>The Reporter, Access Real Estate</small></div>
+<div><b>$8.2bn</b><span>sent home by the diaspora in 2025/26, up from $7.1bn</span><small>Ethiopian Diaspora Service, Sep 2026</small></div>
+<div><b>2,703</b><span>housing units one developer sold, mostly to diaspora buyers, before work stalled</span><small>The Reporter, Access Real Estate</small></div>
 <div><b>6–8%</b><span>average cost of sending money from the US and UK</span><small>World Bank Remittance Prices</small></div>
-<div><b>16.2%</b><span>parallel-market premium at the end of September 2026</span><small>Capital Ethiopia, Nov 2026</small></div>
+<div><b>16.2%</b><span>parallel-market premium at the end of September 2026, pulling money into risky channels</span><small>Capital Ethiopia, Nov 2026</small></div>
 </div>
-<p class="v-promise">Balagerhub is independent. Scores are never for sale, and we never hold your money.</p>
+<p class="v-promise">Balagerhub is independent. Scores are never for sale, we use NBE-licensed channels only, every check is dated and signed, and we never hold your money.</p>
 </div></section>
 
 <!-- 7. COMMUNITY AND MEMBERSHIP -->
@@ -168,16 +170,17 @@
 <form class="v-commc v-memf" id="vmem" action="/v2/community#member"><h3>Be a member</h3><p>Rate changes worth knowing and first access when site visits open.</p><div class="v-memrow"><input type="email" name="e" required autocomplete="email" placeholder="you@example.com" aria-label="Email"><button class="btn" type="submit">Join</button></div></form>
 <a class="v-commc" href="/v2/community#inspector"><h3>Recommend an inspector</h3><p>Know someone trusted on the ground? Recommend them to check sites for buyers abroad.</p><span class="v-go">Recommend someone →</span></a>
 </div>
+<div class="v-final"><div><h3>Come home with <em class="s">confidence.</em></h3><p>Daily rates and checklists are free. The first site visits open soon. Questions? Write to <a href="mailto:hello@balagerhub.com">hello@balagerhub.com</a>.</p></div><div class="v-cta"><a class="btn" href="/v2/services#soon">Join the waiting list</a><a class="btn ghost" href="/v2/guides#roadmap">Start my checklist</a></div></div>
 </div></section>
 </main>
 
 <footer class="v-foot"><div class="wrap">
 <div class="v-tag"><b>Know the facts before you act.</b><span lang="am">ከመወሰንዎ በፊት እውነታውን ይወቁ።</span></div>
-<div class="v-word"><b>ባላገር</b><span>From ባለ ሀገር: the one the country belongs to. Wherever you live, you still have a stake at home.</span></div>
+<div class="v-word"><b>ባላገር</b><span>Everyone writes it ባላገር. It comes from ባለ ሀገር: the one the country belongs to. Wherever you live, you still have a stake at home. Balager is where you check the facts before you send money, buy a home or move back. We never hold your money, and no developer can pay for a better score.</span></div>
 <div class="v-flinks"><a href="/v2/rates">Rates</a><a href="/v2/developers">Property</a><a href="/v2/guides">Guides</a><a href="/v2/services">Services</a><a href="/v2/community">Community</a></div>
 <div class="v-social"><a class="v-wa" href="https://wa.me/13322487854" rel="noopener" target="_blank">WhatsApp chat</a><a class="v-wa" href="https://chat.whatsapp.com/IqOfdDI8ovdBzuz5YLG0Mf" rel="noopener" target="_blank">WhatsApp group</a><a href="https://x.com/balagerhub" rel="noopener" target="_blank">X @balagerhub</a><a href="mailto:hello@balagerhub.com">hello@balagerhub.com</a><button class="v-langs" type="button" data-simple>English · አማርኛ · ትግርኛ · Afaan Oromoo</button><button class="simplebtn" type="button" data-install hidden>📲 Install the app</button></div>
 <div id="visits" hidden></div>
-<div class="small">Not a government service · Information, not legal or financial advice · We never hold your money · <a href="/v2/privacy">Privacy</a></div>
+<div class="small">ባላገር Balager · balagerhub.com · Addis Ababa · Not a government service · Information, not legal or financial advice · We never hold your money · <a href="/v2/privacy">Privacy</a></div>
 </div></footer>
 
 <aside class="news" id="news" aria-label="What’s new" aria-hidden="true">
@@ -210,6 +213,5 @@
 
 <script src="/v2/v2.js?v=1b2aadce"></script>
 <script src="/app.js?v=c3363fbe"></script>
-<script src="/v2/voice.js?v=e8e42dfe"></script>
 </body>
 </html>
