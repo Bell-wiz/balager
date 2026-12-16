@@ -746,6 +746,25 @@ async function tts(request, env, ctx, cors) {
   return keep(await r.arrayBuffer(), "audio/mpeg");
 }
 
+/* ---------- Selam live call (test page lab/selam-call.html): LiveKit call token ---------- */
+// Secrets: LIVEKIT_URL (wss://…livekit.cloud), LIVEKIT_API_KEY, LIVEKIT_API_SECRET. The token also asks
+// LiveKit to send the "selam" agent (agent/selam_agent.py) into the call. 6 calls a day per visitor.
+const b64url = b => btoa(typeof b === "string" ? unescape(encodeURIComponent(b)) : String.fromCharCode(...new Uint8Array(b))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+async function voiceToken(request, url, env, cors) {
+  const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": cors } });
+  if (!env.LIVEKIT_URL || !env.LIVEKIT_API_KEY || !env.LIVEKIT_API_SECRET) return j({ ok: false, error: "call-off" }, 503);
+  if (await overLimit(request, env, "callip", 6)) return j({ ok: false, error: "limit" }, 429);
+  const lang = url.searchParams.get("lang") === "en" ? "en" : "am", now = Math.floor(Date.now() / 1000);
+  const id = "caller-" + crypto.randomUUID().slice(0, 8), room = "selam-" + crypto.randomUUID().slice(0, 12);
+  const claims = { iss: env.LIVEKIT_API_KEY, sub: id, name: "Caller", nbf: now - 10, exp: now + 900, attributes: { lang },
+    video: { room, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true, canUpdateOwnMetadata: true },
+    roomConfig: { emptyTimeout: 60, maxParticipants: 2, agents: [{ agentName: "selam" }] } };
+  const data = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" })) + "." + b64url(JSON.stringify(claims));
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.LIVEKIT_API_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(data));
+  return j({ ok: true, url: env.LIVEKIT_URL, token: data + "." + b64url(sig) });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
@@ -756,6 +775,7 @@ export default {
     if (url.pathname === "/ask" && request.method === "POST") return ask(request, env, cors);
     if (url.pathname === "/stt" && request.method === "POST") return stt(request, url, env, cors);
     if (url.pathname === "/tts" && request.method === "POST") return tts(request, env, ctx, cors);
+    if (url.pathname === "/voice-token") return voiceToken(request, url, env, cors);
     if (url.pathname === "/news") return newsPublic(env, cors);
     if (url.pathname.startsWith("/inbox")) return inbox(request, url, env, ctx);
     if (url.pathname === "/apps") {

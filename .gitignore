@@ -3,3 +3,6 @@
 android/app/build/
 android/.gradle/
 tools/__pycache__/
+agent/secrets.env
+agent/.env*
+agent/__pycache__/
