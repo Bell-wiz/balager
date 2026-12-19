@@ -481,3 +481,6 @@ header.top .simplebtn:hover{background:rgba(245,197,66,.1)}
 .cal-ev .d{margin-left:auto;font-size:13px;white-space:nowrap;text-align:right}
 .cal-ev .d small{display:block;color:var(--mute);font-size:11px}
 .cal-foot{margin-top:14px}
+
+/* phones: the open menu scrolls inside itself, so every link (e.g. Guides → Ethiopian calendar) can be reached */
+@media(max-width:1000px){.menu.open{max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}
