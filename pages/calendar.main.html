@@ -10,6 +10,29 @@
 </div>
 </div></section>
 
+<section class="band" id="calendar"><div class="wrap">
+<div class="cal-row">
+<div class="cal-box cal-month">
+<div class="cal-mhead"><h2 class="cal-h2" id="calMonthTitle">—</h2>
+<div class="cal-nav"><button type="button" id="calPrev" aria-label="Previous month">‹</button><button type="button" id="calToday">Today</button><button type="button" id="calNext" aria-label="Next month">›</button></div></div>
+<div class="cal-wk" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+<div class="cal-grid" id="calGrid"></div>
+<div class="cal-legend">
+<span><i class="cal-sw" style="background:var(--gold)"></i>Public holiday</span>
+<span><i class="cal-sw cal-swfast"></i>Fasting day</span>
+<span><i class="cal-sw" style="border:2px solid var(--ink)"></i>Today</span>
+<span>Big number: Ethiopian day · small: Gregorian date</span>
+</div>
+</div>
+<div class="cal-box cal-list">
+<h2 class="cal-h2">Coming up</h2>
+<div class="cal-filters" role="group" aria-label="Show"><button type="button" aria-pressed="true" data-f="all">All</button><button type="button" aria-pressed="false" data-f="holiday">Holidays</button><button type="button" aria-pressed="false" data-f="fast">Fasting</button></div>
+<div id="calEvents"></div>
+<p class="small cal-foot">Dates marked “expected” depend on the moon and may move by a day. Orthodox Christians also fast every Wednesday and Friday, except in the 50 days after Fasika.</p>
+</div>
+</div>
+</div></section>
+
 <section class="band cal-band" id="convert"><div class="wrap">
 <div class="eyebrow">Date converter · ቀን መቀየሪያ</div>
 <h2>Change a date, <em class="s">either way.</em></h2>
@@ -33,29 +56,6 @@
 <div class="cal-res" id="cgOut" aria-live="polite"></div>
 <button class="btn ghost cal-show" type="button" data-show="g">Show this month on the calendar</button>
 </form>
-</div>
-</div></section>
-
-<section class="band" id="calendar"><div class="wrap">
-<div class="cal-row">
-<div class="cal-box cal-month">
-<div class="cal-mhead"><h2 class="cal-h2" id="calMonthTitle">—</h2>
-<div class="cal-nav"><button type="button" id="calPrev" aria-label="Previous month">‹</button><button type="button" id="calToday">Today</button><button type="button" id="calNext" aria-label="Next month">›</button></div></div>
-<div class="cal-wk" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
-<div class="cal-grid" id="calGrid"></div>
-<div class="cal-legend">
-<span><i class="cal-sw" style="background:var(--gold)"></i>Public holiday</span>
-<span><i class="cal-sw cal-swfast"></i>Fasting day</span>
-<span><i class="cal-sw" style="border:2px solid var(--ink)"></i>Today</span>
-<span>Big number: Ethiopian day · small: Gregorian date</span>
-</div>
-</div>
-<div class="cal-box cal-list">
-<h2 class="cal-h2">Coming up</h2>
-<div class="cal-filters" role="group" aria-label="Show"><button type="button" aria-pressed="true" data-f="all">All</button><button type="button" aria-pressed="false" data-f="holiday">Holidays</button><button type="button" aria-pressed="false" data-f="fast">Fasting</button></div>
-<div id="calEvents"></div>
-<p class="small cal-foot">Dates marked “expected” depend on the moon and may move by a day. Orthodox Christians also fast every Wednesday and Friday, except in the 50 days after Fasika.</p>
-</div>
 </div>
 </div></section>
 
