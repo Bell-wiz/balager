@@ -1,0 +1,64 @@
+# Puts Selam's voice agent (agent/) online in LiveKit Cloud, project "balagerhub".
+# Repository secrets needed: LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET, HASAB_API_KEY, ANTHROPIC_API_KEY.
+# First time: run it by hand (Actions > Selam voice agent > Run workflow) with operation "create".
+# After that, every change to agent/ on main redeploys it.
+name: Selam voice agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "create (first time) or deploy"
+        required: true
+        default: create
+        type: choice
+        options: [create, deploy, status]
+  push:
+    branches: [main]
+    paths: ["agent/**", "!agent/README.md", "!agent/livekit.toml"]
+
+concurrency:
+  group: selam-agent
+  cancel-in-progress: false
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+      LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+      LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+      SECRET_LIST: HASAB_API_KEY=${{ secrets.HASAB_API_KEY }},ANTHROPIC_API_KEY=${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Which step
+        id: op
+        run: |
+          op="${{ github.event.inputs.operation }}"
+          if [ -z "$op" ]; then
+            if [ -f agent/livekit.toml ]; then op=deploy; else echo "Agent not created yet: run this workflow by hand with 'create'."; op=skip; fi
+          fi
+          echo "op=$op" >> "$GITHUB_OUTPUT"
+      - name: LiveKit ${{ steps.op.outputs.op }}
+        if: steps.op.outputs.op != 'skip'
+        uses: livekit/deploy-action@v2
+        with:
+          OPERATION: ${{ steps.op.outputs.op }}
+          WORKING_DIRECTORY: agent
+      - name: Keep the new agent's livekit.toml in the repo
+        if: steps.op.outputs.op == 'create'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add agent/livekit.toml || true
+          if ! git diff --cached --quiet; then git commit -m "Selam agent: livekit.toml from LiveKit Cloud" && git push; fi
+      - name: Wait until it's running
+        if: steps.op.outputs.op == 'create' || steps.op.outputs.op == 'deploy'
+        uses: livekit/deploy-action@v2
+        with:
+          OPERATION: status-retry
+          WORKING_DIRECTORY: agent
+          TIMEOUT: 10m
