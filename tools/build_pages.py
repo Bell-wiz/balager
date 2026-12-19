@@ -29,6 +29,8 @@ PAGES = {
               "Compare today's dollar to birr rates from remittance apps and Ethiopian banks, after fees: see which one puts the most birr in your family's hands."),
     "community": ("Community questions and membership · Balagerhub",
                   "Ask Ethiopians abroad who have done it: sending money, buying property and paperwork at home. Share your experience and join Balagerhub."),
+    "calendar": ("Ethiopian calendar and date converter · Balagerhub ባላገር · holidays and fasting",
+                 "Today's Ethiopian date, a two-way Ethiopian-Gregorian date converter, public holidays and Orthodox fasting seasons, so you can plan visits, calls and paperwork in Ethiopia."),
     "privacy": ("Privacy · Balagerhub",
                 "How Balagerhub handles your data: what we collect, why, and how to ask us to delete it."),
 }

@@ -1,0 +1,163 @@
+<section class="band v-pagehead" id="ctop"><div class="wrap">
+<div class="eyebrow">Guides · Ethiopian calendar · የኢትዮጵያ ዘመን አቆጣጠር</div>
+<h1 class="v-h1">Holidays and fasting, <em class="s">at a glance.</em></h1>
+<p class="lede">Plan visits, calls and paperwork around Ethiopian holidays: government offices and banks close on public holidays. Convert any date between the Ethiopian and Gregorian calendars below. Muslim holiday dates depend on the moon and are confirmed a few days before.</p>
+
+<div class="cal-row">
+<div class="cal-box"><div class="cal-k">Today</div><div class="cal-big am" id="calTodayEth">—</div><div class="cal-s" id="calTodayGreg">—</div></div>
+<div class="cal-box gold"><div class="cal-k">Fasting now</div><div class="cal-big" id="calFastName">—</div><div class="cal-s" id="calFastNote">—</div></div>
+<div class="cal-box"><div class="cal-k">Next holiday</div><div class="cal-big" id="calNextName">—</div><div class="cal-s" id="calNextNote">—</div></div>
+</div>
+</div></section>
+
+<section class="band cal-band" id="convert"><div class="wrap">
+<div class="eyebrow">Date converter · ቀን መቀየሪያ</div>
+<h2>Change a date, <em class="s">either way.</em></h2>
+<p class="lede">The Ethiopian year has 12 months of 30 days and a short 13th month, Pagume (5 days, 6 in a leap year). It runs 7 to 8 years behind the Gregorian year and starts on 11 September (12 September before a Gregorian leap year).</p>
+<div class="cal-conv">
+<form class="cal-box" id="convE" onsubmit="return false">
+<div class="cal-k">Ethiopian → Gregorian</div>
+<div class="cal-fields">
+<label>Day<input id="ceD" type="number" inputmode="numeric" min="1" max="30" required></label>
+<label class="wide">Month<select id="ceM"></select></label>
+<label>Year (E.C.)<input id="ceY" type="number" inputmode="numeric" min="1" max="9999" required></label>
+</div>
+<div class="cal-res" id="ceOut" aria-live="polite"></div>
+<button class="btn ghost cal-show" type="button" data-show="e">Show this month on the calendar</button>
+</form>
+<form class="cal-box" id="convG" onsubmit="return false">
+<div class="cal-k">Gregorian → Ethiopian</div>
+<div class="cal-fields">
+<label class="wide">Date<input id="cgD" type="date" min="0100-01-01" max="9999-12-31" required></label>
+</div>
+<div class="cal-res" id="cgOut" aria-live="polite"></div>
+<button class="btn ghost cal-show" type="button" data-show="g">Show this month on the calendar</button>
+</form>
+</div>
+</div></section>
+
+<section class="band" id="calendar"><div class="wrap">
+<div class="cal-row">
+<div class="cal-box cal-month">
+<div class="cal-mhead"><h2 class="cal-h2" id="calMonthTitle">—</h2>
+<div class="cal-nav"><button type="button" id="calPrev" aria-label="Previous month">‹</button><button type="button" id="calToday">Today</button><button type="button" id="calNext" aria-label="Next month">›</button></div></div>
+<div class="cal-wk" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+<div class="cal-grid" id="calGrid"></div>
+<div class="cal-legend">
+<span><i class="cal-sw" style="background:var(--gold)"></i>Public holiday</span>
+<span><i class="cal-sw cal-swfast"></i>Fasting day</span>
+<span><i class="cal-sw" style="border:2px solid var(--ink)"></i>Today</span>
+<span>Big number: Ethiopian day · small: Gregorian date</span>
+</div>
+</div>
+<div class="cal-box cal-list">
+<h2 class="cal-h2">Coming up</h2>
+<div class="cal-filters" role="group" aria-label="Show"><button type="button" aria-pressed="true" data-f="all">All</button><button type="button" aria-pressed="false" data-f="holiday">Holidays</button><button type="button" aria-pressed="false" data-f="fast">Fasting</button></div>
+<div id="calEvents"></div>
+<p class="small cal-foot">Dates marked “expected” depend on the moon and may move by a day. Orthodox Christians also fast every Wednesday and Friday, except in the 50 days after Fasika.</p>
+</div>
+</div>
+</div></section>
+
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+var E=window.EthCal;if(!E)return;
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],DAY=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],DAYAM=["እሑድ","ሰኞ","ማክሰኞ","ረቡዕ","ሐሙስ","ዓርብ","ቅዳሜ"];
+function $(id){return document.getElementById(id)}
+function iso(d){return d.toISOString().slice(0,10)}
+function D(s){return new Date(s+"T00:00:00Z")}
+function nice(d){return DAY[d.getUTCDay()].slice(0,3)+" "+d.getUTCDate()+" "+MON[d.getUTCMonth()]+" "+d.getUTCFullYear()}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+/* Holidays and fasts: Gregorian dates, update every year. exp = depends on the moon */
+var EVENTS=[
+{t:"fast",n:"Tsome Nebiyat",a:"ጾመ ነቢያት",o:"Advent fast",from:"2026-11-24",to:"2027-01-06"},
+{t:"holiday",n:"Genna",a:"ገና",o:"Ethiopian Christmas · public holiday",from:"2027-01-07"},
+{t:"fast",n:"Gahad of Timket",a:"ገሃድ",o:"One-day fast, eve of Timket",from:"2027-01-18"},
+{t:"holiday",n:"Timket",a:"ጥምቀት",o:"Epiphany · public holiday",from:"2027-01-19"},
+{t:"fast",n:"Fast of Nineveh",a:"ጾመ ነነዌ",o:"3 days",from:"2027-02-22",to:"2027-02-24"},
+{t:"holiday",n:"Adwa Victory Day",a:"የዓድዋ ድል",o:"Public holiday",from:"2027-03-02"},
+{t:"fast",n:"Abiy Tsom (Hudade)",a:"ዐቢይ ጾም",o:"Great Lent · 55 days",from:"2027-03-08",to:"2027-05-01"},
+{t:"holiday",n:"Eid al-Fitr",a:"ኢድ አል ፈጥር",o:"End of Ramadan · public holiday",from:"2027-03-10",exp:true},
+{t:"holiday",n:"Siklet",a:"ስቅለት",o:"Good Friday · public holiday",from:"2027-04-30"},
+{t:"holiday",n:"International Labour Day",a:"የሠራተኞች ቀን",o:"Public holiday",from:"2027-05-01"},
+{t:"holiday",n:"Fasika",a:"ፋሲካ",o:"Easter · public holiday",from:"2027-05-02"},
+{t:"holiday",n:"Patriots’ Victory Day",a:"የአርበኞች ቀን",o:"Public holiday",from:"2027-05-05"},
+{t:"holiday",n:"Eid al-Adha",a:"አረፋ",o:"Public holiday",from:"2027-05-17",exp:true},
+{t:"holiday",n:"Derg Downfall Day",a:"ግንቦት 20",o:"Public holiday",from:"2027-05-28"},
+{t:"fast",n:"Fast of the Apostles",a:"ጾመ ሐዋርያት",o:"Sene Tsom",from:"2027-06-21",to:"2027-07-11"},
+{t:"fast",n:"Filseta",a:"ጾመ ፍልሰታ",o:"Fast of the Assumption · 15 days",from:"2027-08-07",to:"2027-08-21"},
+{t:"holiday",n:"Mawlid",a:"መውሊድ",o:"Prophet’s birthday · public holiday",from:"2027-08-15",exp:true},
+{t:"holiday",n:"Enkutatash",a:"እንቁጣጣሽ",o:"Ethiopian New Year 2020 · public holiday",from:"2027-09-12"},
+{t:"holiday",n:"Meskel",a:"መስቀል",o:"Finding of the True Cross · public holiday",from:"2027-09-28"}
+];
+var NO_WEDFRI=[["2027-05-02","2027-06-20"]]; /* 50 days after Fasika: no Wednesday/Friday fast */
+var FASTWF_FROM="2026-09-11",FASTWF_TO="2027-09-30"; /* weekly fast shown only where the list above is known */
+
+function inFast(s){for(var i=0;i<EVENTS.length;i++){var e=EVENTS[i];if(e.t==="fast"&&s>=e.from&&s<=(e.to||e.from))return e}return null}
+function holiday(s){for(var i=0;i<EVENTS.length;i++){var e=EVENTS[i];if(e.t==="holiday"&&e.from===s)return e}return null}
+function wedfri(d){var s=iso(d),w=d.getUTCDay();if(w!==3&&w!==5||s<FASTWF_FROM||s>FASTWF_TO)return false;for(var i=0;i<NO_WEDFRI.length;i++)if(s>=NO_WEDFRI[i][0]&&s<=NO_WEDFRI[i][1])return false;return true}
+
+var today=E.today(),tIso=iso(today),te=E.toEth(today);
+$("calTodayEth").textContent=E.AM[te.m-1]+" "+te.d+", "+te.y;
+$("calTodayGreg").textContent=E.EN[te.m-1]+" "+te.d+", "+te.y+" E.C. · "+nice(today);
+
+var f=inFast(tIso);
+if(f){$("calFastName").innerHTML=esc(f.n)+' <span class="am">'+esc(f.a)+"</span>";$("calFastNote").textContent=f.o+(f.to?" · until "+nice(D(f.to)):"")}
+else{var wf=wedfri(today);$("calFastName").textContent=wf?"Wednesday/Friday fast":"No fasting season today";$("calFastNote").textContent=wf?"Weekly Orthodox fast day":"The next fasting season is in the list below."}
+
+var next=null;for(var i=0;i<EVENTS.length;i++)if(EVENTS[i].t==="holiday"&&EVENTS[i].from>=tIso){next=EVENTS[i];break}
+if(next){var nd=D(next.from),days=Math.round((nd-today)/864e5);$("calNextName").innerHTML=esc(next.n)+' <span class="am">'+esc(next.a)+"</span>";$("calNextNote").textContent=next.o+" · "+nice(nd)+(days===0?" · today":days===1?" · tomorrow":" · in "+days+" days")+(next.exp?" (expected)":"")}
+else{$("calNextName").textContent="—";$("calNextNote").textContent="Next year’s dates are coming soon."}
+
+/* month grid: any Ethiopian month, starting with this one */
+var cy=te.y,cm=te.m;
+function draw(){
+var n=E.monthDays(cy,cm),first=E.e2j(cy,cm,1),g1=E.j2g(first),gN=E.j2g(first+n-1);
+$("calMonthTitle").innerHTML='<span class="am">'+E.AM[cm-1]+" "+cy+"</span> <small>"+E.EN[cm-1]+" · "+g1.getUTCDate()+" "+MON[g1.getUTCMonth()]+" "+g1.getUTCFullYear()+" – "+gN.getUTCDate()+" "+MON[gN.getUTCMonth()]+" "+gN.getUTCFullYear()+"</small>";
+var lead=(g1.getUTCDay()+6)%7,h="";
+for(var k=0;k<lead;k++)h+='<div class="cal-day empty"></div>';
+for(var d=1;d<=n;d++){var g=E.j2g(first+d-1),s=iso(g),c="cal-day",hol=holiday(s),fa=inFast(s),tip=E.EN[cm-1]+" "+d+" = "+nice(g);
+if(hol){c+=" hol";tip+=" · "+hol.n}else if(fa||wedfri(g)){c+=" fast";tip+=" · "+(fa?fa.n:"Wednesday/Friday fast")}
+if(s===tIso)c+=" today";if(s===picked)c+=" picked";
+h+='<div class="'+c+'" title="'+esc(tip)+'"><b>'+d+"</b><i>"+g.getUTCDate()+" "+MON[g.getUTCMonth()]+"</i></div>"}
+$("calGrid").innerHTML=h}
+var picked="";
+function go(y,m){cy=y;cm=m;draw()}
+$("calPrev").addEventListener("click",function(){cm>1?go(cy,cm-1):go(cy-1,13)});
+$("calNext").addEventListener("click",function(){cm<13?go(cy,cm+1):go(cy+1,1)});
+$("calToday").addEventListener("click",function(){picked="";go(te.y,te.m)});
+draw();
+
+/* coming-up list with filter */
+function list(filter){var out="";EVENTS.forEach(function(e){if((e.to||e.from)<tIso)return;if(filter!=="all"&&e.t!==filter)return;
+var a=D(e.from),dt=(e.exp?"~":"")+a.getUTCDate()+" "+MON[a.getUTCMonth()],ea=E.toEth(a),et=E.EN[ea.m-1]+" "+ea.d;
+if(e.to){var b=D(e.to),eb=E.toEth(b);dt+=" – "+b.getUTCDate()+" "+MON[b.getUTCMonth()];et+=" – "+E.EN[eb.m-1]+" "+eb.d}
+out+='<div class="cal-ev"><span class="cal-dot '+e.t+'"></span><div><div class="n">'+esc(e.n)+' <span class="am">'+esc(e.a)+'</span></div><div class="o">'+esc(e.o)+(e.exp?" · expected":"")+'</div></div><span class="d">'+dt+"<small>"+et+"</small></span></div>"});
+$("calEvents").innerHTML=out||'<p class="small">Next year’s dates are coming soon.</p>'}
+list("all");
+document.querySelectorAll(".cal-filters button").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll(".cal-filters button").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});list(b.dataset.f)})});
+
+/* converter */
+var mSel=$("ceM");E.EN.forEach(function(n,i){var o=document.createElement("option");o.value=i+1;o.textContent=(i+1)+" · "+n+" · "+E.AM[i];mSel.appendChild(o)});
+$("ceD").value=te.d;mSel.value=te.m;$("ceY").value=te.y;$("cgD").value=tIso;
+var lastE=null,lastG=null;
+function longG(d){return DAY[d.getUTCDay()]+", "+d.getUTCDate()+" "+["January","February","March","April","May","June","July","August","September","October","November","December"][d.getUTCMonth()]+" "+d.getUTCFullYear()}
+function convE(){var d=+$("ceD").value,m=+mSel.value,y=+$("ceY").value,o=$("ceOut");lastE=null;
+if(!y||y<1||y>9999||!d||d<1){o.innerHTML='<span class="cal-err">Enter a day and a year.</span>';return}
+var max=E.monthDays(y,m);if(d>max){o.innerHTML='<span class="cal-err">'+E.EN[m-1]+" "+y+" has "+max+" days.</span>";return}
+var g=E.toGreg(y,m,d);lastE=g;var hol=holiday(iso(g));
+o.innerHTML='<div class="cal-big">'+longG(g)+'</div><div class="cal-s"><span class="am">'+DAYAM[g.getUTCDay()]+" "+E.AM[m-1]+" "+d+" ቀን "+y+" ዓ.ም.</span>"+(hol?" · "+esc(hol.n):"")+"</div>"}
+function convG(){var v=$("cgD").value,o=$("cgOut");lastG=null;
+if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){o.innerHTML='<span class="cal-err">Pick a date.</span>';return}
+var g=D(v);if(isNaN(g)){o.innerHTML='<span class="cal-err">Pick a date.</span>';return}
+var e=E.toEth(g);lastG=e;var hol=holiday(v);
+o.innerHTML='<div class="cal-big am">'+DAYAM[g.getUTCDay()]+" "+E.AM[e.m-1]+" "+e.d+" ቀን "+e.y+' ዓ.ም.</div><div class="cal-s">'+DAY[g.getUTCDay()]+", "+E.EN[e.m-1]+" "+e.d+", "+e.y+" E.C."+(hol?" · "+esc(hol.n):"")+"</div>"}
+["ceD","ceM","ceY"].forEach(function(id){$(id).addEventListener("input",convE);$(id).addEventListener("change",convE)});
+$("cgD").addEventListener("input",convG);$("cgD").addEventListener("change",convG);
+convE();convG();
+document.querySelectorAll(".cal-show").forEach(function(b){b.addEventListener("click",function(){
+var g=b.dataset.show==="e"?lastE:(lastG?E.toGreg(lastG.y,lastG.m,lastG.d):null);if(!g)return;
+var e=E.toEth(g);picked=iso(g);go(e.y,e.m);$("calendar").scrollIntoView({behavior:"smooth",block:"start"})})});
+});
+</script>

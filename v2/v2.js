@@ -96,3 +96,24 @@ f.addEventListener("submit",e=>{e.preventDefault();window.bev&&bev("inspector_re
 location.href="mailto:hello@balagerhub.com?subject="+encodeURIComponent("Inspector recommendation: "+v("xname"))+"&body="+encodeURIComponent(`Name: ${v("xname")}\nCity: ${v("xcity")}\nPhone / WhatsApp: ${v("xphone")}\n`);
 const m=document.getElementById("rmsg");if(m)m.textContent="Your email app should open with it ready. Press Send. If nothing opens, email it to hello@balagerhub.com."});
 });
+
+/* ---------- Ethiopian calendar: date conversion for every page (the Guides menu shows today's date; /calendar uses it too) ---------- */
+(function(){
+const g2j=(y,m,d)=>{const a=Math.floor((14-m)/12),yy=y+4800-a,mm=m+12*a-3;return d+Math.floor((153*mm+2)/5)+365*yy+Math.floor(yy/4)-Math.floor(yy/100)+Math.floor(yy/400)-32045};
+const j2e=j=>{const r=(j-1723856)%1461,n=r%365+365*Math.floor(r/1460);return{y:4*Math.floor((j-1723856)/1461)+Math.floor(r/365)-Math.floor(r/1460),m:Math.floor(n/30)+1,d:n%30+1}};
+const e2j=(y,m,d)=>1723856+365*y+Math.floor(y/4)+30*(m-1)+d-1;
+const j2g=j=>{const a=j+32044,b=Math.floor((4*a+3)/146097),c=a-Math.floor(146097*b/4),d=Math.floor((4*c+3)/1461),e=c-Math.floor(1461*d/4),m=Math.floor((5*e+2)/153);return new Date(Date.UTC(100*b+d-4800+Math.floor(m/10),m+3-12*Math.floor(m/10)-1,e-Math.floor((153*m+2)/5)+1))};
+const AM=["መስከረም","ጥቅምት","ኅዳር","ታኅሣሥ","ጥር","የካቲት","መጋቢት","ሚያዝያ","ግንቦት","ሰኔ","ሐምሌ","ነሐሴ","ጳጉሜ"];
+const EN=["Meskerem","Tikimt","Hidar","Tahsas","Tir","Yekatit","Megabit","Miyazia","Ginbot","Sene","Hamle","Nehase","Pagume"];
+const E={AM,EN,g2j,j2e,e2j,j2g,
+  /* Gregorian Date (UTC midnight) -> {y,m,d} Ethiopian */
+  toEth:g=>j2e(g2j(g.getUTCFullYear(),g.getUTCMonth()+1,g.getUTCDate())),
+  /* Ethiopian -> Gregorian Date (UTC midnight) */
+  toGreg:(y,m,d)=>j2g(e2j(y,m,d)),
+  /* days in an Ethiopian month: 30, Pagume 5 or 6 (6 when the year is one before a multiple of 4) */
+  monthDays:(y,m)=>m<13?30:(y%4===3?6:5),
+  today:()=>{const n=new Date();return new Date(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))}};
+window.EthCal=E;
+const fill=()=>{const t=E.toEth(E.today());document.querySelectorAll("[data-ethtoday]").forEach(el=>{el.textContent=(el.dataset.ethtoday==="en"?EN[t.m-1]:AM[t.m-1])+" "+t.d+", "+t.y})};
+document.readyState==="loading"?document.addEventListener("DOMContentLoaded",fill):fill();
+})();
