@@ -149,35 +149,48 @@ function D(s){return new Date(s+"T00:00:00Z")}
 function nice(d){return DAY[d.getUTCDay()].slice(0,3)+" "+d.getUTCDate()+" "+MON[d.getUTCMonth()]+" "+d.getUTCFullYear()}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 
-/* Holidays and fasts: Gregorian dates, update every year. exp = depends on the moon */
-var EVENTS=[
-{t:"fast",n:"Tsome Nebiyat",a:"ጾመ ነቢያት",o:"Advent fast",from:"2026-11-24",to:"2027-01-06"},
-{t:"holiday",n:"Genna",a:"ገና",o:"Ethiopian Christmas · public holiday",from:"2027-01-07"},
-{t:"holiday",n:"Ketera",a:"ከተራ",o:"Eve of Timket (Tir 10) · tabots go to the water",from:"2027-01-18"},
-{t:"fast",n:"Gahad of Timket",a:"ገሃድ",o:"One-day fast, eve of Timket",from:"2027-01-18"},
-{t:"holiday",n:"Timket",a:"ጥምቀት",o:"Epiphany · public holiday",from:"2027-01-19"},
-{t:"fast",n:"Fast of Nineveh",a:"ጾመ ነነዌ",o:"3 days",from:"2027-02-22",to:"2027-02-24"},
-{t:"holiday",n:"Adwa Victory Day",a:"የዓድዋ ድል",o:"Public holiday",from:"2027-03-02"},
-{t:"fast",n:"Abiy Tsom (Hudade)",a:"ዐቢይ ጾም",o:"Great Lent · 55 days",from:"2027-03-08",to:"2027-05-01"},
-{t:"holiday",n:"Eid al-Fitr",a:"ኢድ አል ፈጥር",o:"End of Ramadan · public holiday",from:"2027-03-10",exp:true},
-{t:"holiday",n:"Siklet",a:"ስቅለት",o:"Good Friday · public holiday",from:"2027-04-30"},
-{t:"holiday",n:"International Labour Day",a:"የሠራተኞች ቀን",o:"Public holiday",from:"2027-05-01"},
-{t:"holiday",n:"Fasika",a:"ፋሲካ",o:"Easter · public holiday",from:"2027-05-02"},
-{t:"holiday",n:"Patriots’ Victory Day",a:"የአርበኞች ቀን",o:"Public holiday",from:"2027-05-05"},
-{t:"holiday",n:"Eid al-Adha",a:"አረፋ",o:"Public holiday",from:"2027-05-17",exp:true},
-{t:"holiday",n:"Derg Downfall Day",a:"ግንቦት 20",o:"Public holiday",from:"2027-05-28"},
-{t:"fast",n:"Fast of the Apostles",a:"ጾመ ሐዋርያት",o:"Sene Tsom",from:"2027-06-21",to:"2027-07-11"},
-{t:"fast",n:"Filseta",a:"ጾመ ፍልሰታ",o:"Fast of the Assumption · 15 days",from:"2027-08-07",to:"2027-08-21"},
-{t:"holiday",n:"Mawlid",a:"መውሊድ",o:"Prophet’s birthday · public holiday",from:"2027-08-15",exp:true},
-{t:"holiday",n:"Enkutatash",a:"እንቁጣጣሽ",o:"Ethiopian New Year 2020 · public holiday",from:"2027-09-12"},
-{t:"holiday",n:"Meskel",a:"መስቀል",o:"Finding of the True Cross · public holiday",from:"2027-09-28"}
-];
-var NO_WEDFRI=[["2027-05-02","2027-06-20"]]; /* 50 days after Fasika: no Wednesday/Friday fast */
-var FASTWF_FROM="2026-09-11",FASTWF_TO="2027-09-30"; /* weekly fast shown only where the list above is known */
-
-function inFast(s){for(var i=0;i<EVENTS.length;i++){var e=EVENTS[i];if(e.t==="fast"&&s>=e.from&&s<=(e.to||e.from))return e}return null}
-function holiday(s){for(var i=0;i<EVENTS.length;i++){var e=EVENTS[i];if(e.t==="holiday"&&e.from===s)return e}return null}
-function wedfri(d){var s=iso(d),w=d.getUTCDay();if(w!==3&&w!==5||s<FASTWF_FROM||s>FASTWF_TO)return false;for(var i=0;i<NO_WEDFRI.length;i++)if(s>=NO_WEDFRI[i][0]&&s<=NO_WEDFRI[i][1])return false;return true}
+/* Holidays and fasts, worked out for any Ethiopian year. Movable feasts and fasts come from Bahire Hasab (ባሕረ ሃሳብ);
+   fixed ones from their Ethiopian dates; Muslim holidays from the tabular Hijri calendar, marked expected (exp) because they depend on the moon */
+var g8=function(y,m,d){return iso(E.toGreg(y,m,d))},plus=function(s,n){return iso(new Date(D(s).getTime()+n*864e5))};
+/* Bahire Hasab for year y E.C.: Wenber, Metqe, Beale Metqe and its Tewsak give Mebaja Hamer, the day of Nineveh; every movable date counts from Nineveh */
+function bahireHasab(y){var wenber=(5500+y-1)%19,metqe=(wenber*19)%30||30,mm=metqe>14?1:2,bm=E.toGreg(y,mm,metqe),
+tewsak=[7,6,5,4,3,2,8][bm.getUTCDay()],mebaja=metqe+tewsak;
+return{wenber:wenber,abekte:(wenber*11)%30,metqe:metqe,mebaja:mebaja,nineveh:iso(new Date(E.toGreg(y,mm+4,1).getTime()+(mebaja-1)*864e5))}}
+/* tabular Hijri date -> Gregorian (can be a day or two off the sighted moon) */
+function hijri(hy,hm,hd){var j=hd+Math.ceil(29.5*(hm-1))+(hy-1)*354+Math.floor((3+11*hy)/30)+1948439;return iso(E.j2g(j))}
+var MOON={"2027":{fitr:"2027-03-10",adha:"2027-05-17",mawlid:"2027-08-15"}}; /* announced or published dates override the table */
+function yearEv(y){if(yearEv.c[y])return yearEv.c[y];var b=bahireHasab(y),N=b.nineveh,F=plus(N,69),first=g8(y,1,1),last=plus(g8(y+1,1,1),-1),ev=[
+{t:"holiday",n:"Enkutatash",a:"እንቁጣጣሽ",o:"Ethiopian New Year "+y+" · public holiday",from:g8(y,1,1)},
+{t:"holiday",n:"Meskel",a:"መስቀል",o:"Finding of the True Cross · public holiday",from:g8(y,1,17)},
+{t:"fast",n:"Tsome Nebiyat",a:"ጾመ ነቢያት",o:"Advent fast",from:g8(y,3,15),to:plus(g8(y,4,y%4===0?28:29),-1)},
+{t:"holiday",n:"Genna",a:"ገና",o:"Ethiopian Christmas · public holiday",from:g8(y,4,y%4===0?28:29)},
+{t:"holiday",n:"Ketera",a:"ከተራ",o:"Eve of Timket (Tir 10) · tabots go to the water",from:g8(y,5,10)},
+{t:"fast",n:"Gahad of Timket",a:"ገሃድ",o:"One-day fast, eve of Timket",from:g8(y,5,10)},
+{t:"holiday",n:"Timket",a:"ጥምቀት",o:"Epiphany · public holiday",from:g8(y,5,11)},
+{t:"fast",n:"Fast of Nineveh",a:"ጾመ ነነዌ",o:"3 days",from:N,to:plus(N,2)},
+{t:"holiday",n:"Adwa Victory Day",a:"የዓድዋ ድል",o:"Public holiday",from:g8(y,6,23)},
+{t:"fast",n:"Abiy Tsom (Hudade)",a:"ዐቢይ ጾም",o:"Great Lent · 55 days",from:plus(N,14),to:plus(F,-1)},
+{t:"holiday",n:"Debre Zeit",a:"ደብረ ዘይት",o:"Mid-Lent Sunday",from:plus(N,41)},
+{t:"holiday",n:"Hosanna",a:"ሆሳዕና",o:"Palm Sunday",from:plus(N,62)},
+{t:"holiday",n:"Siklet",a:"ስቅለት",o:"Good Friday · public holiday",from:plus(N,67)},
+{t:"holiday",n:"Fasika",a:"ፋሲካ",o:"Easter · public holiday",from:F},
+{t:"holiday",n:"Patriots’ Victory Day",a:"የአርበኞች ቀን",o:"Public holiday",from:g8(y,8,27)},
+{t:"holiday",n:"Erget",a:"ዕርገት",o:"Ascension",from:plus(F,39)},
+{t:"holiday",n:"Derg Downfall Day",a:"ግንቦት 20",o:"Public holiday",from:g8(y,9,20)},
+{t:"holiday",n:"Peraklitos",a:"ጰራቅሊጦስ",o:"Pentecost",from:plus(F,49)},
+{t:"fast",n:"Fast of the Apostles",a:"ጾመ ሐዋርያት",o:"Sene Tsom",from:plus(F,50),to:g8(y,11,4)},
+{t:"fast",n:"Filseta",a:"ጾመ ፍልሰታ",o:"Fast of the Assumption · 15 days",from:g8(y,12,1),to:g8(y,12,15)}];
+var gy=+first.slice(0,4)+1,may1=gy+"-05-01";if(may1>=first&&may1<=last)ev.push({t:"holiday",n:"International Labour Day",a:"የሠራተኞች ቀን",o:"Public holiday",from:may1});
+var hy0=Math.floor((gy-622)*33/32)-1;for(var hy=hy0;hy<=hy0+2;hy++)[["fitr",10,1,"Eid al-Fitr","ኢድ አል ፈጥር","End of Ramadan · public holiday"],["adha",12,10,"Eid al-Adha","አረፋ","Public holiday"],["mawlid",3,12,"Mawlid","መውሊድ","Prophet’s birthday · public holiday"]].forEach(function(h){
+var s=hijri(hy,h[1],h[2]),k=s.slice(0,4),o=MOON[k]&&MOON[k][h[0]];if(o&&Math.abs(D(o)-D(s))<5*864e5)s=o;if(s>=first&&s<=last)ev.push({t:"holiday",n:h[3],a:h[4],o:h[5],from:s,exp:true})});
+ev.sort(function(p,q){return p.from<q.from?-1:p.from>q.from?1:0});ev.fasika=F;return yearEv.c[y]=ev}
+yearEv.c={};
+var t0=E.toEth(E.today()).y,EVENTS=yearEv(t0).concat(yearEv(t0+1));
+function evAt(s){return yearEv(E.toEth(D(s)).y)}
+function inFast(s){var L=evAt(s);for(var i=0;i<L.length;i++){var e=L[i];if(e.t==="fast"&&s>=e.from&&s<=(e.to||e.from))return e}return null}
+function holiday(s){var L=evAt(s);for(var i=0;i<L.length;i++){var e=L[i];if(e.t==="holiday"&&e.from===s)return e}return null}
+/* Wednesday and Friday are fast days all year, except the 50 days from Fasika to Peraklitos */
+function wedfri(d){var s=iso(d),w=d.getUTCDay();if(w!==3&&w!==5)return false;var F=evAt(s).fasika;return !(s>=F&&s<=plus(F,49))}
 
 var today=E.today(),tIso=iso(today),te=E.toEth(today);
 $("calTodayEth").textContent=E.AM[te.m-1]+" "+te.d+", "+te.y;
