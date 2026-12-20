@@ -1,7 +1,7 @@
 {
 const $=id=>document.getElementById(id)||document.createElement("div");
 /* ---------- pages: links to a section that lives on another page ---------- */
-const PAGEOF={how:"guides",roadmap:"guides",moving:"guides",poa:"guides",fayda:"guides",goods:"guides",buyhome:"guides",remains:"guides",links:"guides",ratings:"developers",stories:"developers",verify:"developers",share:"developers",contract:"services",visit:"services",pricing:"services",soon:"services"};
+const PAGEOF={how:"guides",roadmap:"guides",moving:"guides",poa:"guides",fayda:"guides",goods:"guides",buyhome:"guides",remains:"guides",links:"guides",ratings:"developers",stories:"developers",verify:"developers",share:"developers",contract:"services",visit:"services",pricing:"services",soon:"services",home:"services",request:"services"};
 const CUR=document.getElementById("gtop")?"guides":document.getElementById("dtop")?"developers":document.getElementById("stop")?"services":"";
 const pageOf=id=>PAGEOF[id]||"";
 if(!CUR&&pageOf(location.hash.slice(1)))location.replace("/"+pageOf(location.hash.slice(1))+location.hash);
@@ -410,14 +410,27 @@ const hide=()=>{nd.classList.remove("show");try{sessionStorage.setItem("snudge",
 /* one pop-up per visit: no Selam nudge when the membership pop-up has shown */
 if(!seen)setTimeout(()=>{let mp=false;try{mp=!!sessionStorage.getItem("mpop")}catch(e){}if(!mp&&!sp.classList.contains("open")&&!$("simple").classList.contains("open"))nd.classList.add("show")},8000);
 $("snyes").addEventListener("click",()=>{hide();openS(true)});$("snno").addEventListener("click",hide);$("snmem").addEventListener("click",()=>{hide();if(!document.getElementById("member")){location.href="/#member";return}const m=$("member");m.scrollIntoView({behavior:"smooth",block:"start"});history.replaceState(null,"","#member");setTimeout(()=>{try{$("memail").focus({preventScroll:true})}catch(x){}},700)});sb.addEventListener("click",hide)}
-/* ---------- waiting list ---------- */
-[["wl","wlem","wlmsg"]].forEach(([F,E,M])=>$(F).addEventListener("submit",async e=>{e.preventDefault();const em=$(E).value.trim(),msg=$(M),btn=$(F).querySelector("button");
-const fd=new FormData();fd.set("email",em);fd.set("services","1");btn.disabled=true;msg.textContent="Joining…";
+/* ---------- request a service (services page): name, email, one or more services ---------- */
+{const F=document.getElementById("wl");if(F){const box=$("svcsel"),mb=$("svcbtn"),ml=$("svclist"),mv=$("svcval"),msg=$("wlmsg"),cbs=[...F.querySelectorAll('input[name="want"]')];
+const show=()=>{const on=cbs.filter(c=>c.checked).map(c=>c.parentNode.textContent.trim());mv.textContent=on.length?on.join(", "):"Choose one or more";box.classList.toggle("has",on.length>0)};
+const open=o=>{ml.hidden=!o;mb.setAttribute("aria-expanded",o?"true":"false")};
+mb.addEventListener("click",()=>open(ml.hidden));cbs.forEach(c=>c.addEventListener("change",()=>{show();box.classList.remove("bad")}));
+document.addEventListener("click",e=>{if(!box.contains(e.target))open(false)});box.addEventListener("keydown",e=>{if(e.key==="Escape"){open(false);mb.focus()}});
+/* "Request this" buttons tick their service and bring the form into view */
+document.querySelectorAll("[data-want]").forEach(b=>b.addEventListener("click",()=>{const c=cbs.find(x=>x.value===b.dataset.want);if(c){c.checked=true;show()}
+$("request").scrollIntoView({behavior:"smooth",block:"start"});history.replaceState(null,"","#request");setTimeout(()=>{try{($("wlname").value?$("wlem"):$("wlname")).focus({preventScroll:true})}catch(x){}},700)}));
+const pre=new URLSearchParams(location.search).get("want");if(pre)pre.split(",").forEach(v=>{const c=cbs.find(x=>x.value===v);if(c)c.checked=true});show();
+F.addEventListener("submit",async e=>{e.preventDefault();const nm=$("wlname").value.trim(),em=$("wlem").value.trim(),want=cbs.filter(c=>c.checked).map(c=>c.value),btn=F.querySelector('button[type="submit"]');
+if(!nm){msg.textContent="Please write your name.";$("wlname").focus();return}
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){msg.textContent="Please enter a valid email address.";$("wlem").focus();return}
+if(!want.length){msg.textContent="Please choose at least one service.";box.classList.add("bad");open(true);return}
+const fd=new FormData();fd.set("name",nm);fd.set("email",em);fd.set("services","1");want.forEach(w=>fd.append("want",w));fd.set("website",F.elements.website.value);
+btn.disabled=true;msg.textContent="Sending…";open(false);
 try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){$(F).reset();bev("join_services",1);msg.innerHTML="<b style='color:#34d399'>You’re on the list.</b> We’ll email you when our services open.";}
+if(r.ok&&j.ok){F.reset();show();bev("join_services",1);msg.innerHTML="<b style='color:#34d399'>Thank you, we have your request.</b> We’ll email you soon to talk it through.";}
 else msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";}
 catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again."}
-btn.disabled=false}));
+btn.disabled=false})}}
 }
 
 /* App: installable from the site (PWA) */

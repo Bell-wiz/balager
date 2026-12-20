@@ -93,9 +93,9 @@ async function appRates(env) {
 }
 
 // ---------- analytics in D1 ----------
-const SECTIONS = { money: "Exchange rates", problem: "The problem", ratings: "Developer ratings", how: "How it works", roadmap: "Checklist", verify: "How we check", moving: "Moving home", ask: "Community", member: "Be a member", pricing: "Our services", stories: "Real stories", buyhome: "Buying a home guide", poa: "Power of attorney guide", contract: "Contract review", visit: "Site visits" };
+const SECTIONS = { money: "Exchange rates", problem: "The problem", ratings: "Developer ratings", how: "How it works", roadmap: "Checklist", verify: "How we check", moving: "Moving home", ask: "Community", member: "Be a member", pricing: "Our services", stories: "Real stories", buyhome: "Buying a home guide", poa: "Power of attorney guide", contract: "Contract review", visit: "Site visits", home: "Home & family services", request: "Request a service" };
 const ACTIONS = { get_app: "Clicked “Get the app” (money apps)", mofa: "Opened Digital MoFA", member_btn: "Clicked “Be a member”", selam_open: "Opened Selam", selam_ai: "Got an AI answer from Selam", news_open: "Opened What’s new", install: "Installed / install button", simple_mode: "Opened Simple mode", tab_ethiopia: "Switched to “In Ethiopia” rates", member_popup: "Saw the membership pop-up", member_popup_join: "Joined from the membership pop-up" };
-const CONVERSIONS = { join_member: "Joined membership waiting list", join_services: "Joined services waiting list", buyer_story: "Sent a buyer experience", ask_question: "Asked a community question" };
+const CONVERSIONS = { join_member: "Joined membership waiting list", join_services: "Requested a service", buyer_story: "Sent a buyer experience", ask_question: "Asked a community question" };
 const today = () => new Date().toISOString().slice(0, 10);
 async function bump(env, rows) { // rows: [kind, key]
   const D = await db(env), d = today();
@@ -178,12 +178,12 @@ function srcTable(d) {
 }
 
 // ---------- admin navigation (same bar on every admin page) ----------
-const LISTS = { membership: ["Membership waiting list", "waitlist"], services: ["Services waiting list", "services"], newsletter: ["Newsletter", "newsletter"] };
+const LISTS = { membership: ["Membership waiting list", "waitlist"], services: ["Service requests", "services"], newsletter: ["Newsletter", "newsletter"] };
 const NAV_CSS = ".anav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 22px}.anav a{color:#f2f1ec;text-decoration:none;background:#121813;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:8px 14px;font-size:14px}.anav a.on{background:#f5c542;color:#141814;border-color:#f5c542;font-weight:600}.anav a b{font-weight:600;opacity:.75;margin-left:4px}.anav .out{margin-left:auto;background:none;border:0;color:#a9b2aa}.dl{display:inline-block;background:#f5c542;color:#141814!important;text-decoration:none;border-radius:999px;padding:9px 16px;font-weight:600;font-size:14px;margin:4px 0 16px}.lt{width:100%;border-collapse:collapse;background:#121813;border-radius:12px;overflow:hidden}.lt td,.lt th{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;font-size:14px}.lt th{color:#a9b2aa;font-weight:500}";
 function adminNav(active, c = {}) {
   const n = k => (c[k] != null ? `<b>${c[k]}</b>` : "");
   const a = (k, href, label) => `<a href="${href}" class="${active === k ? "on" : ""}">${label}${n(k)}</a>`;
-  return `<style>${NAV_CSS}</style><nav class="anav">${a("visits", "/stats", "Visits")}${a("membership", "/inbox/list?l=membership", "Membership waiting list")}${a("services", "/inbox/list?l=services", "Services waiting list")}${a("buyers", "/inbox", "Buyer experiences")}${a("selam", "/inbox/selam", "Selam questions")}${a("news", "/inbox/news", "News watch")}<a class="out" href="/inbox/logout">Sign out</a></nav>`;
+  return `<style>${NAV_CSS}</style><nav class="anav">${a("visits", "/stats", "Visits")}${a("membership", "/inbox/list?l=membership", "Membership waiting list")}${a("services", "/inbox/list?l=services", "Service requests")}${a("buyers", "/inbox", "Buyer experiences")}${a("selam", "/inbox/selam", "Selam questions")}${a("news", "/inbox/news", "News watch")}<a class="out" href="/inbox/logout">Sign out</a></nav>`;
 }
 async function navCounts(env) {
   try {
@@ -237,6 +237,7 @@ async function db(env) {
   if (!env.DB) return null;
   if (!schemaReady) { await env.DB.prepare(SCHEMA).run(); await env.DB.prepare(MEMBERS_SCHEMA).run();
     try { await env.DB.prepare("ALTER TABLE members ADD COLUMN services INTEGER DEFAULT 0").run(); } catch (e) {} // already there
+    try { await env.DB.prepare("ALTER TABLE members ADD COLUMN wants TEXT DEFAULT ''").run(); } catch (e) {} // which services they asked for
     await env.DB.prepare(COUNTS_SCHEMA).run();
     schemaReady = true; }
   return env.DB;
@@ -327,28 +328,41 @@ async function join(request, env, cors, ctx) {
   const nl = f.get("newsletter") === "1" ? 1 : 0, wl = f.get("waitlist") === "1" ? 1 : 0, sv = f.get("services") === "1" ? 1 : 0;
   if (!nl && !wl && !sv) return j({ ok: false, error: "Choose the newsletter, the waiting list, or both." }, 400);
   const name = String(f.get("name") || "").trim().slice(0, 80), city = String(f.get("city") || "").trim().slice(0, 80);
+  const want = [...new Set(f.getAll("want").map(String).filter(w => SERVICES[w]))]; // "Request a service" form: one or more services
+  if (sv && f.getAll("want").length && !want.length) return j({ ok: false, error: "Please choose at least one service." }, 400);
   const now = new Date().toISOString(), country = (request.cf && request.cf.country) || "";
   let before = null; // the person's row before this join: a welcome email goes out only when they newly join the waiting list
   try {
     const D = await db(env);
     if (D) {
-      before = await D.prepare("SELECT waitlist FROM members WHERE email=?").bind(email).first().catch(() => null);
-      await D.prepare(`INSERT INTO members (email,name,city,newsletter,waitlist,services,country,at,updated) VALUES (?,?,?,?,?,?,?,?,?)
+      before = await D.prepare("SELECT waitlist, wants FROM members WHERE email=?").bind(email).first().catch(() => null);
+      const wants = mergeWants(before && before.wants, want);
+      await D.prepare(`INSERT INTO members (email,name,city,newsletter,waitlist,services,wants,country,at,updated) VALUES (?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(email) DO UPDATE SET name=COALESCE(NULLIF(excluded.name,''),name), city=COALESCE(NULLIF(excluded.city,''),city),
-        newsletter=MAX(newsletter,excluded.newsletter), waitlist=MAX(waitlist,excluded.waitlist), services=MAX(COALESCE(services,0),excluded.services), updated=excluded.updated`)
-        .bind(email, name, city, nl, wl, sv, country, now, now).run();
+        newsletter=MAX(newsletter,excluded.newsletter), waitlist=MAX(waitlist,excluded.waitlist), services=MAX(COALESCE(services,0),excluded.services), wants=excluded.wants, updated=excluded.updated`)
+        .bind(email, name, city, nl, wl, sv, wants, country, now, now).run();
     } else {
       before = JSON.parse((await env.COUNTER.get("mem:" + email)) || "null");
       const old = before || { at: now };
-      await env.COUNTER.put("mem:" + email, JSON.stringify({ ...old, name: name || old.name || "", city: city || old.city || "", newsletter: nl || old.newsletter || 0, waitlist: wl || old.waitlist || 0, services: sv || old.services || 0, country, updated: now }));
+      await env.COUNTER.put("mem:" + email, JSON.stringify({ ...old, name: name || old.name || "", city: city || old.city || "", newsletter: nl || old.newsletter || 0, waitlist: wl || old.waitlist || 0, services: sv || old.services || 0, wants: mergeWants(old.wants, want), country, updated: now }));
     }
   } catch (e) { return j({ ok: false, error: "We couldn't save it right now. Please email hello@balagerhub.com." }, 503); }
   if (wl && email.includes("@") && !(before && before.waitlist)) {
     const job = sendWelcome(env, email, name).catch(e => console.log("welcome email failed:", e.message));
     if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
   }
+  if (want.length) { // tell hello@balagerhub.com about the new request
+    const job = sendMail(env, `Service request: ${want.map(w => SERVICES[w]).join(", ")}`,
+      `New service request on balagerhub.com\n\nName: ${name || "(not given)"}\nEmail: ${email}\nServices: ${want.map(w => SERVICES[w]).join(", ")}\nCountry: ${country || "unknown"}\n\nReply to them at ${email}.\nAll requests: https://balager-counter.felleke.workers.dev/inbox/list?l=services`)
+      .catch(e => console.log("request email failed:", e.message));
+    if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+  }
   return j({ ok: true });
 }
+// Services people can ask for on the "Request a service" form (value on the form → name shown in the admin and emails)
+const SERVICES = { home: "Property & home", arrival: "Arrival services", contract: "Contract review", visit: "Site visit", family: "Family care", bereavement: "Bereavement support" };
+const mergeWants = (old, add) => [...new Set(String(old || "").split(",").filter(Boolean).concat(add))].join(",");
+const wantNames = w => String(w || "").split(",").filter(Boolean).map(x => SERVICES[x] || x).join(", ");
 async function sendWelcome(env, email, name) { // sends, then remembers it so the "send to everyone" button skips them
   const r = await sendMail(env, "Welcome to the Balagerhub family", welcomeText(name), email, "Balagerhub");
   if (r === "sent") await env.COUNTER.put("welcomed:" + email, new Date().toISOString());
@@ -482,7 +496,7 @@ async function inbox(request, url, env, ctx) {
     const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
     const L = LISTS[url.searchParams.get("l")];
     const ms = (await allMembers(env)).filter(m => !L || m[L[1]]);
-    const lines = [["email", "name", "city", "newsletter", "membership waiting list", "services waiting list", "country", "joined"].join(",")].concat(ms.map(m => [m.email, m.name, m.city, m.newsletter ? "yes" : "no", m.waitlist ? "yes" : "no", m.services ? "yes" : "no", m.country, m.at].map(q).join(",")));
+    const lines = [["email", "name", "city", "newsletter", "membership waiting list", "service request", "services requested", "country", "joined"].join(",")].concat(ms.map(m => [m.email, m.name, m.city, m.newsletter ? "yes" : "no", m.waitlist ? "yes" : "no", m.services ? "yes" : "no", wantNames(m.wants), m.country, m.at].map(q).join(",")));
     return new Response("\ufeff" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="balager-${L ? url.searchParams.get("l") : "members"}.csv"`, "Cache-Control": "no-store" } });
   }
   if (url.pathname === "/inbox/welcome-all") { // send the welcome email to everyone on the membership waiting list who hasn't had it
@@ -532,10 +546,11 @@ ${todo.length ? `<form method="post" onsubmit="this.querySelector('button').disa
     const l = url.searchParams.get("l"), L = LISTS[l];
     if (!L) return new Response(null, { status: 303, headers: { Location: "/inbox/list?l=membership" } });
     const ms = (await allMembers(env)).filter(m => m[L[1]]);
-    const trs = ms.map(m => `<tr><td>${esc(m.email)}</td><td>${esc(m.name) || "—"}</td><td>${esc(m.city) || "—"}</td><td>${esc(m.country) || "—"}</td><td>${esc((m.at || "").slice(0, 10))}</td><td><form method="post" action="/inbox/member-delete" onsubmit="return confirm('Remove this person from every list (newsletter and waiting lists)?')"><input type="hidden" name="email" value="${esc(m.email)}"><input type="hidden" name="l" value="${l}"><button class="del">Remove</button></form></td></tr>`).join("");
+    const sv = l === "services";
+    const trs = ms.map(m => `<tr><td>${esc(m.email)}</td><td>${esc(m.name) || "—"}</td>${sv ? `<td>${esc(wantNames(m.wants)) || "<small>(older sign-up, no service chosen)</small>"}</td>` : `<td>${esc(m.city) || "—"}</td>`}<td>${esc(m.country) || "—"}</td><td>${esc((m.at || "").slice(0, 10))}</td><td><form method="post" action="/inbox/member-delete" onsubmit="return confirm('Remove this person from every list (newsletter and waiting lists)?')"><input type="hidden" name="email" value="${esc(m.email)}"><input type="hidden" name="l" value="${l}"><button class="del">Remove</button></form></td></tr>`).join("");
     return html(`<main>${adminNav(l, await navCounts(env))}<h1>${L[0]} · ${ms.length}</h1>
 <a class="dl" href="/inbox/members.csv?l=${l}">⬇ Download the list (CSV)</a>${l === "membership" ? ' · <a class="dl" href="/inbox/welcome-all">✉ Send the welcome email to those who haven’t had it</a>' : ""}
-<table class="lt"><thead><tr><th>Email or WhatsApp</th><th>Name</th><th>City</th><th>Country</th><th>Joined</th><th></th></tr></thead><tbody>${trs || '<tr><td colspan="6">No one yet.</td></tr>'}</tbody></table></main>`);
+<table class="lt"><thead><tr><th>Email or WhatsApp</th><th>Name</th><th>${sv ? "Services requested" : "City"}</th><th>Country</th><th>Joined</th><th></th></tr></thead><tbody>${trs || '<tr><td colspan="6">No one yet.</td></tr>'}</tbody></table></main>`);
   }
   if (url.pathname === "/inbox/export.csv") {
     const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
