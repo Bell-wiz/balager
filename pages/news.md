@@ -4,6 +4,12 @@
 # Newest first. Only add news that has been checked against an official or reliable source.
 # Run python3 tools/build_pages.py after editing (it builds news.json and updates Selam).
 
+## 2026-12-16 | Rates
+New app EZRemit sends from the US to Dashen and other Ethiopian banks
+Fidel Post and Ethio Negari report that US-based EZRemit launched with Dashen Bank in Addis Ababa on 15 December, sending money from its app straight to Dashen and other Ethiopian bank accounts. Its rate shows only inside the app after you sign up: 182 birr per dollar on 20 December, fee not shown. A telebirr payout through Ethio Telecom is expected but not yet announced. Compare it on our Rates page.
+source: Fidel Post
+link: https://fidelpost.com/dashen-bank-and-ezremit-launch-fast-digital-remittance-service-for-ethiopian-diaspora/
+
 ## 2026-12-06 | Property
 Homebuyers wait years as the real estate law still lacks its rules
 Capital reports buyers facing long delays, extra payment demands and missing title documents, while the rules that would put the 2024 real estate law (Proclamation 1357/2024) into practice are still being drafted. One buyer paid $260,000 seven years ago for a house due in 36 months and is still waiting. Check a developer's record and have the agreement reviewed before you pay.
