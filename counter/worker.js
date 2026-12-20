@@ -660,11 +660,11 @@ async function asksPage(env) {
 }
 
 
-// ---------- News watch: check every few hours of The Reporter, Capital, Addis Fortune, Birr Metrics and Shega (Cron Trigger) ----------
+// ---------- News watch: check every few hours of The Reporter, Capital, Addis Fortune, Birr Metrics, Shega, Fidel Post and Ethio Negari (Cron Trigger) ----------
 // Reads the papers' public RSS feeds, keeps headlines about real estate, housing, the diaspora, banking and paperwork,
 // drafts a two-sentence summary with Workers AI, and waits for approval in /inbox/news. Nothing is published on its own.
 // Approved items are served at /news and shown in the site's "What's new" panel. A digest email goes out on Mondays.
-const FEEDS = [["The Reporter", "https://www.thereporterethiopia.com/feed/"], ["Capital", "https://capitalethiopia.com/feed/"], ["Addis Fortune", "https://addisfortune.news/feed/"], ["Birr Metrics", "https://birrmetrics.com/feed/"], ["Shega", "https://shega.co/rss"]];
+const FEEDS = [["The Reporter", "https://www.thereporterethiopia.com/feed/"], ["Capital", "https://capitalethiopia.com/feed/"], ["Addis Fortune", "https://addisfortune.news/feed/"], ["Birr Metrics", "https://birrmetrics.com/feed/"], ["Shega", "https://shega.co/rss"], ["Fidel Post", "https://fidelpost.com/feed/"], ["Ethio Negari", "https://ethionegari.com/feed/"]];
 // Feeds hold only the newest few stories (Capital: 4, about a day), so stories can drop off between checks.
 // Also read older pages of each WordPress feed, and Capital's search feeds, which keep older stories on our topics.
 const MORE_FEEDS = [
@@ -787,7 +787,7 @@ async function newsAdmin(request, url, env, ctx) {
 <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select name="tag">${NEWS_TAGS.map(t => `<option${t === r.tag ? " selected" : ""}>${t}</option>`).join("")}</select>
 <label><input type="checkbox" name="urgent"${r.urgent ? " checked" : ""}> Urgent banner</label>
 ${view === "approved" ? `<button name="act" value="unpublish">Unpublish</button>` : `<button name="act" value="approve" style="background:#1a7f37;color:#fff;border:0;padding:7px 14px;border-radius:6px">Publish</button><button name="act" value="reject">Skip</button>`}</div></form>`;
-  return html(`<main>${adminNav("news", await navCounts(env))}<h1>News watch</h1><p><small>Headlines about real estate, housing, the diaspora, banking and paperwork from The Reporter, Capital, Addis Fortune, Birr Metrics and Shega, checked every day. Read the article, correct the summary in your own words, then Publish: it appears in “What’s new” on the site within minutes. Nothing is published without you.</small></p>
+  return html(`<main>${adminNav("news", await navCounts(env))}<h1>News watch</h1><p><small>Headlines about real estate, housing, the diaspora, banking and paperwork from The Reporter, Capital, Addis Fortune, Birr Metrics, Shega, Fidel Post and Ethio Negari, checked every day. Read the article, correct the summary in your own words, then Publish: it appears in “What’s new” on the site within minutes. Nothing is published without you.</small></p>
 <form method="post" style="margin:10px 0"><button name="act" value="check">Check the papers now</button></form>${lastRun}<p>${tabs}</p>${srcBar}${(srcSel || tagSel ? rows.map(card).join("") : FEEDS.map(f => { const g = rows.filter(r => r.src === f[0]); return g.length ? `<h2 style="margin:22px 0 4px;font-size:18px">${esc(f[0])} <small style="color:#888;font-weight:400">${g.length}</small></h2>` + g.map(card).join("") : ""; }).join("")) || "<p>Nothing here.</p>"}</main>`);
 }
 
