@@ -85,7 +85,7 @@ function yearEv(y){if(yearEv.c[y])return yearEv.c[y];var b=bahireHasab(y),N=b.ni
 {t:"fast",n:"Tsome Nebiyat",a:"ጾመ ነቢያት",o:"Advent fast",from:g8(y,3,15),to:plus(g8(y,4,y%4===0?28:29),-1)},
 {t:"holiday",n:"Genna",a:"ገና",o:"Ethiopian Christmas · public holiday",from:g8(y,4,y%4===0?28:29)},
 {t:"holiday",n:"Ketera",a:"ከተራ",o:"Eve of Timket (Tir 10) · tabots go to the water",from:g8(y,5,10)},
-{t:"fast",n:"Gahad of Timket",a:"ገሃድ",o:"One-day fast, eve of Timket",from:g8(y,5,10)},
+{t:"fast",n:"Gahad of Timket",a:"ገሀድ",o:"One-day fast, eve of Timket",from:g8(y,5,10)},
 {t:"holiday",n:"Timket",a:"ጥምቀት",o:"Epiphany · public holiday",from:g8(y,5,11)},
 {t:"fast",n:"Fast of Nineveh",a:"ጾመ ነነዌ",o:"3 days",from:N,to:plus(N,2)},
 {t:"holiday",n:"Adwa Victory Day",a:"የዓድዋ ድል",o:"Public holiday",from:g8(y,6,23)},
@@ -110,7 +110,7 @@ function evAt(s){return yearEv(E.toEth(D(s)).y)}
 function inFast(s){var L=evAt(s);for(var i=0;i<L.length;i++){var e=L[i];if(e.t==="fast"&&s>=e.from&&s<=(e.to||e.from))return e}return null}
 function holiday(s){var L=evAt(s);for(var i=0;i<L.length;i++){var e=L[i];if(e.t==="holiday"&&e.from===s)return e}return null}
 /* Wednesday and Friday are fast days all year, except the 50 days from Fasika to Peraklitos */
-function wedfri(d){var s=iso(d),w=d.getUTCDay();if(w!==3&&w!==5)return false;var F=evAt(s).fasika;return !(s>=F&&s<=plus(F,49))}
+function wedfri(d){var s=iso(d),w=d.getUTCDay();if(w!==3&&w!==5)return false;var h=holiday(s);if(h&&/^(Genna|Timket)$/.test(h.n))return false;var F=evAt(s).fasika;return !(s>=F&&s<=plus(F,49))}
 
 var today=E.today(),tIso=iso(today),te=E.toEth(today);
 $("calTodayEth").textContent=E.AM[te.m-1]+" "+te.d+", "+te.y;
