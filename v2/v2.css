@@ -595,4 +595,4 @@ header.top .simplebtn:hover{background:rgba(245,197,66,.1)}
 #wlmsg{min-height:1.4em;color:#ffd9e3;font-size:14px}
 :root:not([data-theme=dark]) main .reqform>label,:root:not([data-theme=dark]) main .svclbl,:root:not([data-theme=dark]) main #wlmsg,:root:not([data-theme=dark]) main .reqcard [style*="ffb3c6"],:root:not([data-theme=dark]) main .reqcard [style*="ffd9e3"]{color:#8a2343!important}
 :root:not([data-theme=dark]) main .reqform input:not([type=checkbox]),:root:not([data-theme=dark]) main .svcbtn{border-color:#f1c4d1}
-:root:not([data-theme=dark]) .hfpill,:root:not([data-theme=dark]) .v-soon.v-now{color:#1f7a54;border-color:#1f7a54}
+:root:not([data-theme=dark]) .now .hfpill,:root:not([data-theme=dark]) .v-soon.v-now{color:#1f7a54;border-color:#1f7a54}
