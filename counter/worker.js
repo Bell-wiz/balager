@@ -342,10 +342,15 @@ async function join(request, env, cors, ctx) {
     }
   } catch (e) { return j({ ok: false, error: "We couldn't save it right now. Please email hello@balagerhub.com." }, 503); }
   if (wl && !(before && before.waitlist)) {
-    const job = sendMail(env, "Welcome to the Balagerhub family", welcomeText(name), email, "Balagerhub").catch(e => console.log("welcome email failed:", e.message));
+    const job = sendWelcome(env, email, name).catch(e => console.log("welcome email failed:", e.message));
     if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
   }
   return j({ ok: true });
+}
+async function sendWelcome(env, email, name) { // sends, then remembers it so the "send to everyone" button skips them
+  const r = await sendMail(env, "Welcome to the Balagerhub family", welcomeText(name), email, "Balagerhub");
+  if (r === "sent") await env.COUNTER.put("welcomed:" + email, new Date().toISOString());
+  return r;
 }
 // Welcome email to someone who has just joined the membership waiting list (plain text, from hello@balagerhub.com; replies come to that mailbox).
 // Edit the wording here. Membership will become a paid subscription later: don't call it free.
@@ -443,7 +448,7 @@ async function inbox(request, url, env, ctx) {
   if (!env.ADMIN_KEY) return new Response("Inbox is not set up yet: add the ADMIN_KEY secret.", { status: 503 });
   if (url.pathname === "/inbox/login" && request.method === "POST") {
     const f = await request.formData().catch(() => null);
-    const nx = String((f && f.get("next")) || ""), next = /^\/(stats|inbox(\/list\?l=(membership|services|newsletter)|\/news|\/selam|\/email-test)?)$/.test(nx) ? nx : "/inbox";
+    const nx = String((f && f.get("next")) || ""), next = /^\/(stats|inbox(\/list\?l=(membership|services|newsletter)|\/news|\/selam|\/email-test|\/welcome-all)?)$/.test(nx) ? nx : "/inbox";
     if (!(await keyOk(env, String((f && f.get("key")) || "")))) { await new Promise(r => setTimeout(r, 1200)); return loginPage("Wrong password.", next); }
     const exp = Date.now() + SESSION_HOURS * 3600e3;
     return new Response(null, { status: 303, headers: { Location: next, "Set-Cookie": `bsess=${exp}.${await hmac(env, "inbox:" + exp)}; Path=/; Max-Age=${SESSION_HOURS * 3600}; HttpOnly; Secure; SameSite=Strict`, "Cache-Control": "no-store" } });
@@ -478,6 +483,28 @@ async function inbox(request, url, env, ctx) {
     const lines = [["email", "name", "city", "newsletter", "membership waiting list", "services waiting list", "country", "joined"].join(",")].concat(ms.map(m => [m.email, m.name, m.city, m.newsletter ? "yes" : "no", m.waitlist ? "yes" : "no", m.services ? "yes" : "no", m.country, m.at].map(q).join(",")));
     return new Response("\ufeff" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="balager-${L ? url.searchParams.get("l") : "members"}.csv"`, "Cache-Control": "no-store" } });
   }
+  if (url.pathname === "/inbox/welcome-all") { // send the welcome email to everyone on the membership waiting list who hasn't had it
+    const ms = (await allMembers(env)).filter(m => m.waitlist);
+    const todo = [];
+    for (const m of ms) if (!(await env.COUNTER.get("welcomed:" + m.email))) todo.push(m);
+    let note = "";
+    if (request.method === "POST") {
+      let ok = 0; const bad = [];
+      for (const m of todo.slice(0, 40)) { // at most 40 per press, one every 1.5 s, to stay inside the Mail API's limits
+        try { if ((await sendWelcome(env, m.email, m.name)) === "sent") ok++; else bad.push(m.email + " (email not set up)"); }
+        catch (e) { bad.push(m.email + ": " + e.message); }
+        await new Promise(r => setTimeout(r, 1500));
+      }
+      const left = todo.length - ok;
+      note = `<p style="color:#34d399">Sent to ${ok}.</p>${bad.length ? `<p class="err">Not sent: ${bad.map(esc).join("<br>")}</p>` : ""}${left > 0 ? `<p>${left} still to send: press the button again.</p>` : ""}`;
+      todo.splice(0, todo.length, ...(await Promise.all(todo.map(async m => (await env.COUNTER.get("welcomed:" + m.email)) ? null : m))).filter(Boolean));
+    }
+    const rows = todo.map(m => `<tr><td>${esc(m.email)}</td><td>${esc(m.name) || "—"}</td><td>${esc((m.at || "").slice(0, 10))}</td></tr>`).join("");
+    return html(`<main>${adminNav("membership", await navCounts(env))}<h1>Send the welcome email</h1>${note}
+<p>${todo.length ? `${todo.length} of the ${ms.length} people on the membership waiting list haven't had the welcome email yet. Remove any test addresses first (Membership waiting list → Remove).` : `Everyone on the membership waiting list (${ms.length}) has had the welcome email.`}</p>
+${todo.length ? `<form method="post" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Sending… keep this page open'"><button class="go" style="max-width:360px">Send the welcome email to these ${todo.length}</button></form>
+<table class="lt"><thead><tr><th>Email</th><th>Name</th><th>Joined</th></tr></thead><tbody>${rows}</tbody></table>` : ""}</main>`);
+  }
   if (url.pathname === "/inbox/email-test") { // send the welcome email to one address and show what the mail server said
     let note = "";
     if (request.method === "POST") {
@@ -496,7 +523,7 @@ async function inbox(request, url, env, ctx) {
   if (url.pathname === "/inbox/member-delete" && request.method === "POST") { // remove someone from every list (unsubscribe, or a test address)
     const f = await request.formData().catch(() => new FormData());
     const email = String(f.get("email") || "").trim().toLowerCase(), l = LISTS[f.get("l")] ? f.get("l") : "membership";
-    if (email) { const D = await db(env); if (D) await D.prepare("DELETE FROM members WHERE email = ?").bind(email).run(); else await env.COUNTER.delete("mem:" + email); }
+    if (email) { const D = await db(env); if (D) await D.prepare("DELETE FROM members WHERE email = ?").bind(email).run(); else await env.COUNTER.delete("mem:" + email); await env.COUNTER.delete("welcomed:" + email); }
     return new Response(null, { status: 303, headers: { Location: "/inbox/list?l=" + l } });
   }
   if (url.pathname === "/inbox/list") {
@@ -505,7 +532,7 @@ async function inbox(request, url, env, ctx) {
     const ms = (await allMembers(env)).filter(m => m[L[1]]);
     const trs = ms.map(m => `<tr><td>${esc(m.email)}</td><td>${esc(m.name) || "—"}</td><td>${esc(m.city) || "—"}</td><td>${esc(m.country) || "—"}</td><td>${esc((m.at || "").slice(0, 10))}</td><td><form method="post" action="/inbox/member-delete" onsubmit="return confirm('Remove this person from every list (newsletter and waiting lists)?')"><input type="hidden" name="email" value="${esc(m.email)}"><input type="hidden" name="l" value="${l}"><button class="del">Remove</button></form></td></tr>`).join("");
     return html(`<main>${adminNav(l, await navCounts(env))}<h1>${L[0]} · ${ms.length}</h1>
-<a class="dl" href="/inbox/members.csv?l=${l}">⬇ Download the list (CSV)</a>
+<a class="dl" href="/inbox/members.csv?l=${l}">⬇ Download the list (CSV)</a>${l === "membership" ? ' · <a class="dl" href="/inbox/welcome-all">✉ Send the welcome email to those who haven’t had it</a>' : ""}
 <table class="lt"><thead><tr><th>Email</th><th>Name</th><th>City</th><th>Country</th><th>Joined</th><th></th></tr></thead><tbody>${trs || '<tr><td colspan="6">No one yet.</td></tr>'}</tbody></table></main>`);
   }
   if (url.pathname === "/inbox/export.csv") {
