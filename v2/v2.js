@@ -139,7 +139,7 @@ form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.query
 const fd=new FormData();fd.set("email",$("mpemail").value.trim());fd.set("newsletter","1");fd.set("waitlist","1");fd.set("website",$("mphp").value);
 btn.disabled=true;msg.textContent="Joining…";
 try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){put(localStorage,"bmpop","joined");form.classList.add("done");msg.innerHTML="<b>You’re in. Thank you!</b> You’re on the membership waiting list and will get our newsletter.";$("mplater").textContent="Close";if(window.bev){bev("join_member",1);bev("member_popup_join",1)}setTimeout(()=>close(true),5000)}
+if(r.ok&&j.ok){put(localStorage,"bmpop","joined");form.classList.add("done");msg.innerHTML="<b>You’re in. Thank you!</b> You’re on the membership waiting list. Check your inbox for a welcome email from hello@balagerhub.com.";$("mplater").textContent="Close";if(window.bev){bev("join_member",1);bev("member_popup_join",1)}setTimeout(()=>close(true),5000)}
 else{msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";btn.disabled=false}}
 catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again.";btn.disabled=false}});
 setTimeout(open,DELAY);

@@ -277,9 +277,9 @@ const loginPage = (err, next = "/inbox") => html(`<form class="login" method="po
 // Secrets/variables: SMTP_PASS (mailbox password, required), SMTP_USER (default hello@balagerhub.com),
 // NOTIFY_TO (default: same address). Without SMTP_PASS no email is sent; submissions are still saved.
 const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
-async function sendMail(env, subject, text) {
+async function sendMail(env, subject, text, toAddr, fromName) {
   if (!env.SMTP_PASS) return "skipped";
-  const user = env.SMTP_USER || "hello@balagerhub.com", to = env.NOTIFY_TO || user;
+  const user = env.SMTP_USER || "hello@balagerhub.com", to = toAddr || env.NOTIFY_TO || user;
   const connect = env._connect || (await import("cloudflare:sockets")).connect;
   const sock = connect({ hostname: env.SMTP_HOST || "smtp.hostinger.com", port: 465 }, { secureTransport: "on" });
   const wr = sock.writable.getWriter(), rd = sock.readable.getReader(), dec = new TextDecoder();
@@ -297,7 +297,7 @@ async function sendMail(env, subject, text) {
     await cmd("AUTH LOGIN", "334"); await cmd(b64(user), "334"); await cmd(b64(env.SMTP_PASS), "235");
     await cmd(`MAIL FROM:<${user}>`, "250"); await cmd(`RCPT TO:<${to}>`, "250"); await cmd("DATA", "354");
     const body = b64(text).replace(/.{1,76}/g, "$&\r\n");
-    const msg = [`From: "Balager" <${user}>`, `To: <${to}>`, `Subject: =?UTF-8?B?${b64(subject)}?=`, `Date: ${new Date().toUTCString().replace("GMT", "+0000")}`,
+    const msg = [`From: "${fromName || "Balager"}" <${user}>`, `To: <${to}>`, `Subject: =?UTF-8?B?${b64(subject)}?=`, `Date: ${new Date().toUTCString().replace("GMT", "+0000")}`,
       `Message-ID: <${crypto.randomUUID()}@balagerhub.com>`, "MIME-Version: 1.0", "Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: base64", "", body].join("\r\n");
     await cmd(msg + "\r\n.", "250"); await cmd("QUIT", "221").catch(() => {});
     return "sent";
@@ -305,7 +305,7 @@ async function sendMail(env, subject, text) {
 }
 
 // ---------- "Be a member": newsletter and membership waiting list ----------
-async function join(request, env, cors) {
+async function join(request, env, cors, ctx) {
   const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": cors } });
   const f = await request.formData().catch(() => null);
   if (!f) return j({ ok: false, error: "bad form" }, 400);
@@ -316,19 +316,57 @@ async function join(request, env, cors) {
   if (!nl && !wl && !sv) return j({ ok: false, error: "Choose the newsletter, the waiting list, or both." }, 400);
   const name = String(f.get("name") || "").trim().slice(0, 80), city = String(f.get("city") || "").trim().slice(0, 80);
   const now = new Date().toISOString(), country = (request.cf && request.cf.country) || "";
+  let before = null; // the person's row before this join: a welcome email goes out only when they newly join the waiting list
   try {
     const D = await db(env);
     if (D) {
+      before = await D.prepare("SELECT waitlist FROM members WHERE email=?").bind(email).first().catch(() => null);
       await D.prepare(`INSERT INTO members (email,name,city,newsletter,waitlist,services,country,at,updated) VALUES (?,?,?,?,?,?,?,?,?)
         ON CONFLICT(email) DO UPDATE SET name=COALESCE(NULLIF(excluded.name,''),name), city=COALESCE(NULLIF(excluded.city,''),city),
         newsletter=MAX(newsletter,excluded.newsletter), waitlist=MAX(waitlist,excluded.waitlist), services=MAX(COALESCE(services,0),excluded.services), updated=excluded.updated`)
         .bind(email, name, city, nl, wl, sv, country, now, now).run();
     } else {
-      const old = JSON.parse((await env.COUNTER.get("mem:" + email)) || "null") || { at: now };
+      before = JSON.parse((await env.COUNTER.get("mem:" + email)) || "null");
+      const old = before || { at: now };
       await env.COUNTER.put("mem:" + email, JSON.stringify({ ...old, name: name || old.name || "", city: city || old.city || "", newsletter: nl || old.newsletter || 0, waitlist: wl || old.waitlist || 0, services: sv || old.services || 0, country, updated: now }));
     }
   } catch (e) { return j({ ok: false, error: "We couldn't save it right now. Please email hello@balagerhub.com." }, 503); }
+  if (wl && !(before && before.waitlist)) {
+    const job = sendMail(env, "Welcome to Balagerhub · እንኳን ደህና መጡ", welcomeText(name), email, "Balagerhub").catch(e => console.log("welcome email failed:", e.message));
+    if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+  }
   return j({ ok: true });
+}
+// Welcome email to someone who has just joined the membership waiting list (plain text, from hello@balagerhub.com; replies come to that mailbox).
+// Edit the wording here. Membership will become a paid subscription later: don't call it free.
+function welcomeText(name) {
+  return `Selam${name ? " " + name : ""},
+
+Thank you for joining the Balagerhub membership waiting list. You're on the list.
+
+WHAT HAPPENS NEXT
+• Membership opens soon. People on the waiting list hear first, before anyone else, with the details and price.
+• You'll get our newsletter: developer ratings and new evidence as it comes in, rate changes worth knowing about, and service updates.
+• Site verification visits by an independent inspector, and contract review by a verified lawyer, are opening soon. Waiting-list members get first access.
+
+WHILE YOU WAIT, USE THE SITE
+• Today's dollar-to-birr rates after fees, app by app: https://balagerhub.com/rates
+• Real estate developer ratings: https://balagerhub.com/developers
+• Step-by-step guides (Fayda, Yellow Card, power of attorney, moving home): https://balagerhub.com/guides
+• Ethiopian calendar and date converter: https://balagerhub.com/calendar
+• Ask Ethiopians abroad who have done it: https://balagerhub.com/community
+• Or ask Selam, our guide, on any page.
+
+Questions? Just reply to this email. A real person reads every one.
+WhatsApp: https://wa.me/13322487854 · X: https://x.com/balagerhub
+
+Know the facts before you act.
+ከመወሰንዎ በፊት እውነታውን ይወቁ።
+
+The Balagerhub team
+https://balagerhub.com
+
+You're getting this because this email was entered at balagerhub.com. Not you, or don't want our emails? Reply "unsubscribe" and we'll remove you.`;
 }
 async function allMembers(env) {
   const D = await db(env);
@@ -771,7 +809,7 @@ export default {
     const url = new URL(request.url);
     const cors = ORIGINS.includes(origin) ? origin : ORIGINS[0];
     if (url.pathname === "/submit" && request.method === "POST") return submit(request, env, cors, ctx);
-    if (url.pathname === "/join" && request.method === "POST") return join(request, env, cors);
+    if (url.pathname === "/join" && request.method === "POST") return join(request, env, cors, ctx);
     if (url.pathname === "/ask" && request.method === "POST") return ask(request, env, cors);
     if (url.pathname === "/stt" && request.method === "POST") return stt(request, url, env, cors);
     if (url.pathname === "/tts" && request.method === "POST") return tts(request, env, ctx, cors);
