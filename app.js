@@ -421,6 +421,8 @@ document.addEventListener("click",e=>{if(!box.contains(e.target))open(false)});b
 document.querySelectorAll("[data-want]").forEach(b=>b.addEventListener("click",()=>{const c=cbs.find(x=>x.value===b.dataset.want);if(c){c.checked=true;show()}
 $("request").scrollIntoView({behavior:"smooth",block:"start"});history.replaceState(null,"","#request");setTimeout(()=>{try{($("wlname").value?$("wlem"):$("wlname")).focus({preventScroll:true})}catch(x){}},700)}));
 const pre=new URLSearchParams(location.search).get("want");if(pre)pre.split(",").forEach(v=>{const c=cbs.find(x=>x.value===v);if(c)c.checked=true});show();
+/* arriving from another page with ?want= or #request: land on the form once the page has settled (banners and fonts shift it after the first jump) */
+if(pre||location.hash==="#request")addEventListener("load",()=>setTimeout(()=>{$("request").scrollIntoView({block:"start"});try{$("wlname").focus({preventScroll:true})}catch(x){}},250));
 F.addEventListener("submit",async e=>{e.preventDefault();const nm=$("wlname").value.trim(),em=$("wlem").value.trim(),want=cbs.filter(c=>c.checked).map(c=>c.value),btn=F.querySelector('button[type="submit"]');
 if(!nm){msg.textContent="Please write your name.";$("wlname").focus();msg.scrollIntoView({block:"nearest"});return}
 if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){msg.textContent="Please enter a valid email address.";$("wlem").focus();return}
