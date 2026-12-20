@@ -332,41 +332,41 @@ async function join(request, env, cors, ctx) {
     }
   } catch (e) { return j({ ok: false, error: "We couldn't save it right now. Please email hello@balagerhub.com." }, 503); }
   if (wl && !(before && before.waitlist)) {
-    const job = sendMail(env, "Welcome to Balagerhub · እንኳን ደህና መጡ", welcomeText(name), email, "Balagerhub").catch(e => console.log("welcome email failed:", e.message));
+    const job = sendMail(env, "Welcome to the Balagerhub family", welcomeText(name), email, "Balagerhub").catch(e => console.log("welcome email failed:", e.message));
     if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
   }
   return j({ ok: true });
 }
 // Welcome email to someone who has just joined the membership waiting list (plain text, from hello@balagerhub.com; replies come to that mailbox).
 // Edit the wording here. Membership will become a paid subscription later: don't call it free.
-function welcomeText(name) {
-  return `Selam${name ? " " + name : ""},
+function welcomeText(name) { // wording from Bell, 20 Dec 2026
+  return `Selam${name ? " " + name : ""}, እንኳን ደህና መጡ።
 
-Thank you for joining the Balagerhub membership waiting list. You're on the list.
+Thank you for joining us. You're now part of a growing family of Ethiopians abroad looking out for each other.
 
-WHAT HAPPENS NEXT
-• Membership opens soon. People on the waiting list hear first, before anyone else, with the details and price.
-• You'll get our newsletter: developer ratings and new evidence as it comes in, rate changes worth knowing about, and service updates.
-• Site verification visits by an independent inspector, and contract review by a verified lawyer, are opening soon. Waiting-list members get first access.
+WHY WE STARTED BALAGERHUB
+Many of us abroad are building homes and futures in Ethiopia from far away. Too often we rely only on what developers and agents tell us, lose money to unclear rates and fees, and have little control once we've paid. Balagerhub helps you navigate the process clearly, with the facts you need before you act.
 
-WHILE YOU WAIT, USE THE SITE
-• Today's dollar-to-birr rates after fees, app by app: https://balagerhub.com/rates
-• Real estate developer ratings: https://balagerhub.com/developers
-• Step-by-step guides (Fayda, Yellow Card, power of attorney, moving home): https://balagerhub.com/guides
-• Ethiopian calendar and date converter: https://balagerhub.com/calendar
-• Ask Ethiopians abroad who have done it: https://balagerhub.com/community
-• Or ask Selam, our guide, on any page.
+SOME OF OUR SERVICES
+• Developer ratings: check a developer's track record before you pay
+  https://balagerhub.com/developers
+• Live birr rates: compare banks and apps to get the best rate
+  https://balagerhub.com/rates
+• Step-by-step guides: Fayda, Yellow Card, power of attorney and customs
+  https://balagerhub.com/guides
+• Contract checks: spot hidden costs before you sign
+• Site visits: verified local experts check, visit and handle things for you
+  https://balagerhub.com/services
 
-Questions? Just reply to this email. A real person reads every one.
-WhatsApp: https://wa.me/13322487854 · X: https://x.com/balagerhub
+WE'D LOVE TO HEAR FROM YOU
+Balagerhub is built by us, for us. Tell us what you're dealing with, what's missing, or what we could do better. Just reply to this email. Every message is read by our team, and your feedback shapes what we build next. Your experience can also protect another family from making the same mistake.
 
+With love from the Balagerhub family,
 Know the facts before you act.
-ከመወሰንዎ በፊት እውነታውን ይወቁ።
 
-The Balagerhub team
-https://balagerhub.com
+balagerhub.com · WhatsApp +1 (332) 248-7854 · X @balagerhub
 
-You're getting this because this email was entered at balagerhub.com. Not you, or don't want our emails? Reply "unsubscribe" and we'll remove you.`;
+Unsubscribe any time: just reply "unsubscribe".`;
 }
 async function allMembers(env) {
   const D = await db(env);
