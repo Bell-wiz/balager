@@ -414,20 +414,20 @@ $("snyes").addEventListener("click",()=>{hide();openS(true)});$("snno").addEvent
 {const F=document.getElementById("wl");if(F){const box=$("svcsel"),mb=$("svcbtn"),ml=$("svclist"),mv=$("svcval"),msg=$("wlmsg"),cbs=[...F.querySelectorAll('input[name="want"]')];
 const show=()=>{const on=cbs.filter(c=>c.checked).map(c=>c.parentNode.textContent.trim());mv.textContent=on.length?on.join(", "):"Choose one or more";box.classList.toggle("has",on.length>0)};
 const open=o=>{ml.hidden=!o;mb.setAttribute("aria-expanded",o?"true":"false")};
-mb.addEventListener("click",()=>open(ml.hidden));cbs.forEach(c=>c.addEventListener("change",()=>{show();box.classList.remove("bad")}));
+mb.addEventListener("click",()=>open(ml.hidden));cbs.forEach(c=>c.addEventListener("change",()=>{show();box.classList.remove("bad");$("svcerr").hidden=true}));
 document.addEventListener("click",e=>{if(!box.contains(e.target))open(false)});box.addEventListener("keydown",e=>{if(e.key==="Escape"){open(false);mb.focus()}});
 /* "Request this" buttons tick their service and bring the form into view */
 document.querySelectorAll("[data-want]").forEach(b=>b.addEventListener("click",()=>{const c=cbs.find(x=>x.value===b.dataset.want);if(c){c.checked=true;show()}
 $("request").scrollIntoView({behavior:"smooth",block:"start"});history.replaceState(null,"","#request");setTimeout(()=>{try{($("wlname").value?$("wlem"):$("wlname")).focus({preventScroll:true})}catch(x){}},700)}));
 const pre=new URLSearchParams(location.search).get("want");if(pre)pre.split(",").forEach(v=>{const c=cbs.find(x=>x.value===v);if(c)c.checked=true});show();
 F.addEventListener("submit",async e=>{e.preventDefault();const nm=$("wlname").value.trim(),em=$("wlem").value.trim(),want=cbs.filter(c=>c.checked).map(c=>c.value),btn=F.querySelector('button[type="submit"]');
-if(!nm){msg.textContent="Please write your name.";$("wlname").focus();return}
+if(!nm){msg.textContent="Please write your name.";$("wlname").focus();msg.scrollIntoView({block:"nearest"});return}
 if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){msg.textContent="Please enter a valid email address.";$("wlem").focus();return}
-if(!want.length){msg.textContent="Please choose at least one service.";box.classList.add("bad");open(true);return}
+if(!want.length){msg.textContent="";box.classList.add("bad");$("svcerr").hidden=false;open(true);box.scrollIntoView({behavior:"smooth",block:"center"});return}
 const fd=new FormData();fd.set("name",nm);fd.set("email",em);fd.set("services","1");want.forEach(w=>fd.append("want",w));fd.set("website",F.elements.website.value);
-btn.disabled=true;msg.textContent="Sending…";open(false);
+btn.disabled=true;msg.textContent="Sending…";open(false);msg.scrollIntoView({behavior:"smooth",block:"nearest"});
 try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){F.reset();show();bev("join_services",1);msg.innerHTML="<b style='color:#34d399'>Thank you, we have your request.</b> We’ll email you soon to talk it through.";}
+if(r.ok&&j.ok){F.reset();show();bev("join_services",1);msg.innerHTML="<b class='okmsg'>Thank you, we have your request.</b> We’ll email you soon to talk it through.";msg.scrollIntoView({behavior:"smooth",block:"nearest"});}
 else msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";}
 catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again."}
 btn.disabled=false})}}
