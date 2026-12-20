@@ -6,7 +6,7 @@
 // GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe) by sender's country, cached for an hour
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2026-12-20 · manage alerts"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2026-12-20 · visits per page"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -96,6 +96,7 @@ async function appRates(env) {
 // ---------- analytics in D1 ----------
 const SECTIONS = { money: "Exchange rates", problem: "The problem", ratings: "Developer ratings", how: "How it works", roadmap: "Checklist", verify: "How we check", moving: "Moving home", ask: "Community", member: "Be a member", pricing: "Our services", stories: "Real stories", buyhome: "Buying a home guide", poa: "Power of attorney guide", contract: "Contract review", visit: "Site visits", home: "Home & family services", request: "Request a service" };
 const ACTIONS = { get_app: "Clicked “Get the app” (money apps)", mofa: "Opened Digital MoFA", member_btn: "Clicked “Be a member”", selam_open: "Opened Selam", selam_ai: "Got an AI answer from Selam", news_open: "Opened What’s new", install: "Installed / install button", simple_mode: "Opened Simple mode", tab_ethiopia: "Switched to “In Ethiopia” rates", member_popup: "Saw the membership pop-up", member_popup_join: "Joined from the membership pop-up" };
+const PAGES = { home: "Home", rates: "Rates", developers: "Developers", guides: "Guides", services: "Services", community: "Community", calendar: "Calendar", privacy: "Privacy" }; // page opened, counted once per visit
 const CONVERSIONS = { join_member: "Joined membership waiting list", join_services: "Requested a service", buyer_story: "Sent a buyer experience", ask_question: "Asked a community question" };
 const today = () => new Date().toISOString().slice(0, 10);
 async function bump(env, rows) { // rows: [kind, key]
@@ -118,7 +119,7 @@ function merge(d, rows) {
 }
 async function recent(env, days = 30) {
   const D = await db(env), from = new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10);
-  return (await D.prepare("SELECT day, kind, k, n FROM counts WHERE day >= ? AND kind IN ('visit','unique','sec','act','conv','convsrc','source','device')").bind(from).all()).results || [];
+  return (await D.prepare("SELECT day, kind, k, n FROM counts WHERE day >= ? AND kind IN ('visit','unique','sec','act','conv','convsrc','source','device','page')").bind(from).all()).results || [];
 }
 function chartSvg(rows, days = 30) {
   const map = {}; for (const r of rows) if (r.kind === "visit" || r.kind === "unique") (map[r.day] || (map[r.day] = { v: 0, u: 0 }))[r.kind === "visit" ? "v" : "u"] += r.n;
@@ -133,7 +134,7 @@ function chartSvg(rows, days = 30) {
 function insightTables(rows, visits30) {
   const fmt = n => n.toLocaleString("en-US"), pct = (a, b) => (b ? ((a / b) * 100).toFixed(0) + "%" : "–");
   const sum = (kind) => { const m = {}; for (const r of rows) if (r.kind === kind) m[r.k] = (m[r.k] || 0) + r.n; return m; };
-  const sec = sum("sec"), act = sum("act"), conv = sum("conv"), cs = sum("convsrc"), src = sum("source"), dev = sum("device");
+  const pg = sum("page"), sec = sum("sec"), act = sum("act"), conv = sum("conv"), cs = sum("convsrc"), src = sum("source"), dev = sum("device");
   const t = (title, head, body, note = "") => `<h2 style="font-size:18px;margin:26px 0 10px">${title}</h2>${note ? `<p>${note}</p>` : ""}<table><thead><tr>${head}</tr></thead><tbody>${body || '<tr><td colspan="4">Nothing yet</td></tr>'}</tbody></table>`;
   const secRows = Object.entries(SECTIONS).map(([k, l]) => [l, sec[k] || 0]).sort((a, b) => b[1] - a[1])
     .map(([l, n]) => `<tr><td>${l}</td><td class="n">${fmt(n)}</td><td class="n">${pct(n, visits30)}</td><td><i style="width:${visits30 ? Math.min(100, (n / visits30) * 100) : 0}%"></i></td></tr>`).join("");
@@ -144,7 +145,10 @@ function insightTables(rows, visits30) {
     .map(([s, v, c]) => `<tr><td>${esc(s)}</td><td class="n">${fmt(v)}</td><td class="n">${fmt(c)}</td><td class="n">${pct(c, v)}</td></tr>`).join("");
   const devRows = Object.entries({ m: "Phone", d: "Computer", a: "Installed app" }).map(([k, l]) => [l, dev[k] || 0]).filter(x => x[1])
     .map(([l, n]) => `<tr><td>${l}</td><td class="n">${fmt(n)}</td><td class="n">${pct(n, visits30)}</td><td></td></tr>`).join("");
-  return t("How far people get · last 30 days", '<th>Section reached</th><th class="n">Visits</th><th class="n">Of all visits</th><th></th>', secRows, "Counted once per visit, when at least a third of the section is on screen.")
+  const pageRows = Object.entries(PAGES).map(([k, l]) => [l, pg[k] || 0]).sort((a, b) => b[1] - a[1])
+    .map(([l, n]) => `<tr><td>${l}</td><td class="n">${fmt(n)}</td><td class="n">${pct(n, visits30)}</td><td><i style="width:${visits30 ? Math.min(100, (n / visits30) * 100) : 0}%"></i></td></tr>`).join("");
+  return t("Pages opened · last 30 days", '<th>Page</th><th class="n">Visits</th><th class="n">Of all visits</th><th></th>', pageRows, "Each page counted once per visit. Counting started on 20 Dec 2026, so earlier days show none.")
+    + t("How far people get · last 30 days", '<th>Section reached</th><th class="n">Visits</th><th class="n">Of all visits</th><th></th>', secRows, "Counted once per visit, when at least a third of the section is on screen.")
     + t("What people do · last 30 days", '<th>Action</th><th class="n">Times</th><th class="n">Per 100 visits</th><th></th>', actRows, "★ = a sign-up or submission.")
     + t("Sign-ups by source · last 30 days", '<th>Source</th><th class="n">Visits</th><th class="n">Sign-ups ★</th><th class="n">Rate</th>', srcRows)
     + t("Devices · last 30 days", '<th>Device</th><th class="n">Visits</th><th class="n">Share</th><th></th>', devRows);
@@ -920,8 +924,8 @@ export default {
     if (url.pathname === "/ev") { // section reached, action or sign-up, sent by the site with navigator.sendBeacon
       const e = (url.searchParams.get("e") || "").slice(0, 40), src = (url.searchParams.get("src") || "").slice(0, 40);
       if (env.DB) {
-        const s = e.startsWith("sec:") ? e.slice(4) : "";
-        const rows = s && SECTIONS[s] ? [["sec", s]] : ACTIONS[e] ? [["act", e]] : CONVERSIONS[e] ? [["conv", e], ["convsrc", e + "|" + src]] : [];
+        const s = e.startsWith("sec:") ? e.slice(4) : "", pg = e.startsWith("page:") ? e.slice(5) : "";
+        const rows = pg && PAGES[pg] ? [["page", pg]] : s && SECTIONS[s] ? [["sec", s]] : ACTIONS[e] ? [["act", e]] : CONVERSIONS[e] ? [["conv", e], ["convsrc", e + "|" + src]] : [];
         if (rows.length) { const job = bump(env, rows).catch(() => {}); if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job; }
       }
       return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": cors } });

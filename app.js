@@ -465,6 +465,8 @@ document.querySelectorAll(".dd a").forEach(a=>a.addEventListener("click",()=>{do
 window.bev=function(name,always){try{if(localStorage.getItem("bowner"))return;const k="be:"+name;if(!always&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");
 const u="https://balager-counter.felleke.workers.dev/ev?e="+encodeURIComponent(name)+"&src="+encodeURIComponent(sessionStorage.getItem("bsrc")||"");
 if(navigator.sendBeacon)navigator.sendBeacon(u);else fetch(u,{method:"POST",keepalive:true,mode:"no-cors"})}catch(e){}};
+/* which page was opened (once per visit per page) */
+{const pg=(location.pathname.replace(/^\/|\.html$|\/$/g,"")||"home").split("/")[0];if(/^(home|index|rates|developers|guides|services|community|calendar|privacy)$/.test(pg))bev("page:"+(pg==="index"?"home":pg))}
 (function(){
 if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){bev("sec:"+e.target.id);io.unobserve(e.target)}}),{threshold:.33});
 ["money","problem","ratings","how","roadmap","verify","moving","ask","member","pricing","stories"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.hidden)io.observe(el)})}
