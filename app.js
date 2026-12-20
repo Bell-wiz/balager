@@ -424,7 +424,7 @@ F.addEventListener("submit",async e=>{e.preventDefault();const nm=$("wlname").va
 if(!nm){msg.textContent="Please write your name.";$("wlname").focus();msg.scrollIntoView({block:"nearest"});return}
 if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){msg.textContent="Please enter a valid email address.";$("wlem").focus();return}
 if(!want.length){msg.textContent="";box.classList.add("bad");$("svcerr").hidden=false;open(true);box.scrollIntoView({behavior:"smooth",block:"center"});return}
-const fd=new FormData();fd.set("name",nm);fd.set("email",em);fd.set("services","1");want.forEach(w=>fd.append("want",w));fd.set("website",F.elements.website.value);
+const fd=new FormData();fd.set("name",nm);fd.set("email",em);fd.set("services","1");want.forEach(w=>fd.append("want",w));fd.set("website",$("svchp").value);
 btn.disabled=true;msg.textContent="Sending…";open(false);msg.scrollIntoView({behavior:"smooth",block:"nearest"});
 try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
 if(r.ok&&j.ok){F.reset();show();bev("join_services",1);msg.innerHTML="<b class='okmsg'>Thank you, we have your request.</b> We’ll email you soon to talk it through.";msg.scrollIntoView({behavior:"smooth",block:"nearest"});}
