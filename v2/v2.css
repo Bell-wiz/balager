@@ -515,3 +515,47 @@ header.top .simplebtn:hover{background:rgba(245,197,66,.1)}
 #mpop .mptick{font-size:14.5px}
 }
 @media(prefers-reduced-motion:reduce){#mpop .mpshade,#mpop .mpcard{transition:none}}
+
+/* ---------- The problem + Become a member (Bell's section, Dec 2026). Follows the light/dark theme ---------- */
+.bh-problem .bh-eyebrow{margin:0 0 10px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--goldd);font-weight:600}
+.bh-problem .bh-h2{margin:0;font:700 clamp(30px,3.8vw,46px)/1.1 Sora,Inter,sans-serif;letter-spacing:-.02em;max-width:900px}
+.bh-problem .bh-h2 span{color:var(--goldd)}
+.bh-problem .bh-intro{margin:14px 0 26px;font-size:18px;line-height:1.6;color:var(--mute);max-width:760px}
+.bh-problem .bh-intro b{color:var(--ink)}
+.bh-grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.bh-card{border-radius:22px;padding:24px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.bh-tag{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.bh-num{font:700 44px/1 Sora,Inter,sans-serif;color:var(--goldd)}
+.bh-what{font-size:16px;line-height:1.5;font-weight:600}
+.bh-why{font-size:14px;line-height:1.5;color:var(--mute)}
+.bh-src{margin-top:auto;padding-top:8px;font-size:12px;color:var(--mute);opacity:.85}
+.bh-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;font-size:14px}
+.bh-chips span{padding:8px 14px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+:root[data-theme=dark] .bh-chips span{border-color:rgba(255,255,255,.18)}
+.bh-join{margin-top:28px;border-radius:28px;padding:32px;background:rgba(245,197,66,.12);border:1px solid rgba(245,197,66,.45);scroll-margin-top:90px}
+:root[data-theme=dark] .bh-join{background:rgba(245,197,66,.08)}
+.bh-joinhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:22px}
+.bh-h3{margin:0;font:700 clamp(26px,3vw,34px)/1.15 Sora,Inter,sans-serif;letter-spacing:-.02em}
+.bh-small{font-size:14px;color:var(--mute)}
+.bh-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.bh-step{display:flex;gap:14px;align-items:flex-start;padding:18px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.bh-n{width:40px;height:40px;flex:0 0 auto;border-radius:50%;background:#F5C542;color:#090C0A;display:grid;place-items:center;font:700 18px Sora,sans-serif}
+.bh-t{font-weight:700;font-size:16px}
+.bh-d{margin-top:4px;font-size:14px;line-height:1.5;color:var(--mute)}
+.bh-h4{margin:26px 0 12px;font:700 20px Sora,Inter,sans-serif}
+.bh-perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.bh-perk{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.bh-perk svg{flex:0 0 auto;margin-top:2px;color:var(--goldd)}
+.bh-perk .bh-d{font-size:13px;margin-top:3px}
+.bh-perk .bh-t{font-size:15px}
+.bh-form{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.bh-form input{flex:1 1 320px;min-width:0;height:56px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font:inherit;font-size:16px}
+:root[data-theme=dark] .bh-form input{border-color:rgba(255,255,255,.18)}
+.bh-form button{height:56px;padding:0 28px;border-radius:999px;border:0;background:#F5C542;color:#090C0A;font:700 16px Inter,sans-serif;cursor:pointer}
+.bh-form button:disabled{opacity:.6}
+.bh-note{margin:10px 0 0;font-size:13px;color:var(--mute)}
+.bh-note a{color:inherit}
+.bh-note b{color:var(--accent);font-size:16px}
+.v-comm2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:600px){.bh-join{padding:22px 16px;border-radius:22px}.bh-form button{width:100%}.bh-num{font-size:38px}}
+@media(min-width:901px){.bh-perks{grid-template-columns:repeat(3,minmax(0,1fr))}}
