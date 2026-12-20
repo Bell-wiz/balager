@@ -6,7 +6,7 @@
 // GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe) by sender's country, cached for an hour
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2026-12-20 · alerts filter"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2026-12-20 · manage alerts"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -676,6 +676,14 @@ const AS_IS = new Set(["Shega"]); // its RSS terms: show the feed's own text unc
 const NEWS_KEYS = /real estate|developer|housing|condominium|apartment|\brent\b|rental|landlord|tenant|\bland\b|lease|property|title deed|mortgage|diaspora|remittance|yellow card|origin id|fayda|digital id|exchange rate|forex|birr|national bank|\bnbe\b|passport|visa|immigration|customs|duty.free|power of attorney|e-poa|mofa|returnee|expatriate|abroad/i;
 const NEWS_TAGS = ["Property", "Housing", "Banking", "Rates", "Investment", "Travel", "Paperwork", "Law"];
 const NEWS_SCHEMA = "CREATE TABLE IF NOT EXISTS news (link TEXT PRIMARY KEY, src TEXT, title TEXT, pub TEXT, excerpt TEXT, summary TEXT, tag TEXT, urgent INTEGER DEFAULT 0, status TEXT DEFAULT 'new', created TEXT, decided TEXT)";
+// news table extras: "until" ends a story's alert banner on that day; the Fayda alert, once written into the site, lives here so it can be managed like the rest
+const FAYDA = ["/guides#fayda", "Balagerhub", "Fayda deadline for diaspora bank accounts: about 30–31 December", "2026-12-03", "The National Bank's waiver letting people abroad bank without a Fayda ID ends around 30–31 December 2026; no extension has been announced. Unlinked accounts can be put on \"No Debit\". Fayda needs you in person in Ethiopia, so ask your bank now, and give someone you trust a power of attorney if you can't travel.", "Banking", "2027-01-15"];
+async function newsReady(D) {
+  await D.prepare(NEWS_SCHEMA).run();
+  try { await D.prepare("ALTER TABLE news ADD COLUMN until TEXT").run(); } catch (e) {} // already there
+  try { await D.prepare("INSERT OR IGNORE INTO news (link,src,title,pub,excerpt,summary,tag,urgent,until,status,created,decided) VALUES (?,?,?,?,'',?,?,1,?,'approved',?,?)").bind(...FAYDA, new Date().toISOString(), new Date().toISOString()).run(); } catch (e) {}
+}
+const alertOn = r => !!r.urgent && (!r.until || r.until >= today());
 const unx = s => String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, " ").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16))).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#039;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 function rssItems(xml) {
   return [...String(xml).matchAll(/<item\b[\s\S]*?<\/item>/gi)].map(m => { const g = t => { const x = m[0].match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)<\\/${t}>`, "i")); return x ? unx(x[1]) : ""; };
@@ -755,51 +763,53 @@ async function newsDigest(env) {
 }
 async function newsPublic(env, cors) {
   const D = await db(env); let items = [];
-  if (D) { try { await D.prepare(NEWS_SCHEMA).run(); items = ((await D.prepare("SELECT * FROM news WHERE status='approved' ORDER BY pub DESC LIMIT 30").all()).results || [])
-    .map(r => ({ id: "w-" + r.link.replace(/[^a-z0-9]+/gi, "-").slice(-50), d: r.pub, tag: r.tag, t: r.title, b: r.summary, u: r.link, src: r.src, urgent: !!r.urgent, x: null })); } catch (e) {} }
+  if (D) { try { await newsReady(D); items = ((await D.prepare("SELECT * FROM news WHERE status='approved' ORDER BY pub DESC LIMIT 30").all()).results || [])
+    .map(r => ({ id: "w-" + r.link.replace(/[^a-z0-9]+/gi, "-").slice(-50), d: r.pub, tag: r.tag, t: r.title, b: r.summary, u: r.link, src: r.src, urgent: alertOn(r), x: null })); } catch (e) {} }
   return new Response(JSON.stringify({ items }), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=300", "Access-Control-Allow-Origin": cors } });
 }
 async function newsAdmin(request, url, env, ctx) {
   const D = await db(env); if (!D) return html("<main><p>D1 is not connected.</p></main>");
-  await D.prepare(NEWS_SCHEMA).run();
+  await newsReady(D);
   if (request.method === "POST") {
     const f = await request.formData().catch(() => new FormData()), link = String(f.get("link") || ""), act = String(f.get("act") || "");
     if (act === "check") { const job = newsWatch(env).catch(() => {}); if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job; return new Response(null, { status: 303, headers: { Location: "/inbox/news?checking=1" } }); }
     const tag = NEWS_TAGS.includes(String(f.get("tag"))) ? String(f.get("tag")) : "Property";
     const st = act === "approve" ? "approved" : act === "reject" ? "rejected" : act === "unpublish" ? "new" : null;
-    if (link && act === "save") await D.prepare("UPDATE news SET summary=?, title=?, tag=?, urgent=?, decided=? WHERE link=?").bind(String(f.get("summary") || "").slice(0, 500), String(f.get("title") || "").slice(0, 300), tag, f.get("urgent") ? 1 : 0, new Date().toISOString(), link).run(); // published story: change urgent, title or summary in place
-    if (link && st) await D.prepare("UPDATE news SET status=?, summary=?, title=?, tag=?, urgent=?, decided=? WHERE link=?").bind(st, String(f.get("summary") || "").slice(0, 500), String(f.get("title") || "").slice(0, 300), tag, f.get("urgent") ? 1 : 0, new Date().toISOString(), link).run();
+    const until = /^\d{4}-\d{2}-\d{2}$/.test(String(f.get("until") || "")) ? String(f.get("until")) : null;
+    if (link && act === "unalert") await D.prepare("UPDATE news SET urgent=0, decided=? WHERE link=?").bind(new Date().toISOString(), link).run(); // off the banner, story stays as it is
+    if (link && act === "save") await D.prepare("UPDATE news SET summary=?, title=?, tag=?, urgent=?, until=?, decided=? WHERE link=?").bind(String(f.get("summary") || "").slice(0, 500), String(f.get("title") || "").slice(0, 300), tag, f.get("urgent") ? 1 : 0, until, new Date().toISOString(), link).run(); // published story: change urgent, title or summary in place
+    if (link && st) await D.prepare("UPDATE news SET status=?, summary=?, title=?, tag=?, urgent=?, until=?, decided=? WHERE link=?").bind(st, String(f.get("summary") || "").slice(0, 500), String(f.get("title") || "").slice(0, 300), tag, f.get("urgent") ? 1 : 0, until, new Date().toISOString(), link).run();
     return new Response(null, { status: 303, headers: { Location: "/inbox/news" + url.search } });
   }
   let lastRun = "<p><small>Not checked yet. Click the button above.</small></p>";
   try { await D.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)").run(); const m = await D.prepare("SELECT v FROM meta WHERE k='newsrun'").first();
     if (m) { const r = JSON.parse(m.v); lastRun = `<p><small><b>${r.done === false ? "Checking now (started" : "Last check:"}</b> ${esc(r.at.slice(0, 16).replace("T", " "))} UTC${r.done === false ? ") — refresh this page in a minute" : ""} · ${r.report.map(esc).join(" · ") || "…"}</small></p>`; } } catch (e) {}
-  const view = ["new", "approved", "rejected"].includes(url.searchParams.get("v")) ? url.searchParams.get("v") : "new";
+  const view = ["new", "approved", "rejected", "alerts"].includes(url.searchParams.get("v")) ? url.searchParams.get("v") : "new";
   const srcSel = FEEDS.map(f => f[0]).includes(url.searchParams.get("s")) ? url.searchParams.get("s") : "";
-  const all = (await D.prepare("SELECT * FROM news WHERE status=? ORDER BY pub DESC LIMIT 200").bind(view).all()).results || [];
+  const all = (await (view === "alerts" ? D.prepare("SELECT * FROM news WHERE urgent=1 ORDER BY pub DESC LIMIT 200") : D.prepare("SELECT * FROM news WHERE status=? ORDER BY pub DESC LIMIT 200").bind(view)).all()).results || []; // the Alerts tab lists every story marked as an alert, whatever its state
   const tagSel = NEWS_TAGS.includes(url.searchParams.get("t")) ? url.searchParams.get("t") : "";
-  const urgSel = url.searchParams.get("u") === "1";
-  const rows = all.filter(r => (!srcSel || r.src === srcSel) && (!tagSel || r.tag === tagSel) && (!urgSel || r.urgent));
-  const urgN = all.filter(r => r.urgent && (!srcSel || r.src === srcSel) && (!tagSel || r.tag === tagSel)).length;
+  const rows = all.filter(r => (!srcSel || r.src === srcSel) && (!tagSel || r.tag === tagSel));
   const perTag = {}; for (const r of all) if (!srcSel || r.src === srcSel) perTag[r.tag] = (perTag[r.tag] || 0) + 1;
   const per = {}; for (const r of all) per[r.src] = (per[r.src] || 0) + 1;
   const cnt = Object.fromEntries((((await D.prepare("SELECT status, COUNT(*) n FROM news GROUP BY status").all()).results) || []).map(r => [r.status, r.n]));
-  const qs = (sv, tv, uv = urgSel) => `/inbox/news?v=${view}${sv ? "&s=" + encodeURIComponent(sv) : ""}${tv ? "&t=" + encodeURIComponent(tv) : ""}${uv ? "&u=1" : ""}`;
+  try { cnt.alerts = ((await D.prepare("SELECT COUNT(*) n FROM news WHERE urgent=1").first()) || {}).n || 0; } catch (e) {}
+  const qs = (sv, tv) => `/inbox/news?v=${view}${sv ? "&s=" + encodeURIComponent(sv) : ""}${tv ? "&t=" + encodeURIComponent(tv) : ""}`;
   const pill = (label, href, on, n) => `<a href="${href}" style="display:inline-block;margin:0 6px 6px 0;padding:4px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.2);text-decoration:none;${on ? "background:#f5c542;color:#141814;border-color:#f5c542;font-weight:600" : "background:#121813;color:#f2f1ec"}">${esc(label)} (${n})</a>`;
   const chip = (label, sv, n) => pill(label, qs(sv, tagSel), sv === srcSel, n);
   const srcBar = `<div style="margin:6px 0 4px"><small style="color:#a9b2aa;margin-right:6px">Paper</small>${chip("All papers", "", all.length)}${FEEDS.map(f => chip(f[0], f[0], per[f[0]] || 0)).join("")}</div>`
-    + `<div style="margin:0 0 4px"><small style="color:#a9b2aa;margin-right:6px">Topic</small>${pill("All topics", qs(srcSel, ""), !tagSel, Object.values(perTag).reduce((a, b) => a + b, 0))}${NEWS_TAGS.filter(t => perTag[t]).map(t => pill(t, qs(srcSel, t), t === tagSel, perTag[t])).join("")}</div>`
-    + `<div style="margin:0 0 4px"><small style="color:#a9b2aa;margin-right:6px">Show</small>${pill("Everything", qs(srcSel, tagSel, false), !urgSel, all.filter(r => (!srcSel || r.src === srcSel) && (!tagSel || r.tag === tagSel)).length)}${pill("⚠ Alerts only", qs(srcSel, tagSel, true), urgSel, urgN)}</div>`;
-  const tabs = ["new", "approved", "rejected"].map(v => `<a href="/inbox/news?v=${v}${urgSel ? "&u=1" : ""}" style="margin-right:14px;${v === view ? "font-weight:700" : ""}">${{ new: "To review", approved: "Published", rejected: "Skipped" }[v]} (${cnt[v] || 0})</a>`).join("");
+    + `<div style="margin:0 0 4px"><small style="color:#a9b2aa;margin-right:6px">Topic</small>${pill("All topics", qs(srcSel, ""), !tagSel, Object.values(perTag).reduce((a, b) => a + b, 0))}${NEWS_TAGS.filter(t => perTag[t]).map(t => pill(t, qs(srcSel, t), t === tagSel, perTag[t])).join("")}</div>`;
+  const tabs = ["new", "approved", "rejected", "alerts"].map(v => `<a href="/inbox/news?v=${v}" style="margin-right:14px;${v === view ? "font-weight:700" : ""}">${{ new: "To review", approved: "Published", rejected: "Skipped", alerts: "⚠ Alerts" }[v]} (${cnt[v] || 0})</a>`).join("");
   const card = r => `<form method="post" style="background:#121813;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:14px;margin:12px 0"><input type="hidden" name="link" value="${esc(r.link)}">
-<div style="font-size:13px;color:#a9b2aa"><b style="background:#f5c542;color:#141814;padding:2px 8px;border-radius:999px">${esc(r.src)}</b>${r.urgent ? ` <b style="background:#b3261e;color:#fff;padding:2px 8px;border-radius:999px">⚠ Alert</b>` : ""} · ${esc(r.pub)} · <a href="${esc(r.link)}" target="_blank" rel="noopener">read the article ↗</a></div>
+<div style="font-size:13px;color:#a9b2aa"><b style="background:#f5c542;color:#141814;padding:2px 8px;border-radius:999px">${esc(r.src)}</b>${r.urgent ? ` <b style="background:#b3261e;color:#fff;padding:2px 8px;border-radius:999px">⚠ Alert</b>` : ""}${view === "alerts" ? ` · ${{ new: "to review", approved: "published", rejected: "skipped" }[r.status] || esc(r.status)}` : ""} · ${esc(r.pub)} · <a href="${esc(r.link.startsWith("/") ? "https://balagerhub.com" + r.link : r.link)}" target="_blank" rel="noopener">read the article ↗</a></div>
 <input name="title" value="${esc(r.title)}" style="width:100%;font-weight:700;font-size:15px;margin:8px 0;padding:6px">
 <textarea name="summary" rows="3" style="width:100%;box-sizing:border-box;padding:6px;background:#0b0f0c;color:#f2f1ec;border:1px solid rgba(255,255,255,.15);border-radius:6px">${esc(r.summary)}</textarea>${AS_IS.has(r.src) ? `<div style="font-size:12px;color:#f0954a">${esc(r.src)}’s feed terms: publish its title and summary unchanged, with the link.</div>` : ""}
 <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select name="tag">${NEWS_TAGS.map(t => `<option${t === r.tag ? " selected" : ""}>${t}</option>`).join("")}</select>
-<label><input type="checkbox" name="urgent"${r.urgent ? " checked" : ""}> Alert banner</label>
-${view === "approved" ? `<button name="act" value="save" style="background:#f5c542;color:#141814;border:0;padding:7px 14px;border-radius:6px">Save changes</button><button name="act" value="unpublish">Unpublish</button>` : `<button name="act" value="approve" style="background:#1a7f37;color:#fff;border:0;padding:7px 14px;border-radius:6px">Publish</button><button name="act" value="reject">Skip</button>`}</div></form>`;
+<label><input type="checkbox" name="urgent"${r.urgent ? " checked" : ""} style="width:auto;margin:0 4px 0 0"> Alert banner</label>
+<label style="font-size:13px;color:#a9b2aa">until <input type="date" name="until" value="${esc(r.until || "")}" style="width:auto;margin:0;padding:5px 8px;font-size:14px"></label>${r.urgent && r.until && r.until < today() ? `<small style="color:#f0954a">ended</small>` : ""}
+${r.urgent ? `<button name="act" value="unalert" style="background:none;border:1px solid #f0954a;color:#f0954a;padding:6px 12px;border-radius:6px">Remove from banner</button>` : ""}
+${r.status === "approved" ? `<button name="act" value="save" style="background:#f5c542;color:#141814;border:0;padding:7px 14px;border-radius:6px">Save changes</button><button name="act" value="unpublish">Unpublish</button>` : `<button name="act" value="approve" style="background:#1a7f37;color:#fff;border:0;padding:7px 14px;border-radius:6px">Publish</button><button name="act" value="reject">Skip</button>`}</div></form>`;
   return html(`<main>${adminNav("news", await navCounts(env))}<h1>News watch <small style="font-size:12px;font-weight:400;color:#a9b2aa">worker ${esc(WORKER_VERSION)}</small></h1><p><small>Headlines about real estate, housing, the diaspora, banking and paperwork from The Reporter, Capital, Addis Fortune, Birr Metrics, Shega, Fidel Post and Ethio Negari, checked every day. Read the article, correct the summary in your own words, then Publish: it appears in “What’s new” on the site within minutes. Nothing is published without you.</small></p>
-<form method="post" style="margin:10px 0"><button name="act" value="check">Check the papers now</button></form>${lastRun}<p>${tabs}</p>${srcBar}${(srcSel || tagSel || urgSel ? rows.map(card).join("") : FEEDS.map(f => { const g = rows.filter(r => r.src === f[0]); return g.length ? `<h2 style="margin:22px 0 4px;font-size:18px">${esc(f[0])} <small style="color:#a9b2aa;font-weight:400">${g.length}</small></h2>` + g.map(card).join("") : ""; }).join("")) || "<p>Nothing here.</p>"}</main>`);
+<form method="post" style="margin:10px 0"><button name="act" value="check">Check the papers now</button></form>${lastRun}<p>${tabs}</p>${srcBar}${(srcSel || tagSel || view === "alerts" ? rows.map(card).join("") : FEEDS.map(f => { const g = rows.filter(r => r.src === f[0]); return g.length ? `<h2 style="margin:22px 0 4px;font-size:18px">${esc(f[0])} <small style="color:#a9b2aa;font-weight:400">${g.length}</small></h2>` + g.map(card).join("") : ""; }).join("")) || "<p>Nothing here.</p>"}</main>`);
 }
 
 /* ---------- Selam voice (v2): speech to text and text to speech (Hasab first) ---------- */
