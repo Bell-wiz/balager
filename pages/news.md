@@ -21,11 +21,6 @@ CBE Connect: 180 birr per dollar, no commission
 CBE Connect announced a rate of 1 US dollar = 180 birr with no commission for money sent through its app. Compare it with the other apps in today's table.
 link: /#money
 
-## 2026-12-03 | Banking | urgent | expires 2027-01-15
-Fayda deadline for diaspora bank accounts: about 30–31 December
-The National Bank's waiver letting people abroad bank without a Fayda ID ends around 30–31 December 2026; no extension has been announced. Unlinked accounts can be put on "No Debit". Fayda needs you in person in Ethiopia, so ask your bank now, and give someone you trust a power of attorney if you can't travel.
-link: /guides#fayda
-
 ## 2026-12-02 | Travel
 Fake e-visa sites: apply only at evisa.gov.et
 Look-alike sites such as ethiopiaevisa.com and ethiopia-evisa.com take your money and the visa isn't valid. Ethiopian visas are issued only at evisa.gov.et; Yellow Card holders don't need one.
