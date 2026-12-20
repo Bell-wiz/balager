@@ -468,14 +468,20 @@ async function inbox(request, url, env, ctx) {
     const lines = [["email", "name", "city", "newsletter", "membership waiting list", "services waiting list", "country", "joined"].join(",")].concat(ms.map(m => [m.email, m.name, m.city, m.newsletter ? "yes" : "no", m.waitlist ? "yes" : "no", m.services ? "yes" : "no", m.country, m.at].map(q).join(",")));
     return new Response("\ufeff" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="balager-${L ? url.searchParams.get("l") : "members"}.csv"`, "Cache-Control": "no-store" } });
   }
+  if (url.pathname === "/inbox/member-delete" && request.method === "POST") { // remove someone from every list (unsubscribe, or a test address)
+    const f = await request.formData().catch(() => new FormData());
+    const email = String(f.get("email") || "").trim().toLowerCase(), l = LISTS[f.get("l")] ? f.get("l") : "membership";
+    if (email) { const D = await db(env); if (D) await D.prepare("DELETE FROM members WHERE email = ?").bind(email).run(); else await env.COUNTER.delete("mem:" + email); }
+    return new Response(null, { status: 303, headers: { Location: "/inbox/list?l=" + l } });
+  }
   if (url.pathname === "/inbox/list") {
     const l = url.searchParams.get("l"), L = LISTS[l];
     if (!L) return new Response(null, { status: 303, headers: { Location: "/inbox/list?l=membership" } });
     const ms = (await allMembers(env)).filter(m => m[L[1]]);
-    const trs = ms.map(m => `<tr><td>${esc(m.email)}</td><td>${esc(m.name) || "—"}</td><td>${esc(m.city) || "—"}</td><td>${esc(m.country) || "—"}</td><td>${esc((m.at || "").slice(0, 10))}</td></tr>`).join("");
+    const trs = ms.map(m => `<tr><td>${esc(m.email)}</td><td>${esc(m.name) || "—"}</td><td>${esc(m.city) || "—"}</td><td>${esc(m.country) || "—"}</td><td>${esc((m.at || "").slice(0, 10))}</td><td><form method="post" action="/inbox/member-delete" onsubmit="return confirm('Remove this person from every list (newsletter and waiting lists)?')"><input type="hidden" name="email" value="${esc(m.email)}"><input type="hidden" name="l" value="${l}"><button class="del">Remove</button></form></td></tr>`).join("");
     return html(`<main>${adminNav(l, await navCounts(env))}<h1>${L[0]} · ${ms.length}</h1>
 <a class="dl" href="/inbox/members.csv?l=${l}">⬇ Download the list (CSV)</a>
-<table class="lt"><thead><tr><th>Email</th><th>Name</th><th>City</th><th>Country</th><th>Joined</th></tr></thead><tbody>${trs || '<tr><td colspan="5">No one yet.</td></tr>'}</tbody></table></main>`);
+<table class="lt"><thead><tr><th>Email</th><th>Name</th><th>City</th><th>Country</th><th>Joined</th><th></th></tr></thead><tbody>${trs || '<tr><td colspan="6">No one yet.</td></tr>'}</tbody></table></main>`);
   }
   if (url.pathname === "/inbox/export.csv") {
     const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
