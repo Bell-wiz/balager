@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&family=Instrument+Serif:ital@1&family=Noto+Sans+Ethiopic:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css?v=8acb10a3">
-<link rel="stylesheet" href="/v2/v2.css?v=b83af4bc">
+<link rel="stylesheet" href="/v2/v2.css?v=a2b41a2c">
 <script>try{if(localStorage.getItem("btheme")!=="light")document.documentElement.dataset.theme="dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 </head>
 <body class="v-page v-services">
@@ -141,6 +141,7 @@
 <label>Your email<input id="wlem" name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
 <div class="svcsel" id="svcsel"><span class="svclbl" id="svclbl">Services you need</span>
 <button type="button" class="svcbtn" id="svcbtn" aria-haspopup="true" aria-expanded="false" aria-controls="svclist"><span id="svcval">Choose one or more</span><span aria-hidden="true">▾</span></button>
+<div class="svcerr" id="svcerr" role="alert" hidden>Please tick at least one service below.</div>
 <div class="svclist" id="svclist" role="group" aria-labelledby="svclbl" hidden>
 <div class="mgrp">Taking requests now</div>
 <label><input type="checkbox" name="want" value="home"> Property &amp; home</label>
@@ -237,6 +238,6 @@
 
 
 <script src="/v2/v2.js?v=9ad01d9f"></script>
-<script src="/app.js?v=f4d066d4"></script>
+<script src="/app.js?v=6d3bd93e"></script>
 </body>
 </html>
