@@ -277,9 +277,19 @@ const loginPage = (err, next = "/inbox") => html(`<form class="login" method="po
 // Secrets/variables: SMTP_PASS (mailbox password, required), SMTP_USER (default hello@balagerhub.com),
 // NOTIFY_TO (default: same address). Without SMTP_PASS no email is sent; submissions are still saved.
 const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+// Preferred: the Hostinger Mail API over HTTPS (secret MAIL_API_TOKEN, made in hPanel → Emails → Agentic Mail → API access),
+// because Hostinger's SMTP server cuts connections from Cloudflare ("Stream was cancelled"). SMTP stays as a fallback.
+const MAILBOX_ID = "ACa1ced4ccfef1ddabadaf1630615e"; // hello@balagerhub.com in Hostinger (not a secret)
 async function sendMail(env, subject, text, toAddr, fromName) {
-  if (!env.SMTP_PASS) return "skipped";
   const user = env.SMTP_USER || "hello@balagerhub.com", to = toAddr || env.NOTIFY_TO || user;
+  if (env.MAIL_API_TOKEN) {
+    const r = await fetch(`https://api.mail.hostinger.com/api/v1/mailboxes/${env.MAIL_MAILBOX_ID || MAILBOX_ID}/send`, {
+      method: "POST", headers: { "Authorization": "Bearer " + env.MAIL_API_TOKEN, "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ to: [to], displayName: fromName || "Balager", subject, text }) });
+    if (!r.ok) throw new Error(`Mail API ${r.status}: ${(await r.text().catch(() => "")).slice(0, 300)}`);
+    return "sent";
+  }
+  if (!env.SMTP_PASS) return "skipped";
   const connect = env._connect || (await import("cloudflare:sockets")).connect;
   const sock = connect({ hostname: env.SMTP_HOST || "smtp.hostinger.com", port: 465 }, { secureTransport: "on" });
   const wr = sock.writable.getWriter(), rd = sock.readable.getReader(), dec = new TextDecoder();
@@ -473,14 +483,14 @@ async function inbox(request, url, env, ctx) {
     if (request.method === "POST") {
       const to = String((await request.formData().catch(() => new FormData())).get("to") || "").trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) note = '<p class="err">Please enter a valid email address.</p>';
-      else if (!env.SMTP_PASS) note = '<p class="err">Not sent: the SMTP_PASS secret is missing in Cloudflare (balager-counter → Settings → Variables and Secrets). Add the password of the ' + esc(env.SMTP_USER || "hello@balagerhub.com") + ' mailbox, then deploy.</p>';
+      else if (!env.SMTP_PASS && !env.MAIL_API_TOKEN) note = '<p class="err">Not sent: the SMTP_PASS secret is missing in Cloudflare (balager-counter → Settings → Variables and Secrets). Add the password of the ' + esc(env.SMTP_USER || "hello@balagerhub.com") + ' mailbox, then deploy.</p>';
       else {
         try { await sendMail(env, "Welcome to the Balagerhub family", welcomeText(""), to, "Balagerhub"); note = `<p style="color:#34d399">Sent to ${esc(to)}. The mail server accepted it. If it doesn't arrive in a few minutes, look in Spam.</p>`; }
-        catch (e) { note = `<p class="err">Not sent. The mail server said: <b>${esc(e.message)}</b></p><p><small>"535" means the mailbox password (SMTP_PASS) or address (SMTP_USER, now ${esc(env.SMTP_USER || "hello@balagerhub.com")}) is wrong. "SMTP closed" or a timeout means the server couldn't be reached.</small></p>`; }
+        catch (e) { note = `<p class="err">Not sent. The mail server said: <b>${esc(e.message)}</b></p><p><small>"Mail API 401" means the MAIL_API_TOKEN is wrong or revoked. "535" means the mailbox password (SMTP_PASS) or address (SMTP_USER, now ${esc(env.SMTP_USER || "hello@balagerhub.com")}) is wrong. "SMTP closed" or a timeout means the server couldn't be reached.</small></p>`; }
       }
     }
     return html(`<main>${adminNav("", await navCounts(env))}<h1>Test the welcome email</h1>
-<p><small>Sending from: ${esc(env.SMTP_USER || "hello@balagerhub.com")} · password (SMTP_PASS): ${env.SMTP_PASS ? "set" : "<b class=err>missing</b>"}</small></p>${note}
+<p><small>Sending from: ${esc(env.SMTP_USER || "hello@balagerhub.com")} · method: ${env.MAIL_API_TOKEN ? "Hostinger Mail API (MAIL_API_TOKEN set)" : "SMTP (no MAIL_API_TOKEN), password SMTP_PASS: " + (env.SMTP_PASS ? "set" : "<b class=err>missing</b>")}</small></p>${note}
 <form method="post"><input name="to" type="email" required placeholder="Send the welcome email to…"><button class="go">Send a test</button></form></main>`);
   }
   if (url.pathname === "/inbox/member-delete" && request.method === "POST") { // remove someone from every list (unsubscribe, or a test address)
