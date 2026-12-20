@@ -484,3 +484,34 @@ header.top .simplebtn:hover{background:rgba(245,197,66,.1)}
 
 /* phones: the open menu scrolls inside itself, so every link (e.g. Guides → Ethiopian calendar) can be reached */
 @media(max-width:1000px){.menu.open{max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}
+
+/* ---------- Membership pop-up: a card in the middle on computers, a sheet from the bottom on phones ---------- */
+#mpop{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+#mpop[hidden]{display:none}
+#mpop .mpshade{position:absolute;inset:0;background:rgba(5,8,6,.55);opacity:0;transition:opacity .25s}
+#mpop .mpcard{position:relative;width:min(460px,100%);background:var(--card);color:var(--ink);border:1px solid var(--line);border-top:3px solid var(--goldd);border-radius:22px;padding:28px 26px 20px;box-shadow:0 24px 70px rgba(0,0,0,.4);opacity:0;transform:translateY(18px) scale(.98);transition:opacity .25s,transform .25s;outline:none}
+#mpop.show .mpshade{opacity:1}
+#mpop.show .mpcard{opacity:1;transform:none}
+#mpop .eyebrow{color:var(--goldd)}
+#mpop h2{font:700 clamp(24px,4vw,30px)/1.15 Sora,Inter,sans-serif;margin:8px 34px 10px 0;letter-spacing:-.01em}
+#mpop .mpsub{color:var(--mute);margin:0 0 12px;font-size:15.5px}
+#mpop .mptick{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:6px;font-size:15px}
+#mpop .mptick li{padding-left:24px;position:relative}
+#mpop .mptick li::before{content:"✓";position:absolute;left:0;color:var(--accent);font-weight:700}
+#mpop .mprow{display:flex;gap:8px}
+#mpop .mprow input{flex:1;min-width:0;min-height:50px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 18px;font:500 16px Inter,sans-serif}
+#mpop .mprow .btn{min-height:50px;padding:0 22px;margin:0;white-space:nowrap}
+#mpop .mpmsg{font-size:13px;color:var(--mute);margin-top:10px}
+#mpop .mpmsg a{color:inherit}
+#mpop .mpmsg b{color:var(--accent);font-size:15px}
+#mpop .mpcard.done .mprow{display:none}
+#mpop .mpx{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:24px;line-height:1;cursor:pointer}
+#mpop .mplater{display:block;margin:10px auto 0;background:none;border:0;color:var(--mute);font:500 14px Inter,sans-serif;text-decoration:underline;cursor:pointer;min-height:40px;padding:0 12px}
+#mpop .mpx:hover,#mpop .mplater:hover{color:var(--ink)}
+@media(max-width:600px){
+#mpop{align-items:flex-end;padding:0}
+#mpop .mpcard{width:100%;border-radius:22px 22px 0 0;padding:24px 18px calc(14px + env(safe-area-inset-bottom));transform:translateY(40px)}
+#mpop .mprow{flex-direction:column}
+#mpop .mptick{font-size:14.5px}
+}
+@media(prefers-reduced-motion:reduce){#mpop .mpshade,#mpop .mpcard{transition:none}}

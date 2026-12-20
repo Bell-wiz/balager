@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&family=Instrument+Serif:ital@1&family=Noto+Sans+Ethiopic:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css?v=8acb10a3">
-<link rel="stylesheet" href="/v2/v2.css?v=631c8c4a">
+<link rel="stylesheet" href="/v2/v2.css?v=5f295a45">
 <script>try{if(localStorage.getItem("btheme")!=="light")document.documentElement.dataset.theme="dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 </head>
 <body class="v-page v-privacy">
@@ -136,6 +136,20 @@
 <button id="selamBtn" class="mini" aria-label="Ask Selam" aria-controls="selam" aria-expanded="false"><span class="av flag"><svg width="66" height="44" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="6.67" fill="#078930"/><rect y="6.67" width="30" height="6.67" fill="#FCDD09"/><rect y="13.33" width="30" height="6.67" fill="#DA121A"/><circle cx="15" cy="10" r="5" fill="#0F47AF"/><path d="M15 6.4 L16.1 9.6 L19.4 9.6 L16.7 11.6 L17.7 14.8 L15 12.9 L12.3 14.8 L13.3 11.6 L10.6 9.6 L13.9 9.6 Z" fill="none" stroke="#FCDD09" stroke-width="0.7"/></svg><i></i></span><span><b>Ask Selam</b><small>Guide · a person on email</small></span></button>
 <div id="iosTip" role="dialog" aria-label="Install on iPhone" hidden><b>Install Balagerhub on your iPhone</b><ol><li>Tap the <b>Share</b> button <span aria-hidden="true">⎋</span> in Safari</li><li>Choose <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li></ol><button type="button" id="iosTipX">Got it</button></div>
 <div id="snudge" role="status"><b>Selam!</b> Want me to check an offer or find the cheapest way to send money?<div class="row"><button class="y" type="button" id="snyes">Yes, help me</button><button type="button" id="snmem">Be a member</button><button type="button" id="snno">Later</button></div></div>
+<div id="mpop" role="dialog" aria-modal="true" aria-labelledby="mpoph" hidden>
+<div class="mpshade" id="mpshade"></div>
+<form class="mpcard" id="mpform" tabindex="-1">
+<button type="button" class="mpx" id="mpx" aria-label="Close">×</button>
+<div class="eyebrow">Be a member · አባል ይሁኑ</div>
+<h2 id="mpoph">Stay close to home, <em class="s">from anywhere.</em></h2>
+<p class="mpsub">Join the free membership waiting list and get our newsletter.</p>
+<ul class="mptick"><li>Developer ratings and new evidence as it comes in</li><li>Rate changes worth knowing about</li><li>First access when membership and site visits open</li></ul>
+<div class="mprow"><input id="mpemail" type="email" required autocomplete="email" placeholder="you@example.com" aria-label="Your email"><button class="btn" type="submit">Join free</button></div>
+<input type="text" id="mphp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+<div class="mpmsg" id="mpmsg" role="status">No spam. Unsubscribe any time. See our <a href="/privacy">privacy page</a>.</div>
+<button type="button" class="mplater" id="mplater">Not now</button>
+</form>
+</div>
 <div id="selam" role="dialog" aria-label="Ask Selam">
 <div class="sh"><span class="av flag"><svg width="66" height="44" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="6.67" fill="#078930"/><rect y="6.67" width="30" height="6.67" fill="#FCDD09"/><rect y="13.33" width="30" height="6.67" fill="#DA121A"/><circle cx="15" cy="10" r="5" fill="#0F47AF"/><path d="M15 6.4 L16.1 9.6 L19.4 9.6 L16.7 11.6 L17.7 14.8 L15 12.9 L12.3 14.8 L13.3 11.6 L10.6 9.6 L13.9 9.6 Z" fill="none" stroke="#FCDD09" stroke-width="0.7"/></svg><i></i></span><div><b>Selam <span class="am" style="font-weight:500">ሰላም</span></b><small>Answers from Balagerhub’s own pages · a person by email</small></div><button id="sclose" aria-label="Close">×</button></div>
 <div id="slog" aria-live="polite"></div>
@@ -152,7 +166,7 @@
 </div>
 
 
-<script src="/v2/v2.js?v=7b483026"></script>
-<script src="/app.js?v=c3363fbe"></script>
+<script src="/v2/v2.js?v=0efe78ef"></script>
+<script src="/app.js?v=2cfd570b"></script>
 </body>
 </html>
