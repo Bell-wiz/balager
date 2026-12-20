@@ -433,7 +433,7 @@ async function inbox(request, url, env, ctx) {
   if (!env.ADMIN_KEY) return new Response("Inbox is not set up yet: add the ADMIN_KEY secret.", { status: 503 });
   if (url.pathname === "/inbox/login" && request.method === "POST") {
     const f = await request.formData().catch(() => null);
-    const nx = String((f && f.get("next")) || ""), next = /^\/(stats|inbox(\/list\?l=(membership|services|newsletter)|\/news|\/selam)?)$/.test(nx) ? nx : "/inbox";
+    const nx = String((f && f.get("next")) || ""), next = /^\/(stats|inbox(\/list\?l=(membership|services|newsletter)|\/news|\/selam|\/email-test)?)$/.test(nx) ? nx : "/inbox";
     if (!(await keyOk(env, String((f && f.get("key")) || "")))) { await new Promise(r => setTimeout(r, 1200)); return loginPage("Wrong password.", next); }
     const exp = Date.now() + SESSION_HOURS * 3600e3;
     return new Response(null, { status: 303, headers: { Location: next, "Set-Cookie": `bsess=${exp}.${await hmac(env, "inbox:" + exp)}; Path=/; Max-Age=${SESSION_HOURS * 3600}; HttpOnly; Secure; SameSite=Strict`, "Cache-Control": "no-store" } });
@@ -467,6 +467,21 @@ async function inbox(request, url, env, ctx) {
     const ms = (await allMembers(env)).filter(m => !L || m[L[1]]);
     const lines = [["email", "name", "city", "newsletter", "membership waiting list", "services waiting list", "country", "joined"].join(",")].concat(ms.map(m => [m.email, m.name, m.city, m.newsletter ? "yes" : "no", m.waitlist ? "yes" : "no", m.services ? "yes" : "no", m.country, m.at].map(q).join(",")));
     return new Response("\ufeff" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="balager-${L ? url.searchParams.get("l") : "members"}.csv"`, "Cache-Control": "no-store" } });
+  }
+  if (url.pathname === "/inbox/email-test") { // send the welcome email to one address and show what the mail server said
+    let note = "";
+    if (request.method === "POST") {
+      const to = String((await request.formData().catch(() => new FormData())).get("to") || "").trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) note = '<p class="err">Please enter a valid email address.</p>';
+      else if (!env.SMTP_PASS) note = '<p class="err">Not sent: the SMTP_PASS secret is missing in Cloudflare (balager-counter → Settings → Variables and Secrets). Add the password of the ' + esc(env.SMTP_USER || "hello@balagerhub.com") + ' mailbox, then deploy.</p>';
+      else {
+        try { await sendMail(env, "Welcome to the Balagerhub family", welcomeText(""), to, "Balagerhub"); note = `<p style="color:#34d399">Sent to ${esc(to)}. The mail server accepted it. If it doesn't arrive in a few minutes, look in Spam.</p>`; }
+        catch (e) { note = `<p class="err">Not sent. The mail server said: <b>${esc(e.message)}</b></p><p><small>"535" means the mailbox password (SMTP_PASS) or address (SMTP_USER, now ${esc(env.SMTP_USER || "hello@balagerhub.com")}) is wrong. "SMTP closed" or a timeout means the server couldn't be reached.</small></p>`; }
+      }
+    }
+    return html(`<main>${adminNav("", await navCounts(env))}<h1>Test the welcome email</h1>
+<p><small>Sending from: ${esc(env.SMTP_USER || "hello@balagerhub.com")} · password (SMTP_PASS): ${env.SMTP_PASS ? "set" : "<b class=err>missing</b>"}</small></p>${note}
+<form method="post"><input name="to" type="email" required placeholder="Send the welcome email to…"><button class="go">Send a test</button></form></main>`);
   }
   if (url.pathname === "/inbox/member-delete" && request.method === "POST") { // remove someone from every list (unsubscribe, or a test address)
     const f = await request.formData().catch(() => new FormData());
