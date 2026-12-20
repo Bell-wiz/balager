@@ -50,6 +50,7 @@ const apps=[
 {n:"telebirr Remit",loc:1,ios:"https://apps.apple.com/app/id6642675033",play:"telebirr Remit",k:"Ethio Telecom",to:"telebirr wallet",rate:null,note:"In-app quote"},
 {n:"Abyssinia Remit",loc:1,ios:"https://apps.apple.com/app/id6756968384",play:"https://play.google.com/store/apps/details?id=com.bankofabyssinia.abyssiniaremit",web:"https://www.bankofabyssinia.com/abyssinia-remit/",k:"Bank of Abyssinia",to:"Bank account",rate:181,fee:0,asOf:"2026-12-08",note:"181.00, no fee (BoA app, 8 Dec)"},
 {n:"Awash Remit",loc:1,k:"Awash Bank",to:"Bank account",rate:null,note:"Collecting"},
+{n:"EZRemit",ios:"https://apps.apple.com/app/id6799782468",play:"https://play.google.com/store/apps/details?id=com.myezremit.app",web:"https://myezremit.com/",k:"US app, new with Dashen Bank (Dec 2026)",to:"Dashen and other banks; telebirr coming",rate:null,note:"No public rate yet, quote in the app"},
 {n:"Western Union",url:"https://www.westernunion.com/",k:"International",to:"Bank, cash pickup",rate:161.455,fee:0.99,note:"161.46, $0.99 fee (28 Nov)"}];
 /* hand-entered rates (e.g. from a provider notice) drop back to "In-app quote" after 8 days */
 apps.forEach(a=>{if(a.asOf&&Date.now()-new Date(a.asOf)>8*864e5){a.rate=null;a.note="In-app quote"}a.by={US:{rate:a.rate,fee:a.fee||0,feePct:a.feePct||0,note:a.note}}});
