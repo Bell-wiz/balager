@@ -320,8 +320,10 @@ async function join(request, env, cors, ctx) {
   const f = await request.formData().catch(() => null);
   if (!f) return j({ ok: false, error: "bad form" }, 400);
   if (f.get("website")) return j({ ok: true });
-  const email = String(f.get("email") || "").trim().toLowerCase().slice(0, 160);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return j({ ok: false, error: "Please enter a valid email address." }, 400);
+  let email = String(f.get("email") || "").trim().toLowerCase().slice(0, 160);
+  const wa = String(f.get("whatsapp") || "").replace(/[\s\-().]/g, "");
+  if (!email && /^\+?\d{7,15}$/.test(wa)) email = wa; // a WhatsApp number is kept in the same list, in the email column (no welcome email)
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return j({ ok: false, error: "Please enter a valid email address or WhatsApp number." }, 400);
   const nl = f.get("newsletter") === "1" ? 1 : 0, wl = f.get("waitlist") === "1" ? 1 : 0, sv = f.get("services") === "1" ? 1 : 0;
   if (!nl && !wl && !sv) return j({ ok: false, error: "Choose the newsletter, the waiting list, or both." }, 400);
   const name = String(f.get("name") || "").trim().slice(0, 80), city = String(f.get("city") || "").trim().slice(0, 80);
@@ -341,7 +343,7 @@ async function join(request, env, cors, ctx) {
       await env.COUNTER.put("mem:" + email, JSON.stringify({ ...old, name: name || old.name || "", city: city || old.city || "", newsletter: nl || old.newsletter || 0, waitlist: wl || old.waitlist || 0, services: sv || old.services || 0, country, updated: now }));
     }
   } catch (e) { return j({ ok: false, error: "We couldn't save it right now. Please email hello@balagerhub.com." }, 503); }
-  if (wl && !(before && before.waitlist)) {
+  if (wl && email.includes("@") && !(before && before.waitlist)) {
     const job = sendWelcome(env, email, name).catch(e => console.log("welcome email failed:", e.message));
     if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
   }
@@ -486,7 +488,7 @@ async function inbox(request, url, env, ctx) {
   if (url.pathname === "/inbox/welcome-all") { // send the welcome email to everyone on the membership waiting list who hasn't had it
     const ms = (await allMembers(env)).filter(m => m.waitlist);
     const todo = [];
-    for (const m of ms) if (!(await env.COUNTER.get("welcomed:" + m.email))) todo.push(m);
+    for (const m of ms) if (m.email.includes("@") && !(await env.COUNTER.get("welcomed:" + m.email))) todo.push(m);
     let note = "";
     if (request.method === "POST") {
       let ok = 0; const bad = [];
@@ -533,7 +535,7 @@ ${todo.length ? `<form method="post" onsubmit="this.querySelector('button').disa
     const trs = ms.map(m => `<tr><td>${esc(m.email)}</td><td>${esc(m.name) || "—"}</td><td>${esc(m.city) || "—"}</td><td>${esc(m.country) || "—"}</td><td>${esc((m.at || "").slice(0, 10))}</td><td><form method="post" action="/inbox/member-delete" onsubmit="return confirm('Remove this person from every list (newsletter and waiting lists)?')"><input type="hidden" name="email" value="${esc(m.email)}"><input type="hidden" name="l" value="${l}"><button class="del">Remove</button></form></td></tr>`).join("");
     return html(`<main>${adminNav(l, await navCounts(env))}<h1>${L[0]} · ${ms.length}</h1>
 <a class="dl" href="/inbox/members.csv?l=${l}">⬇ Download the list (CSV)</a>${l === "membership" ? ' · <a class="dl" href="/inbox/welcome-all">✉ Send the welcome email to those who haven’t had it</a>' : ""}
-<table class="lt"><thead><tr><th>Email</th><th>Name</th><th>City</th><th>Country</th><th>Joined</th><th></th></tr></thead><tbody>${trs || '<tr><td colspan="6">No one yet.</td></tr>'}</tbody></table></main>`);
+<table class="lt"><thead><tr><th>Email or WhatsApp</th><th>Name</th><th>City</th><th>Country</th><th>Joined</th><th></th></tr></thead><tbody>${trs || '<tr><td colspan="6">No one yet.</td></tr>'}</tbody></table></main>`);
   }
   if (url.pathname === "/inbox/export.csv") {
     const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;

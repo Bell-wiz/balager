@@ -144,3 +144,16 @@ else{msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or e
 catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again.";btn.disabled=false}});
 setTimeout(open,DELAY);
 })();
+
+/* ---------- Become a member (homepage, Dec 2026): email or WhatsApp number, into the membership waiting list ---------- */
+(function(){const f=document.getElementById("bhform");if(!f)return;const inp=document.getElementById("bhcontact"),note=document.getElementById("bhnote"),btn=f.querySelector("button");
+f.addEventListener("submit",async e=>{e.preventDefault();const v=inp.value.trim(),isMail=v.includes("@"),ph=v.replace(/[\s\-().]/g,"");
+if(!isMail&&!/^\+?\d{7,15}$/.test(ph)){note.textContent="Please enter an email address, or a WhatsApp number with country code (for example +1 332 248 7854).";inp.focus();return}
+const fd=new FormData();fd.set(isMail?"email":"whatsapp",isMail?v:ph);fd.set("newsletter","1");fd.set("waitlist","1");fd.set("website",document.getElementById("bhhp").value);
+btn.disabled=true;note.textContent="Joining…";
+try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){f.remove();try{localStorage.setItem("bmpop","joined")}catch(x){}window.bev&&bev("join_member",1);
+note.innerHTML=isMail?"<b>Welcome to the Balagerhub family.</b> Check your inbox for our welcome email from hello@balagerhub.com.":"<b>Welcome to the Balagerhub family.</b> We’ll message you on WhatsApp.";}
+else{note.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";btn.disabled=false}}
+catch(x){note.textContent="Sorry, that didn’t go through (no connection?). Please try again.";btn.disabled=false}});
+inp.addEventListener("input",()=>{inp.autocomplete=/^[+\d]/.test(inp.value)?"tel":"email"})})();
