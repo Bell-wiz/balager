@@ -495,9 +495,14 @@ if(NB&&NP){NB.addEventListener("click",()=>NP.classList.contains("open")?close_(
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&NP.classList.contains("open"))close_()});
 NP.addEventListener("click",e=>{const t=e.target.closest("[data-t]");if(t){tag=t.dataset.t;draw();return}if(e.target.closest("[data-nclose]"))close_()});
 Promise.all([fetch("/news.json",{cache:"no-cache"}).then(r=>r.json()).catch(()=>({items:[]})),fetch("https://balager-counter.felleke.workers.dev/news").then(r=>r.json()).catch(()=>({items:[]}))]).then(([a,b])=>{const all=[...(a.items||[]),...(b.items||[])],su=new Map();/* the same story can be in news.json and in the news watch: keep one, and keep it urgent if either copy is */items=all.filter(x=>!x.x||x.x>=today).filter(x=>{if(su.has(x.u)){if(x.urgent)su.get(x.u).urgent=true;return false}su.set(x.u,x);return true}).sort((p,q)=>p.d<q.d?1:p.d>q.d?-1:0);badge();
-const u=items.find(x=>x.urgent&&!(store("bnews_hide")||[]).includes(x.id)),R_=document.getElementById("nribbon");
-if(u&&R_){R_.innerHTML=`<span>⚠ <b>${nesc(u.t)}</b></span> <a href="#" id="nrmore">What to do →</a><button type="button" aria-label="Hide this alert" id="nrx">×</button>`;R_.hidden=false;
-document.getElementById("nrmore").addEventListener("click",e=>{e.preventDefault();open_()});document.getElementById("nrx").addEventListener("click",()=>{store("bnews_hide",[...(store("bnews_hide")||[]),u.id]);R_.hidden=true})}}).catch(()=>{})}}
+/* urgent banner: a ticker that scrolls every urgent story this visitor hasn't hidden, newest first, each linking to its story; it stops while hovered, focused or touched */
+const R_=document.getElementById("nribbon"),urg=items.filter(x=>x.urgent&&!(store("bnews_hide")||[]).includes(x.id));
+if(R_&&urg.length){const one=urg.map(x=>{const ext=!x.u.startsWith("/");return `<a href="${nesc(x.u)}"${ext?' target="_blank" rel="noopener"':""}>${nesc(x.t)}${x.src?` <small>· ${nesc(x.src)}</small>`:""}</a>`}).join('<span class="nrsep" aria-hidden="true">•</span>');
+R_.innerHTML=`<b class="nrlab">⚠ Urgent</b><div class="nrtrack"><div class="nrmove">${one}<span class="nrsep" aria-hidden="true">•</span><span aria-hidden="true" class="nrcopy">${one.replace(/<a /g,'<a tabindex="-1" ')}<span class="nrsep">•</span></span></div></div><button type="button" aria-label="Hide these alerts" id="nrx">×</button>`;
+const mv=R_.querySelector(".nrmove");mv.style.animationDuration=Math.max(18,Math.round(urg.reduce((n,x)=>n+x.t.length+12,0)/7))+"s";R_.hidden=false;
+const hold=v=>()=>R_.classList.toggle("held",v);R_.addEventListener("mouseenter",hold(true));R_.addEventListener("mouseleave",hold(false));R_.addEventListener("focusin",hold(true));R_.addEventListener("focusout",hold(false));
+R_.addEventListener("touchstart",e=>{if(e.target.closest("a,button"))return;R_.classList.toggle("held")},{passive:true});
+document.getElementById("nrx").addEventListener("click",()=>{store("bnews_hide",[...(store("bnews_hide")||[]),...urg.map(x=>x.id)]);R_.hidden=true})}}).catch(()=>{})}}
 
 /* rental income tax calculator (guides#renttax) */
 (()=>{const F=document.getElementById("rtform");if(!F)return;const $=id=>document.getElementById(id);
