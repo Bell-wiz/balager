@@ -696,6 +696,7 @@ async function newsWatch(env) {
       const get = bust => fetch(url + (bust ? (url.includes("?") ? "&" : "?") + "t=" + Date.now() : ""), { cf: { cacheTtl: 0, cacheEverything: false }, headers: { "User-Agent": "BalagerNewsWatch/1.0 (+https://balagerhub.com; hello@balagerhub.com)", Accept: "application/rss+xml, application/xml, text/xml", "Cache-Control": "no-cache", Pragma: "no-cache" } });
       let r = await get(false);
       if (r.status === 304) r = await get(true); // a cached "not modified" with nothing to compare: ask again for a fresh copy
+      if (r.status === 404 && !FEEDS.some(f => f[1] === url)) continue; // an older page past the end of a short feed: nothing more to read, not an error
       if (!r.ok) { report.push(`${src}: HTTP ${r.status}`); continue; }
       items = rssItems(await r.text());
     } catch (e) { report.push(`${src}: ${e.message}`); continue; }
