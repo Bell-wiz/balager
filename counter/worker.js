@@ -698,7 +698,12 @@ async function newsWatch(env) {
       if (r.status === 304) r = await get(true); // a cached "not modified" with nothing to compare: ask again for a fresh copy
       if (r.status === 404 && !FEEDS.some(f => f[1] === url)) continue; // an older page past the end of a short feed: nothing more to read, not an error
       if (!r.ok) { report.push(`${src}: HTTP ${r.status}`); continue; }
-      items = rssItems(await r.text());
+      const body = await r.text();
+      items = rssItems(body);
+      if (!items.length && FEEDS.some(f => f[1] === url)) { // the paper answered but sent no stories: say what came back, e.g. a "checking your browser" page
+        const ct = (r.headers.get("content-type") || "?").split(";")[0], peek = unx((body.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || body).slice(0, 70);
+        report.push(`${src}: no stories read (HTTP ${r.status}, ${ct}${peek ? `, “${peek}”` : ", empty"}${r.url && r.url !== url ? `, sent on to ${new URL(r.url).host}` : ""})`); continue;
+      }
     } catch (e) { report.push(`${src}: ${e.message}`); continue; }
     let added = 0;
     for (const it of items) {
