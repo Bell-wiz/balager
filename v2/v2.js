@@ -117,3 +117,30 @@ window.EthCal=E;
 const fill=()=>{const t=E.toEth(E.today());document.querySelectorAll("[data-ethtoday]").forEach(el=>{el.textContent=(el.dataset.ethtoday==="en"?EN[t.m-1]:AM[t.m-1])+" "+t.d+", "+t.y})};
 document.readyState==="loading"?document.addEventListener("DOMContentLoaded",fill):fill();
 })();
+
+/* ---------- Membership pop-up (Dec 2026): asks a few seconds after a visitor arrives, once per visit.
+   "Not now" or × waits 7 days; anyone who has joined (here, on /community or in Selam) never sees it again.
+   Not shown on the Community page (it has the full form) or the privacy page. ---------- */
+(function(){
+const DELAY=6000,WAIT_DAYS=7,box=document.getElementById("mpop");if(!box)return;
+const p=location.pathname.replace(/\.html$/,"");if(/^\/(community|privacy|lab)\b/.test(p)||location.hash==="#member")return;
+const get=(s,k)=>{try{return s.getItem(k)}catch(e){return null}},put=(s,k,v)=>{try{s.setItem(k,v)}catch(e){}};
+const st=get(localStorage,"bmpop");if(st==="joined"||(st&&Date.now()-+st<WAIT_DAYS*864e5)||get(sessionStorage,"mpop"))return;
+const $=id=>document.getElementById(id),form=$("mpform"),msg=$("mpmsg");let back=null,tries=0;
+/* wait while Selam, Simple mode, the menu, What's new or the iPhone tip is open */
+const busy=()=>document.querySelector("#selam.open,#simple.open,html.menuopen,#iosTip:not([hidden])")||($("nshade")&&!$("nshade").hidden);
+const open=()=>{if(busy()){if(++tries<10)setTimeout(open,3000);return}
+put(sessionStorage,"mpop","1");const n=$("snudge");if(n)n.classList.remove("show");
+back=document.activeElement;box.hidden=false;requestAnimationFrame(()=>box.classList.add("show"));form.focus({preventScroll:true});window.bev&&bev("member_popup")};
+const close=joined=>{if(!joined)put(localStorage,"bmpop",String(Date.now()));box.classList.remove("show");setTimeout(()=>{box.hidden=true},250);if(back&&back.focus)try{back.focus({preventScroll:true})}catch(e){}};
+$("mpx").addEventListener("click",()=>close());$("mplater").addEventListener("click",()=>close());$("mpshade").addEventListener("click",()=>close());
+box.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button[type=submit]");
+const fd=new FormData();fd.set("email",$("mpemail").value.trim());fd.set("newsletter","1");fd.set("waitlist","1");fd.set("website",$("mphp").value);
+btn.disabled=true;msg.textContent="Joining…";
+try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){put(localStorage,"bmpop","joined");form.classList.add("done");msg.innerHTML="<b>You’re in. Thank you!</b> You’re on the membership waiting list. Check your inbox for a welcome email from hello@balagerhub.com.";$("mplater").textContent="Close";if(window.bev){bev("join_member",1);bev("member_popup_join",1)}setTimeout(()=>close(true),5000)}
+else{msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";btn.disabled=false}}
+catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again.";btn.disabled=false}});
+setTimeout(open,DELAY);
+})();
