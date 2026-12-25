@@ -243,6 +243,7 @@ async function db(env) {
   if (!schemaReady) { await env.DB.prepare(SCHEMA).run(); await env.DB.prepare(MEMBERS_SCHEMA).run();
     try { await env.DB.prepare("ALTER TABLE members ADD COLUMN services INTEGER DEFAULT 0").run(); } catch (e) {} // already there
     try { await env.DB.prepare("ALTER TABLE members ADD COLUMN wants TEXT DEFAULT ''").run(); } catch (e) {} // which services they asked for
+    try { await env.DB.prepare("ALTER TABLE members ADD COLUMN confirmed INTEGER").run(); } catch (e) {} // 1 confirmed their email, 0 asked and waiting, empty = never asked
     await env.DB.prepare(COUNTS_SCHEMA).run();
     schemaReady = true; }
   return env.DB;
@@ -326,6 +327,7 @@ async function join(request, env, cors, ctx) {
   const f = await request.formData().catch(() => null);
   if (!f) return j({ ok: false, error: "bad form" }, 400);
   if (f.get("website")) return j({ ok: true });
+  if (!(await human(env, f, request))) return j({ ok: false, error: "We couldn't check that you're a person. Please reload the page and try again." }, 400);
   let email = String(f.get("email") || "").trim().toLowerCase().slice(0, 160);
   const wa = String(f.get("whatsapp") || "").replace(/[\s\-().]/g, "");
   if (!email && /^\+?\d{7,15}$/.test(wa)) email = wa; // a WhatsApp number is kept in the same list, in the email column (no welcome email)
@@ -336,23 +338,34 @@ async function join(request, env, cors, ctx) {
   const want = [...new Set(f.getAll("want").map(String).filter(w => SERVICES[w]))]; // "Request a service" form: one or more services
   if (sv && f.getAll("want").length && !want.length) return j({ ok: false, error: "Please choose at least one service." }, 400);
   const now = new Date().toISOString(), country = (request.cf && request.cf.country) || "";
-  let before = null; // the person's row before this join: a welcome email goes out only when they newly join the waiting list
+  const isMail = email.includes("@"), askConfirm = isMail && (nl || wl); // email sign-ups to the lists must confirm their address first
+  let before = null, conf = null; // the person's row before this join, and their confirmed state after it
   try {
     const D = await db(env);
     if (D) {
-      before = await D.prepare("SELECT waitlist, wants FROM members WHERE email=?").bind(email).first().catch(() => null);
+      before = await D.prepare("SELECT waitlist, wants, confirmed FROM members WHERE email=?").bind(email).first().catch(() => null);
+      conf = !isMail ? 1 : before && before.confirmed === 1 ? 1 : askConfirm ? 0 : before ? before.confirmed : null;
       const wants = mergeWants(before && before.wants, want);
-      await D.prepare(`INSERT INTO members (email,name,city,newsletter,waitlist,services,wants,country,at,updated) VALUES (?,?,?,?,?,?,?,?,?,?)
+      await D.prepare(`INSERT INTO members (email,name,city,newsletter,waitlist,services,wants,confirmed,country,at,updated) VALUES (?,?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(email) DO UPDATE SET name=COALESCE(NULLIF(excluded.name,''),name), city=COALESCE(NULLIF(excluded.city,''),city),
-        newsletter=MAX(newsletter,excluded.newsletter), waitlist=MAX(waitlist,excluded.waitlist), services=MAX(COALESCE(services,0),excluded.services), wants=excluded.wants, updated=excluded.updated`)
-        .bind(email, name, city, nl, wl, sv, wants, country, now, now).run();
+        newsletter=MAX(newsletter,excluded.newsletter), waitlist=MAX(waitlist,excluded.waitlist), services=MAX(COALESCE(services,0),excluded.services), wants=excluded.wants, confirmed=excluded.confirmed, updated=excluded.updated`)
+        .bind(email, name, city, nl, wl, sv, wants, conf, country, now, now).run();
     } else {
       before = JSON.parse((await env.COUNTER.get("mem:" + email)) || "null");
       const old = before || { at: now };
-      await env.COUNTER.put("mem:" + email, JSON.stringify({ ...old, name: name || old.name || "", city: city || old.city || "", newsletter: nl || old.newsletter || 0, waitlist: wl || old.waitlist || 0, services: sv || old.services || 0, wants: mergeWants(old.wants, want), country, updated: now }));
+      conf = !isMail ? 1 : old.confirmed === 1 ? 1 : askConfirm ? 0 : old.confirmed ?? null;
+      await env.COUNTER.put("mem:" + email, JSON.stringify({ ...old, name: name || old.name || "", city: city || old.city || "", newsletter: nl || old.newsletter || 0, waitlist: wl || old.waitlist || 0, services: sv || old.services || 0, wants: mergeWants(old.wants, want), confirmed: conf, country, updated: now }));
     }
   } catch (e) { return j({ ok: false, error: "We couldn't save it right now. Please email hello@balagerhub.com." }, 503); }
-  if (wl && email.includes("@") && !(before && before.waitlist)) {
+  let confirm = false;
+  if (askConfirm && conf === 0) { // ask them to confirm (at most one email per address every 10 minutes); the welcome email follows their click
+    confirm = true;
+    if (!(await env.COUNTER.get("confsent:" + email))) {
+      await env.COUNTER.put("confsent:" + email, "1", { expirationTtl: 600 });
+      const job = sendConfirm(env, email, name).catch(e => console.log("confirm email failed:", e.message));
+      if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+    }
+  } else if (wl && isMail && conf === 1 && !(before && before.waitlist)) {
     const job = sendWelcome(env, email, name).catch(e => console.log("welcome email failed:", e.message));
     if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
   }
@@ -362,7 +375,52 @@ async function join(request, env, cors, ctx) {
       .catch(e => console.log("request email failed:", e.message));
     if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
   }
-  return j({ ok: true });
+  return j({ ok: true, confirm });
+}
+
+// ---------- Spam protection: Cloudflare Turnstile, and "confirm your email" ----------
+// Turnstile: only checked once the TURNSTILE_SECRET secret is set in Cloudflare (balager-counter → Settings → Variables and Secrets).
+async function human(env, f, request) {
+  if (!env.TURNSTILE_SECRET) return true;
+  const t = String(f.get("cf-turnstile-response") || "");
+  if (!t) return false;
+  const body = new FormData(); body.set("secret", env.TURNSTILE_SECRET); body.set("response", t);
+  const ip = request.headers.get("CF-Connecting-IP"); if (ip) body.set("remoteip", ip);
+  const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body }).then(x => x.json()).catch(() => ({ success: false }));
+  return !!r.success;
+}
+const confirmToken = async (env, email) => (await hmac(env, "confirm:" + email)).slice(0, 32);
+async function confirmLink(env, email) { return `https://balagerhub.com/?confirm=${encodeURIComponent(email)}&t=${await confirmToken(env, email)}`; }
+async function sendConfirm(env, email, name) { // wording can be edited here
+  return sendMail(env, "Please confirm your email for Balagerhub", `Selam${name ? " " + name : ""},
+
+Thank you for joining Balagerhub. Please confirm this is your email address by opening this link:
+
+${await confirmLink(env, email)}
+
+Once you confirm, you're on the membership waiting list and we'll send you our welcome email.
+
+If you didn't sign up, ignore this email and you won't hear from us again.
+
+Balagerhub · Know the facts before you act.
+hello@balagerhub.com · https://balagerhub.com`, email, "Balagerhub");
+}
+// The link in the email opens balagerhub.com, which calls this (?json=1); opening it directly shows a small page instead.
+async function confirmEmail(url, env, cors, ctx) {
+  const email = String(url.searchParams.get("e") || "").trim().toLowerCase(), t = String(url.searchParams.get("t") || "");
+  let ok = false, row = null;
+  if (email && env.ADMIN_KEY && t === (await confirmToken(env, email))) {
+    const D = await db(env);
+    if (D) { row = await D.prepare("SELECT * FROM members WHERE email=?").bind(email).first().catch(() => null); if (row) await D.prepare("UPDATE members SET confirmed=1, updated=? WHERE email=?").bind(new Date().toISOString(), email).run(); }
+    else { row = JSON.parse((await env.COUNTER.get("mem:" + email)) || "null"); if (row) await env.COUNTER.put("mem:" + email, JSON.stringify({ ...row, confirmed: 1 })); }
+    ok = !!row;
+    if (row && row.waitlist && !(await env.COUNTER.get("welcomed:" + email))) {
+      const job = sendWelcome(env, email, row.name).catch(e => console.log("welcome email failed:", e.message));
+      if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+    }
+  }
+  if (url.searchParams.get("json")) return new Response(JSON.stringify({ ok }), { status: ok ? 200 : 400, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": cors } });
+  return html(`<main><h1>${ok ? "You're confirmed. Welcome to the Balagerhub family!" : "This link didn't work"}</h1><p>${ok ? "Our welcome email is on its way." : "It may be cut short. Copy the whole link from the email, or join again at balagerhub.com."}</p><p><a href="https://balagerhub.com">Go to balagerhub.com →</a></p></main>`);
 }
 // Services people can ask for on the "Request a service" form (value on the form → name shown in the admin and emails)
 const SERVICES = { home: "Property & home", arrival: "Arrival services", contract: "Contract review", visit: "Site visit", family: "Family care", bereavement: "Bereavement support" };
@@ -417,6 +475,7 @@ async function submit(request, env, cors, ctx) {
   let f;
   try { f = await request.formData(); } catch (e) { return j({ ok: false, error: "bad form" }, 400); }
   if (f.get("website")) return j({ ok: true }); // honeypot: bots fill hidden fields
+  if (!(await human(env, f, request))) return j({ ok: false, error: "We couldn't check that you're a person. Please reload the page and try again." }, 400);
   const g = (k, n = 300) => String(f.get(k) || "").trim().slice(0, n);
   const rec = {
     at: new Date().toISOString(), country: (request.cf && request.cf.country) || "",
@@ -501,11 +560,11 @@ async function inbox(request, url, env, ctx) {
     const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
     const L = LISTS[url.searchParams.get("l")];
     const ms = (await allMembers(env)).filter(m => !L || m[L[1]]);
-    const lines = [["email", "name", "city", "newsletter", "membership waiting list", "service request", "services requested", "country", "joined"].join(",")].concat(ms.map(m => [m.email, m.name, m.city, m.newsletter ? "yes" : "no", m.waitlist ? "yes" : "no", m.services ? "yes" : "no", wantNames(m.wants), m.country, m.at].map(q).join(",")));
+    const lines = [["email", "name", "city", "newsletter", "membership waiting list", "service request", "services requested", "confirmed", "country", "joined"].join(",")].concat(ms.map(m => [m.email, m.name, m.city, m.newsletter ? "yes" : "no", m.waitlist ? "yes" : "no", m.services ? "yes" : "no", wantNames(m.wants), m.confirmed === 1 ? "yes" : m.confirmed === 0 ? "waiting" : "never asked", m.country, m.at].map(q).join(",")));
     return new Response("\ufeff" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="balager-${L ? url.searchParams.get("l") : "members"}.csv"`, "Cache-Control": "no-store" } });
   }
   if (url.pathname === "/inbox/welcome-all") { // send the welcome email to everyone on the membership waiting list who hasn't had it
-    const ms = (await allMembers(env)).filter(m => m.waitlist);
+    const ms = (await allMembers(env)).filter(m => m.waitlist && m.confirmed !== 0); // never people still waiting to confirm
     const todo = [];
     for (const m of ms) if (m.email.includes("@") && !(await env.COUNTER.get("welcomed:" + m.email))) todo.push(m);
     let note = "";
@@ -541,10 +600,16 @@ ${todo.length ? `<form method="post" onsubmit="this.querySelector('button').disa
 <p><small>Sending from: ${esc(env.SMTP_USER || "hello@balagerhub.com")} · method: ${env.MAIL_API_TOKEN ? "Hostinger Mail API (MAIL_API_TOKEN set)" : "SMTP (no MAIL_API_TOKEN), password SMTP_PASS: " + (env.SMTP_PASS ? "set" : "<b class=err>missing</b>")}</small></p>${note}
 <form method="post"><input name="to" type="email" required placeholder="Send the welcome email to…"><button class="go">Send a test</button></form></main>`);
   }
-  if (url.pathname === "/inbox/member-delete" && request.method === "POST") { // remove someone from every list (unsubscribe, or a test address)
+  if (url.pathname === "/inbox/member-delete" && request.method === "POST") { // remove people from every list: one, the ticked ones, or everyone who never confirmed
     const f = await request.formData().catch(() => new FormData());
-    const email = String(f.get("email") || "").trim().toLowerCase(), l = LISTS[f.get("l")] ? f.get("l") : "membership";
-    if (email) { const D = await db(env); if (D) await D.prepare("DELETE FROM members WHERE email = ?").bind(email).run(); else await env.COUNTER.delete("mem:" + email); await env.COUNTER.delete("welcomed:" + email); }
+    const l = LISTS[f.get("l")] ? f.get("l") : "membership";
+    let emails = f.get("one") ? [f.get("one")] : f.getAll("email");
+    if (f.get("act") === "unconfirmed") { const cut = new Date(Date.now() - 2 * 864e5).toISOString(); emails = (await allMembers(env)).filter(m => m.confirmed === 0 && (m.updated || m.at || "") < cut).map(m => m.email); }
+    const D = await db(env);
+    for (const e of emails.map(x => String(x).trim().toLowerCase()).filter(Boolean).slice(0, 500)) {
+      if (D) await D.prepare("DELETE FROM members WHERE email = ?").bind(e).run(); else await env.COUNTER.delete("mem:" + e);
+      await env.COUNTER.delete("welcomed:" + e);
+    }
     return new Response(null, { status: 303, headers: { Location: "/inbox/list?l=" + l } });
   }
   if (url.pathname === "/inbox/list") {
@@ -552,10 +617,17 @@ ${todo.length ? `<form method="post" onsubmit="this.querySelector('button').disa
     if (!L) return new Response(null, { status: 303, headers: { Location: "/inbox/list?l=membership" } });
     const ms = (await allMembers(env)).filter(m => m[L[1]]);
     const sv = l === "services";
-    const trs = ms.map(m => `<tr><td>${esc(m.email)}</td><td>${esc(m.name) || "—"}</td>${sv ? `<td>${esc(wantNames(m.wants)) || "<small>(older sign-up, no service chosen)</small>"}</td>` : `<td>${esc(m.city) || "—"}</td>`}<td>${esc(m.country) || "—"}</td><td>${esc((m.at || "").slice(0, 10))}</td><td><form method="post" action="/inbox/member-delete" onsubmit="return confirm('Remove this person from every list (newsletter and waiting lists)?')"><input type="hidden" name="email" value="${esc(m.email)}"><input type="hidden" name="l" value="${l}"><button class="del">Remove</button></form></td></tr>`).join("");
+    const st = m => !m.email.includes("@") ? "<small>WhatsApp</small>" : m.confirmed === 1 ? '<b style="color:#34d399">✓ Confirmed</b>' : m.confirmed === 0 ? '<span style="color:#f5c542">Waiting</span>' : '<small title="Joined before the confirm step (25 Dec 2026)">Never asked</small>';
+    const nConf = ms.filter(m => m.confirmed === 1 || !m.email.includes("@")).length, nWait = ms.filter(m => m.confirmed === 0).length;
+    const trs = ms.map(m => `<tr data-c="${m.confirmed === 1 || !m.email.includes("@") ? 1 : 0}"><td><input type="checkbox" name="email" value="${esc(m.email)}" style="width:auto;margin:0"></td><td>${esc(m.email)}</td><td>${esc(m.name) || "—"}</td>${sv ? `<td>${esc(wantNames(m.wants)) || "<small>(older sign-up, no service chosen)</small>"}</td>` : `<td>${st(m)}</td>`}<td>${esc(m.country) || "—"}</td><td>${esc((m.at || "").slice(0, 10))}</td><td><button class="del" name="one" value="${esc(m.email)}" onclick="return confirm('Remove this person from every list (newsletter and waiting lists)?')">Remove</button></td></tr>`).join("");
     return html(`<main>${adminNav(l, await navCounts(env))}<h1>${L[0]} · ${ms.length}</h1>
+${sv ? "" : `<p><small>${nConf} confirmed · ${nWait} waiting to confirm · ${ms.length - nConf - nWait} joined before the confirm step. New email sign-ups get a “please confirm” email; only people who confirm get the welcome email. Bots never confirm.</small></p>`}
 <a class="dl" href="/inbox/members.csv?l=${l}">⬇ Download the list (CSV)</a>${l === "membership" ? ' · <a class="dl" href="/inbox/welcome-all">✉ Send the welcome email to those who haven’t had it</a>' : ""}
-<table class="lt"><thead><tr><th>Email or WhatsApp</th><th>Name</th><th>${sv ? "Services requested" : "City"}</th><th>Country</th><th>Joined</th><th></th></tr></thead><tbody>${trs || '<tr><td colspan="6">No one yet.</td></tr>'}</tbody></table></main>`);
+<form method="post" action="/inbox/member-delete" id="mdel"><input type="hidden" name="l" value="${l}">
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px">${sv ? "" : '<button type="button" class="dl" style="border:0;cursor:pointer" onclick="document.querySelectorAll(\'#mdel tr[data-c=&quot;0&quot;] input\').forEach(c=>c.checked=true)">Tick everyone not confirmed</button>'}
+<button class="dl" style="border:0;cursor:pointer;background:#f0954a" onclick="const n=document.querySelectorAll('#mdel input[name=email]:checked').length;if(!n){alert('Tick the people to remove first.');return false}return confirm('Remove the '+n+' ticked people from every list?')">Remove ticked</button>
+${sv ? "" : `<button class="dl" style="border:0;cursor:pointer;background:none;color:#f0954a!important;border:1px solid #f0954a" name="act" value="unconfirmed" onclick="return confirm('Remove everyone who was asked to confirm more than 2 days ago and never did?')">Remove all who didn’t confirm within 2 days</button>`}</div>
+<table class="lt"><thead><tr><th></th><th>Email or WhatsApp</th><th>Name</th><th>${sv ? "Services requested" : "Confirmed?"}</th><th>Country</th><th>Joined</th><th></th></tr></thead><tbody>${trs || '<tr><td colspan="7">No one yet.</td></tr>'}</tbody></table></form></main>`);
   }
   if (url.pathname === "/inbox/export.csv") {
     const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
@@ -910,6 +982,7 @@ export default {
     const cors = ORIGINS.includes(origin) ? origin : ORIGINS[0];
     if (url.pathname === "/submit" && request.method === "POST") return submit(request, env, cors, ctx);
     if (url.pathname === "/join" && request.method === "POST") return join(request, env, cors, ctx);
+    if (url.pathname === "/confirm") return confirmEmail(url, env, cors, ctx);
     if (url.pathname === "/ask" && request.method === "POST") return ask(request, env, cors);
     if (url.pathname === "/stt" && request.method === "POST") return stt(request, url, env, cors);
     if (url.pathname === "/tts" && request.method === "POST") return tts(request, env, ctx, cors);

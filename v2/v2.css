@@ -597,3 +597,9 @@ header.top .simplebtn:hover{background:rgba(245,197,66,.1)}
 :root:not([data-theme=dark]) .now .hfpill,:root:not([data-theme=dark]) .v-soon.v-now{color:#1f7a54;border-color:#1f7a54}
 .svcerr{background:#f48fb1;color:#2a0d17;font:600 14px Inter,sans-serif;border-radius:10px;padding:8px 12px}.svcerr[hidden]{display:none}
 .okmsg{display:inline-block;background:#34d399;color:#062014;border-radius:8px;padding:2px 8px;margin-bottom:4px}
+
+/* Turnstile check (shows only if Cloudflare needs a click) and the "you're confirmed" banner */
+#bhts{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10000}
+.bhconf{position:fixed;left:50%;top:90px;transform:translateX(-50%);z-index:10001;max-width:min(560px,calc(100vw - 32px));background:#34d399;color:#062014;border-radius:16px;padding:14px 46px 14px 18px;font:15px/1.45 Inter,sans-serif;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.bhconf.bad{background:#f48fb1;color:#2a0d17}
+.bhconf button{position:absolute;right:10px;top:8px;background:none;border:0;font-size:22px;line-height:1;cursor:pointer;color:inherit}

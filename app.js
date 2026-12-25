@@ -215,8 +215,8 @@ if(chips&&chips.length){const c=document.createElement("div");c.className="chips
 const go=id=>`<a href="#${id}" data-go="${id}">`;
 slog.addEventListener("submit",async e=>{const f=e.target.closest(".sjoin");if(!f)return;e.preventDefault();const inp=f.querySelector("input"),msg=f.nextElementSibling,btn=f.querySelector("button");
 const fd=new FormData();fd.set("email",inp.value.trim());fd.set("newsletter","1");fd.set("waitlist","1");btn.disabled=true;msg.textContent="Joining…";
-try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){try{localStorage.setItem("bmpop","joined")}catch(x){}f.remove();msg.innerHTML="<b style='color:#34d399'>You’re in. Thank you!</b> You’re on the membership waiting list. Check your inbox for a welcome email from hello@balagerhub.com.";window.bev&&bev("join_member",1)}
+try{const r=await bhPost("join",fd);const j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){try{localStorage.setItem("bmpop","joined")}catch(x){}f.remove();msg.innerHTML=bhJoinMsg(j);window.bev&&bev("join_member",1)}
 else{msg.textContent=j.error||"Sorry, that didn’t work. Please try again.";btn.disabled=false}}catch(x){msg.textContent="No connection? Please try again.";btn.disabled=false}});
 function greet(){say("Selam! I’m Selam, Balager’s AI guide. Ask me anything about sending money, buying a home, developers, paperwork or moving home. I answer only from Balager’s own checked pages and show you where; if I’m not sure, a person answers.",["How does it work?","Cheapest way to send $500","Check a developer","Buying a home","Be a member","Talk to a person"])}
 function bestSend(a){return apps.filter(x=>x.rate!=null).map(x=>({n:x.n,v:(a*(1-(x.feePct||0)/100)-x.fee)*x.rate,note:x.note})).sort((x,y)=>y.v-x.v)}
@@ -390,7 +390,7 @@ fd.set("story",t);fd.set("name",$("xname").value);fd.set("city",$("xcity").value
 fd.set("publish",([...$("xpub").children].find(b=>b.getAttribute("aria-pressed")==="true")||{}).textContent||"");fd.set("website",$("xhp").value);
 files.forEach(f=>fd.append("files",f));
 btn.disabled=true;msg.textContent=files.length?"Sending your story and documents…":"Sending…";
-try{const r=await fetch("https://balager-counter.felleke.workers.dev/submit",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
+try{const r=await bhPost("submit",fd);const j=await r.json().catch(()=>({}));
 if(r.ok&&j.ok){$("xform").reset();$("xotherw").hidden=true;[...$("xstat").children].forEach(b=>b.setAttribute("aria-pressed","false"));bev("buyer_story",1);msg.innerHTML="<b style='color:#34d399'>Thank you. Your experience reached us.</b> We’ll check it, and contact you if we need anything.";}
 else msg.textContent=j.error||"Sorry, it didn’t go through. Please try again, or email hello@balagerhub.com.";}
 catch(x){msg.textContent="Sorry, it didn’t go through (no connection?). Please try again, or email hello@balagerhub.com."}
@@ -400,8 +400,8 @@ $("mform").addEventListener("submit",async e=>{e.preventDefault();const msg=$("m
 const fd=new FormData();fd.set("email",$("memail").value.trim());fd.set("name",$("mname").value);fd.set("city",$("mcity").value);
 fd.set("newsletter","1");fd.set("waitlist","1");fd.set("website",$("mhp").value);
 btn.disabled=true;msg.textContent="Joining…";
-try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){$("mform").reset();bev("join_member",1);try{localStorage.setItem("bmpop","joined")}catch(x){}msg.innerHTML="<b style='color:#34d399'>You’re in. Thank you!</b> You’re on the membership waiting list. Check your inbox for a welcome email from hello@balagerhub.com.";}
+try{const r=await bhPost("join",fd);const j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){$("mform").reset();bev("join_member",1);try{localStorage.setItem("bmpop","joined")}catch(x){}msg.innerHTML=bhJoinMsg(j);}
 else msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";}
 catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again."}
 btn.disabled=false});
@@ -429,7 +429,7 @@ if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){msg.textContent="Please enter a va
 if(!want.length){msg.textContent="";box.classList.add("bad");$("svcerr").hidden=false;open(true);box.scrollIntoView({behavior:"smooth",block:"center"});return}
 const fd=new FormData();fd.set("name",nm);fd.set("email",em);fd.set("services","1");want.forEach(w=>fd.append("want",w));fd.set("website",$("svchp").value);
 btn.disabled=true;msg.textContent="Sending…";open(false);msg.scrollIntoView({behavior:"smooth",block:"nearest"});
-try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
+try{const r=await bhPost("join",fd);const j=await r.json().catch(()=>({}));
 if(r.ok&&j.ok){F.reset();show();bev("join_services",1);msg.innerHTML="<b class='okmsg'>Thank you, we have your request.</b> We’ll email you soon to talk it through.";msg.scrollIntoView({behavior:"smooth",block:"nearest"});}
 else msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";}
 catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again."}

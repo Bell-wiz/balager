@@ -1,5 +1,20 @@
 /* Balager v2: small helpers that run before the shared /app.js.
    PAGEOF is copied from app.js by tools/build_v2.py. */
+/* ---------- spam protection for the forms: Cloudflare Turnstile (an invisible "are you human" check) ----------
+   TS_KEY is the public site key from Cloudflare → Turnstile. Empty = no check (the worker only insists once its TURNSTILE_SECRET is set). */
+const TS_KEY="";
+window.bhHuman=()=>new Promise(res=>{if(!TS_KEY)return res("");
+let done=false;const fin=t=>{if(done)return;done=true;res(t||"");setTimeout(()=>{const b=document.getElementById("bhts");if(b)b.innerHTML=""},300)};
+const go=()=>{let b=document.getElementById("bhts");if(!b){b=document.createElement("div");b.id="bhts";document.body.appendChild(b)}b.innerHTML="";const el=document.createElement("div");b.appendChild(el);
+try{turnstile.render(el,{sitekey:TS_KEY,appearance:"interaction-only",callback:fin,"error-callback":()=>fin(""),"timeout-callback":()=>fin("")})}catch(e){fin("")}setTimeout(()=>fin(""),45000)};
+if(window.turnstile)return go();const s=document.createElement("script");s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";s.async=true;s.onload=go;s.onerror=()=>fin("");document.head.appendChild(s)});
+window.bhPost=async(path,fd)=>{const t=await bhHuman();if(t)fd.set("cf-turnstile-response",t);return fetch("https://balager-counter.felleke.workers.dev/"+path,{method:"POST",body:fd})};
+/* after joining: new email sign-ups must confirm their address first (the worker answers confirm:true) */
+window.bhJoinMsg=j=>j&&j.confirm?"<b>Almost there: please confirm your email.</b> We’ve sent a link from hello@balagerhub.com. Open it to join (look in Spam if it isn’t in your inbox).":"<b>You’re in. Thank you!</b> You’re on the membership waiting list. Check your inbox for a welcome email from hello@balagerhub.com.";
+/* the confirm link in that email opens balagerhub.com/?confirm=…&t=… */
+{const q=new URLSearchParams(location.search),ce=q.get("confirm"),ct=q.get("t");if(ce&&ct){history.replaceState(null,"",location.pathname+location.hash);
+const show=(ok)=>{const d=document.createElement("div");d.className="bhconf"+(ok?"":" bad");d.setAttribute("role","status");d.innerHTML=(ok?"<b>You’re confirmed. Welcome to the Balagerhub family!</b> Our welcome email is on its way.":"<b>That confirm link didn’t work.</b> Copy the whole link from the email, or join again below.")+'<button type="button" aria-label="Close">×</button>';d.querySelector("button").onclick=()=>d.remove();document.body.appendChild(d);if(ok){try{localStorage.setItem("bmpop","joined");sessionStorage.setItem("mpop","1")}catch(e){}}};
+fetch("https://balager-counter.felleke.workers.dev/confirm?json=1&e="+encodeURIComponent(ce)+"&t="+encodeURIComponent(ct)).then(r=>r.json()).then(j=>show(!!j.ok)).catch(()=>show(false))}}
 (function(){
 const PAGEOF={how:"guides",roadmap:"guides",moving:"guides",poa:"guides",fayda:"guides",goods:"guides",buyhome:"guides",remains:"guides",links:"guides",ratings:"developers",stories:"developers",verify:"developers",share:"developers",contract:"services",visit:"services",pricing:"services",soon:"services",home:"services",request:"services"};
 /* sections that have their own page in v2 only */
@@ -138,8 +153,8 @@ box.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
 form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button[type=submit]");
 const fd=new FormData();fd.set("email",$("mpemail").value.trim());fd.set("newsletter","1");fd.set("waitlist","1");fd.set("website",$("mphp").value);
 btn.disabled=true;msg.textContent="Joining…";
-try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){put(localStorage,"bmpop","joined");form.classList.add("done");msg.innerHTML="<b>You’re in. Thank you!</b> You’re on the membership waiting list. Check your inbox for a welcome email from hello@balagerhub.com.";$("mplater").textContent="Close";if(window.bev){bev("join_member",1);bev("member_popup_join",1)}setTimeout(()=>close(true),5000)}
+try{const r=await bhPost("join",fd);const j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){put(localStorage,"bmpop","joined");form.classList.add("done");msg.innerHTML=bhJoinMsg(j);$("mplater").textContent="Close";if(window.bev){bev("join_member",1);bev("member_popup_join",1)}setTimeout(()=>close(true),5000)}
 else{msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";btn.disabled=false}}
 catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again.";btn.disabled=false}});
 setTimeout(open,DELAY);
@@ -151,9 +166,9 @@ f.addEventListener("submit",async e=>{e.preventDefault();const v=inp.value.trim(
 if(!isMail&&!/^\+?\d{7,15}$/.test(ph)){note.textContent="Please enter an email address, or a WhatsApp number with country code (for example +1 332 248 7854).";inp.focus();return}
 const fd=new FormData();fd.set(isMail?"email":"whatsapp",isMail?v:ph);fd.set("newsletter","1");fd.set("waitlist","1");fd.set("website",document.getElementById("bhhp").value);
 btn.disabled=true;note.textContent="Joining…";
-try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
+try{const r=await bhPost("join",fd);const j=await r.json().catch(()=>({}));
 if(r.ok&&j.ok){f.remove();try{localStorage.setItem("bmpop","joined")}catch(x){}window.bev&&bev("join_member",1);
-note.innerHTML=isMail?"<b>Welcome to the Balagerhub family.</b> Check your inbox for our welcome email from hello@balagerhub.com.":"<b>Welcome to the Balagerhub family.</b> We’ll message you on WhatsApp.";}
+note.innerHTML=isMail?(j.confirm?bhJoinMsg(j):"<b>Welcome to the Balagerhub family.</b> Check your inbox for our welcome email from hello@balagerhub.com."):"<b>Welcome to the Balagerhub family.</b> We’ll message you on WhatsApp.";}
 else{note.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";btn.disabled=false}}
 catch(x){note.textContent="Sorry, that didn’t go through (no connection?). Please try again.";btn.disabled=false}});
 inp.addEventListener("input",()=>{inp.autocomplete=/^[+\d]/.test(inp.value)?"tel":"email"})})();
