@@ -10,7 +10,7 @@ try{turnstile.render(el,{sitekey:TS_KEY,appearance:"interaction-only",callback:f
 if(window.turnstile)return go();const s=document.createElement("script");s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";s.async=true;s.onload=go;s.onerror=()=>fin("");document.head.appendChild(s)});
 window.bhPost=async(path,fd)=>{const t=await bhHuman();if(t)fd.set("cf-turnstile-response",t);return fetch("https://balager-counter.felleke.workers.dev/"+path,{method:"POST",body:fd})};
 /* after joining: new email sign-ups must confirm their address first (the worker answers confirm:true) */
-window.bhJoinMsg=j=>j&&j.confirm?"<b>Almost there: please confirm your email.</b> We’ve sent a link from hello@balagerhub.com. Open it to join (look in Spam if it isn’t in your inbox).":"<b>You’re in. Thank you!</b> You’re on the membership waiting list. Check your inbox for a welcome email from hello@balagerhub.com.";
+window.bhJoinMsg=j=>j&&j.confirm?"<span class=\"bhcheck\"><span class=\"bhci\" aria-hidden=\"true\">✉</span><span><b>Almost there: check your email.</b> We’ve sent a confirm link from hello@balagerhub.com. Open it to join. Not in your inbox? Look in Spam.</span></span>":"<b>You’re in. Thank you!</b> You’re on the membership waiting list. Check your inbox for a welcome email from hello@balagerhub.com.";
 /* the confirm link in that email opens balagerhub.com/?confirm=…&t=… */
 {const q=new URLSearchParams(location.search),ce=q.get("confirm"),ct=q.get("t");if(ce&&ct){history.replaceState(null,"",location.pathname+location.hash);
 const show=(ok)=>{const d=document.createElement("div");d.className="bhconf"+(ok?"":" bad");d.setAttribute("role","status");d.innerHTML=(ok?"<b>You’re confirmed. Welcome to the Balagerhub family!</b> Our welcome email is on its way.":"<b>That confirm link didn’t work.</b> Copy the whole link from the email, or join again below.")+'<button type="button" aria-label="Close">×</button>';d.querySelector("button").onclick=()=>d.remove();document.body.appendChild(d);if(ok){try{localStorage.setItem("bmpop","joined");sessionStorage.setItem("mpop","1")}catch(e){}}};
@@ -154,7 +154,7 @@ form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.query
 const fd=new FormData();fd.set("email",$("mpemail").value.trim());fd.set("newsletter","1");fd.set("waitlist","1");fd.set("website",$("mphp").value);
 btn.disabled=true;msg.textContent="Joining…";
 try{const r=await bhPost("join",fd);const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){put(localStorage,"bmpop","joined");form.classList.add("done");msg.innerHTML=bhJoinMsg(j);$("mplater").textContent="Close";if(window.bev){bev("join_member",1);bev("member_popup_join",1)}setTimeout(()=>close(true),5000)}
+if(r.ok&&j.ok){put(localStorage,"bmpop","joined");form.classList.add("done");msg.innerHTML=bhJoinMsg(j);$("mplater").textContent="Close";if(window.bev){bev("join_member",1);bev("member_popup_join",1)}if(!j.confirm)setTimeout(()=>close(true),5000)}
 else{msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";btn.disabled=false}}
 catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again.";btn.disabled=false}});
 setTimeout(open,DELAY);
