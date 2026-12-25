@@ -588,17 +588,17 @@ ${todo.length ? `<form method="post" onsubmit="this.querySelector('button').disa
   if (url.pathname === "/inbox/email-test") { // send the welcome email to one address and show what the mail server said
     let note = "";
     if (request.method === "POST") {
-      const to = String((await request.formData().catch(() => new FormData())).get("to") || "").trim();
+      const tf = await request.formData().catch(() => new FormData()), to = String(tf.get("to") || "").trim(), kind = tf.get("kind") === "confirm" ? "confirm" : "welcome";
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) note = '<p class="err">Please enter a valid email address.</p>';
       else if (!env.SMTP_PASS && !env.MAIL_API_TOKEN) note = '<p class="err">Not sent: the SMTP_PASS secret is missing in Cloudflare (balager-counter → Settings → Variables and Secrets). Add the password of the ' + esc(env.SMTP_USER || "hello@balagerhub.com") + ' mailbox, then deploy.</p>';
       else {
-        try { await sendMail(env, "Welcome to the Balagerhub family", welcomeText(""), to, "Balagerhub"); note = `<p style="color:#34d399">Sent to ${esc(to)}. The mail server accepted it. If it doesn't arrive in a few minutes, look in Spam.</p>`; }
+        try { if (kind === "confirm") await sendConfirm(env, to.toLowerCase(), ""); else await sendMail(env, "Welcome to the Balagerhub family", welcomeText(""), to, "Balagerhub"); note = `<p style="color:#34d399">${kind === "confirm" ? "Confirm email" : "Welcome email"} sent to ${esc(to)}. The mail server accepted it. If it doesn't arrive in a few minutes, look in Spam.</p>`; }
         catch (e) { note = `<p class="err">Not sent. The mail server said: <b>${esc(e.message)}</b></p><p><small>"Mail API 401" means the MAIL_API_TOKEN is wrong or revoked. "535" means the mailbox password (SMTP_PASS) or address (SMTP_USER, now ${esc(env.SMTP_USER || "hello@balagerhub.com")}) is wrong. "SMTP closed" or a timeout means the server couldn't be reached.</small></p>`; }
       }
     }
-    return html(`<main>${adminNav("", await navCounts(env))}<h1>Test the welcome email</h1>
+    return html(`<main>${adminNav("", await navCounts(env))}<h1>Test the emails</h1>
 <p><small>Sending from: ${esc(env.SMTP_USER || "hello@balagerhub.com")} · method: ${env.MAIL_API_TOKEN ? "Hostinger Mail API (MAIL_API_TOKEN set)" : "SMTP (no MAIL_API_TOKEN), password SMTP_PASS: " + (env.SMTP_PASS ? "set" : "<b class=err>missing</b>")}</small></p>${note}
-<form method="post"><input name="to" type="email" required placeholder="Send the welcome email to…"><button class="go">Send a test</button></form></main>`);
+<form method="post"><input name="to" type="email" required placeholder="Send a test email to…"><label style="display:block;margin:0 0 12px"><input type="radio" name="kind" value="welcome" checked style="width:auto;margin:0 6px 0 0">Welcome email</label><label style="display:block;margin:0 0 14px"><input type="radio" name="kind" value="confirm" style="width:auto;margin:0 6px 0 0">“Please confirm your email” email (its link really confirms that address)</label><button class="go">Send a test</button></form></main>`);
   }
   if (url.pathname === "/inbox/member-delete" && request.method === "POST") { // remove people from every list: one, the ticked ones, or everyone who never confirmed
     const f = await request.formData().catch(() => new FormData());
