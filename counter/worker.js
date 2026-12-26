@@ -6,7 +6,7 @@
 // GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe) by sender's country, cached for an hour
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2026-12-20 · visits per page"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2026-12-26 · block throwaway emails"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -332,6 +332,7 @@ async function join(request, env, cors, ctx) {
   const wa = String(f.get("whatsapp") || "").replace(/[\s\-().]/g, "");
   if (!email && /^\+?\d{7,15}$/.test(wa)) email = wa; // a WhatsApp number is kept in the same list, in the email column (no welcome email)
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return j({ ok: false, error: "Please enter a valid email address or WhatsApp number." }, 400);
+  if (email.includes("@") && (await throwaway(email))) return j({ ok: false, error: "That email address looks temporary or can't receive mail. Please use your everyday email address." }, 400);
   const nl = f.get("newsletter") === "1" ? 1 : 0, wl = f.get("waitlist") === "1" ? 1 : 0, sv = f.get("services") === "1" ? 1 : 0;
   if (!nl && !wl && !sv) return j({ ok: false, error: "Choose the newsletter, the waiting list, or both." }, 400);
   const name = String(f.get("name") || "").trim().slice(0, 80), city = String(f.get("city") || "").trim().slice(0, 80);
@@ -388,6 +389,34 @@ async function human(env, f, request) {
   const ip = request.headers.get("CF-Connecting-IP"); if (ip) body.set("remoteip", ip);
   const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body }).then(x => x.json()).catch(() => ({ success: false }));
   return !!r.success;
+}
+// Throwaway inboxes (10-minute mail and the like): bots can open those, so a confirm link alone does not stop them.
+// Refused when the domain, or the mail server behind it, belongs to a known throwaway service, or when the domain cannot receive mail at all.
+// Only the part after the @ is looked up. If the lookup fails, the person is let through. Add new domains to the list as they turn up.
+const THROWAWAY = new Set(`mailinator.com guerrillamail.com guerrillamail.net guerrillamail.org guerrillamail.biz guerrillamail.de guerrillamailblock.com sharklasers.com grr.la spam4.me pokemail.net
+10minutemail.com 10minutemail.net 20minutemail.com temp-mail.org temp-mail.io tempmail.com tempmail.net tempmail.plus tempmailo.com tempmail.dev tempail.com tempr.email discard.email discardmail.com discardmail.de
+yopmail.com yopmail.fr yopmail.net throwawaymail.com trashmail.com trashmail.net trashmail.de trashmail.me trash-mail.com wegwerfmail.de wegwerfmail.net maildrop.cc mailnesia.com mailcatch.com mailsac.com mailnull.com
+getnada.com nada.email inboxkitten.com dispostable.com fakeinbox.com fakemail.net emailondeck.com mohmal.com mintemail.com mytemp.email moakt.com moakt.cc tmpmail.org tmpmail.net minuteinbox.com
+spamgourmet.com mail-temp.com burnermail.io 33mail.com mailpoof.com emailfake.com generator.email mail.tm mail.gw 1secmail.com 1secmail.net 1secmail.org harakirimail.com incognitomail.org jetable.org spambox.us
+armyspy.com cuvox.de dayrep.com einrot.com fleckens.hu gustr.com jourrapide.com rhyta.com superrito.com teleworm.us`.split(/\s+/));
+const inThrowaway = host => { const p = host.toLowerCase().replace(/\.$/, "").split("."); for (let i = 0; i < p.length - 1; i++) if (THROWAWAY.has(p.slice(i).join("."))) return true; return false; };
+async function dns(name, type) {
+  const r = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`, { headers: { Accept: "application/dns-json" }, signal: AbortSignal.timeout(3000) });
+  if (!r.ok) throw new Error("dns " + r.status);
+  return r.json();
+}
+async function throwaway(email) {
+  const domain = email.split("@").pop();
+  if (inThrowaway(domain)) return true;
+  try {
+    const mx = await dns(domain, "MX");
+    if (mx.Status === 3) return true; // the domain does not exist
+    if (mx.Status !== 0) return false;
+    const hosts = (mx.Answer || []).filter(a => a.type === 15).map(a => String(a.data).trim().split(/\s+/).pop());
+    if (hosts.length) return hosts.every(h => h === "." || h === "") || hosts.some(inThrowaway); // "." means "this domain takes no mail"
+    for (const t of ["A", "AAAA"]) { const a = await dns(domain, t); if (a.Status !== 0 || (a.Answer || []).some(x => x.type === 1 || x.type === 28)) return false; } // no MX: mail goes to the domain's own address
+    return true;
+  } catch (e) { return false; }
 }
 const confirmToken = async (env, email) => (await hmac(env, "confirm:" + email)).slice(0, 32);
 async function confirmLink(env, email) { return `https://balagerhub.com/?confirm=${encodeURIComponent(email)}&t=${await confirmToken(env, email)}`; }

@@ -2,7 +2,7 @@
    PAGEOF is copied from app.js by tools/build_v2.py. */
 /* ---------- spam protection for the forms: Cloudflare Turnstile (an invisible "are you human" check) ----------
    TS_KEY is the public site key from Cloudflare → Turnstile. Empty = no check (the worker only insists once its TURNSTILE_SECRET is set). */
-const TS_KEY="";
+const TS_KEY="0x4AAAAAAHCK7wHALS2bvOv5";
 window.bhHuman=()=>new Promise(res=>{if(!TS_KEY)return res("");
 let done=false;const fin=t=>{if(done)return;done=true;res(t||"");setTimeout(()=>{const b=document.getElementById("bhts");if(b)b.innerHTML=""},300)};
 const go=()=>{let b=document.getElementById("bhts");if(!b){b=document.createElement("div");b.id="bhts";document.body.appendChild(b)}b.innerHTML="";const el=document.createElement("div");b.appendChild(el);
