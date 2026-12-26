@@ -6,7 +6,7 @@
 // GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe) by sender's country, cached for an hour
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2026-12-26 · block throwaway emails"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2026-12-26 · keep earlier members"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -340,12 +340,14 @@ async function join(request, env, cors, ctx) {
   if (sv && f.getAll("want").length && !want.length) return j({ ok: false, error: "Please choose at least one service." }, 400);
   const now = new Date().toISOString(), country = (request.cf && request.cf.country) || "";
   const isMail = email.includes("@"), askConfirm = isMail && (nl || wl); // email sign-ups to the lists must confirm their address first
+  // Someone already on a list from before the confirm step stays "never asked" when they join again: they get the confirm email, but are never marked as waiting.
+  const earlier = m => !!m && m.confirmed == null && !!(m.newsletter || m.waitlist);
   let before = null, conf = null; // the person's row before this join, and their confirmed state after it
   try {
     const D = await db(env);
     if (D) {
-      before = await D.prepare("SELECT waitlist, wants, confirmed FROM members WHERE email=?").bind(email).first().catch(() => null);
-      conf = !isMail ? 1 : before && before.confirmed === 1 ? 1 : askConfirm ? 0 : before ? before.confirmed : null;
+      before = await D.prepare("SELECT newsletter, waitlist, wants, confirmed FROM members WHERE email=?").bind(email).first().catch(() => null);
+      conf = !isMail ? 1 : before && before.confirmed === 1 ? 1 : askConfirm && !earlier(before) ? 0 : before ? before.confirmed : null;
       const wants = mergeWants(before && before.wants, want);
       await D.prepare(`INSERT INTO members (email,name,city,newsletter,waitlist,services,wants,confirmed,country,at,updated) VALUES (?,?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(email) DO UPDATE SET name=COALESCE(NULLIF(excluded.name,''),name), city=COALESCE(NULLIF(excluded.city,''),city),
@@ -354,12 +356,12 @@ async function join(request, env, cors, ctx) {
     } else {
       before = JSON.parse((await env.COUNTER.get("mem:" + email)) || "null");
       const old = before || { at: now };
-      conf = !isMail ? 1 : old.confirmed === 1 ? 1 : askConfirm ? 0 : old.confirmed ?? null;
+      conf = !isMail ? 1 : old.confirmed === 1 ? 1 : askConfirm && !earlier(old) ? 0 : old.confirmed ?? null;
       await env.COUNTER.put("mem:" + email, JSON.stringify({ ...old, name: name || old.name || "", city: city || old.city || "", newsletter: nl || old.newsletter || 0, waitlist: wl || old.waitlist || 0, services: sv || old.services || 0, wants: mergeWants(old.wants, want), confirmed: conf, country, updated: now }));
     }
   } catch (e) { return j({ ok: false, error: "We couldn't save it right now. Please email hello@balagerhub.com." }, 503); }
   let confirm = false;
-  if (askConfirm && conf === 0) { // ask them to confirm (at most one email per address every 10 minutes); the welcome email follows their click
+  if (askConfirm && conf !== 1) { // ask them to confirm (at most one email per address every 10 minutes); the welcome email follows their click
     confirm = true;
     if (!(await env.COUNTER.get("confsent:" + email))) {
       await env.COUNTER.put("confsent:" + email, "1", { expirationTtl: 600 });
@@ -418,6 +420,7 @@ async function throwaway(email) {
     return true;
   } catch (e) { return false; }
 }
+const CONFIRM_SINCE = "2026-12-25"; // the day the confirm step started: the "didn't confirm" clean-up never removes anyone who joined before it, or who asked for a service
 const confirmToken = async (env, email) => (await hmac(env, "confirm:" + email)).slice(0, 32);
 async function confirmLink(env, email) { return `https://balagerhub.com/?confirm=${encodeURIComponent(email)}&t=${await confirmToken(env, email)}`; }
 async function sendConfirm(env, email, name) { // wording can be edited here
@@ -633,7 +636,7 @@ ${todo.length ? `<form method="post" onsubmit="this.querySelector('button').disa
     const f = await request.formData().catch(() => new FormData());
     const l = LISTS[f.get("l")] ? f.get("l") : "membership";
     let emails = f.get("one") ? [f.get("one")] : f.getAll("email");
-    if (f.get("act") === "unconfirmed") { const cut = new Date(Date.now() - 2 * 864e5).toISOString(); emails = (await allMembers(env)).filter(m => m.confirmed === 0 && (m.updated || m.at || "") < cut).map(m => m.email); }
+    if (f.get("act") === "unconfirmed") { const cut = new Date(Date.now() - 2 * 864e5).toISOString(); emails = (await allMembers(env)).filter(m => m.confirmed === 0 && !m.services && (m.at || "") >= CONFIRM_SINCE && (m.updated || m.at || "") < cut).map(m => m.email); }
     const D = await db(env);
     for (const e of emails.map(x => String(x).trim().toLowerCase()).filter(Boolean).slice(0, 500)) {
       if (D) await D.prepare("DELETE FROM members WHERE email = ?").bind(e).run(); else await env.COUNTER.delete("mem:" + e);
