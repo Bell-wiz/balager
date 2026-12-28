@@ -606,3 +606,17 @@ header.top .simplebtn:hover{background:rgba(245,197,66,.1)}
 .bhcheck{display:flex;gap:12px;align-items:flex-start;text-align:left;background:#f5c542;color:#141814;border-radius:14px;padding:14px 16px;margin-top:8px;font:500 15px/1.45 Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .bhcheck b{display:block!important;font-size:17px;color:#141814!important;margin-bottom:2px}
 .bhci{font-size:26px;line-height:1}
+
+/* paid membership: plan buttons, test view, members' page */
+.paybox{display:grid;gap:10px;margin-top:20px}.paybox[hidden]{display:none}.paybox .btn{justify-content:center;text-align:center}.paybox p{margin:0}.paybox p a{color:inherit;text-decoration:underline}
+.paytest{position:fixed;left:0;right:0;bottom:0;z-index:200;background:#f0954a;color:#141814;text-align:center;font-size:14px;padding:6px 12px}.paytest a{color:inherit;font-weight:600}
+.v-members .wrap{max-width:760px}
+.v-members [hidden]{display:none!important}
+#mnote{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:12px 16px;margin:0 0 20px}
+#mnote.bad{border-left-color:#d9603a}
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,28px);margin:20px 0 34px;display:grid;gap:14px}
+.mcard p{margin:0;color:var(--mute)}
+.mcard label{display:flex;gap:10px;align-items:center;cursor:pointer}.mcard input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+.mrow{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}.mrow a:not(.btn){color:var(--accent)}
+.mlink{background:none;border:0;padding:8px 0;font:inherit;color:var(--mute);text-decoration:underline;cursor:pointer}
+#mposts{margin-top:16px}.mpost{border-top:1px solid var(--line);padding:22px 0}.mpost h3{margin:6px 0 10px;font-size:20px}.mbody{white-space:pre-line;color:var(--mute);overflow-wrap:anywhere}.mbody a{color:var(--accent)}
