@@ -10,7 +10,7 @@ try{turnstile.render(el,{sitekey:TS_KEY,appearance:"interaction-only",callback:f
 if(window.turnstile)return go();const s=document.createElement("script");s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";s.async=true;s.onload=go;s.onerror=()=>fin("");document.head.appendChild(s)});
 window.bhPost=async(path,fd)=>{const t=await bhHuman();if(t)fd.set("cf-turnstile-response",t);return fetch("https://balager-counter.felleke.workers.dev/"+path,{method:"POST",body:fd})};
 /* after joining: new email sign-ups must confirm their address first (the worker answers confirm:true) */
-window.bhJoinMsg=j=>j&&j.confirm?"<span class=\"bhcheck\"><span class=\"bhci\" aria-hidden=\"true\">✉</span><span><b>Almost there: check your email.</b> We’ve sent a confirm link from hello@balagerhub.com. Open it to join. Not in your inbox? Look in Spam.</span></span>":"<b>You’re in. Thank you!</b> You’re on the membership waiting list. Check your inbox for a welcome email from hello@balagerhub.com.";
+window.bhJoinMsg=j=>j&&j.confirm?"<span class=\"bhcheck\"><span class=\"bhci\" aria-hidden=\"true\">✉</span><span><b>Almost there: check your email.</b> We’ve sent a confirm link from hello@balagerhub.com. Open it to join. Not in your inbox? Look in Spam.</span></span>":"<b>You’re in. Thank you!</b> You’re on our email list. Check your inbox for a welcome email from hello@balagerhub.com.";
 /* the confirm link in that email opens balagerhub.com/?confirm=…&t=… */
 {const q=new URLSearchParams(location.search),ce=q.get("confirm"),ct=q.get("t");if(ce&&ct){history.replaceState(null,"",location.pathname+location.hash);
 const show=(ok)=>{const d=document.createElement("div");d.className="bhconf"+(ok?"":" bad");d.setAttribute("role","status");d.innerHTML=(ok?"<b>You’re confirmed. Welcome to the Balagerhub family!</b> Our welcome email is on its way.":"<b>That confirm link didn’t work.</b> Copy the whole link from the email, or join again below.")+'<button type="button" aria-label="Close">×</button>';d.querySelector("button").onclick=()=>d.remove();document.body.appendChild(d);if(ok){try{localStorage.setItem("bmpop","joined");sessionStorage.setItem("mpop","1")}catch(e){}}};
@@ -49,8 +49,8 @@ fixHash();
 (function(){
 /* the live site's "What's new" also asks the worker: give up on it after 5 s so the panel never sits on "Loading…" */
 const f0=window.fetch;window.fetch=(u,o)=>{if(typeof u==="string"&&u.includes("workers.dev/news")&&window.AbortController){const c=new AbortController();setTimeout(()=>c.abort(),5000);return f0(u,Object.assign({},o,{signal:c.signal}))}return f0(u,o)};
-/* "Be a member" in Selam's nudge goes to the v2 Community page, not the live homepage */
-document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#snmem")&&!document.getElementById("member")){e.stopImmediatePropagation();location.href="/community#member"}},true);
+/* "Be a member" in Selam's nudge goes to the plans on the Services page */
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#snmem")){e.stopImmediatePropagation();location.href="/services#pricing"}},true);
 
 document.addEventListener("DOMContentLoaded",()=>{
 const $=id=>document.getElementById(id);
@@ -177,7 +177,7 @@ inp.addEventListener("input",()=>{inp.autocomplete=/^[+\d]/.test(inp.value)?"tel
    TO OPEN PAYMENTS: paste the two LIVE Stripe payment links and the customer portal link, then set open to true.
    While open is false visitors see the waiting list. /services?paytest=1#pricing shows the buttons with the Stripe sandbox links
    (no real money); add ?paytest=0 to leave that test view. */
-const PAID={open:false,month:"",year:"",portal:"",
+const PAID={open:true,month:"",year:"",portal:"https://billing.stripe.com/p/login/8x26oGePt3nydeU4Isew800",
 test:{month:"https://buy.stripe.com/test_eVq7sK7mNa8e6bq1EK2VG00",year:"https://buy.stripe.com/test_cNieVc36xcgm2ZefvA2VG01"}};
 document.addEventListener("DOMContentLoaded",()=>{
 const ss=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch(e){return null}};

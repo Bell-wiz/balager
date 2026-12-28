@@ -6,7 +6,7 @@
 // GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe) by sender's country, cached for an hour
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2026-12-28 · paid membership"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2026-12-28 · membership open"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -439,7 +439,7 @@ Thank you for joining Balagerhub. Please confirm this is your email address by o
 
 ${await confirmLink(env, email)}
 
-Once you confirm, you're on the membership waiting list and we'll send you our welcome email.
+Once you confirm, you're on our email list and we'll send you our welcome email.
 
 If you didn't sign up, ignore this email and you won't hear from us again.
 

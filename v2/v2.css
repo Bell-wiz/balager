@@ -620,3 +620,4 @@ header.top .simplebtn:hover{background:rgba(245,197,66,.1)}
 .mrow{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}.mrow a:not(.btn){color:var(--accent)}
 .mlink{background:none;border:0;padding:8px 0;font:inherit;color:var(--mute);text-decoration:underline;cursor:pointer}
 #mposts{margin-top:16px}.mpost{border-top:1px solid var(--line);padding:22px 0}.mpost h3{margin:6px 0 10px;font-size:20px}.mbody{white-space:pre-line;color:var(--mute);overflow-wrap:anywhere}.mbody a{color:var(--accent)}
+.bh-pay{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}.bh-pay .btn{margin:0}.bh-pay[hidden]{display:none}#mpop .mpsub a,#memberband .v-sub a{color:var(--accent)}
