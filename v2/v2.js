@@ -177,7 +177,7 @@ inp.addEventListener("input",()=>{inp.autocomplete=/^[+\d]/.test(inp.value)?"tel
    TO OPEN PAYMENTS: paste the two LIVE Stripe payment links and the customer portal link, then set open to true.
    While open is false visitors see the waiting list. /services?paytest=1#pricing shows the buttons with the Stripe sandbox links
    (no real money); add ?paytest=0 to leave that test view. */
-const PAID={open:true,month:"",year:"",portal:"https://billing.stripe.com/p/login/8x26oGePt3nydeU4Isew800",
+const PAID={open:true,month:"https://buy.stripe.com/8x26oGePt3nydeU4Isew800",year:"",portal:"https://billing.stripe.com/p/login/8x26oGePt3nydeU4Isew800",
 test:{month:"https://buy.stripe.com/test_eVq7sK7mNa8e6bq1EK2VG00",year:"https://buy.stripe.com/test_cNieVc36xcgm2ZefvA2VG01"}};
 document.addEventListener("DOMContentLoaded",()=>{
 const ss=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch(e){return null}};
