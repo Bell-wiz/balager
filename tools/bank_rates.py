@@ -11,12 +11,13 @@ The named rates are for members only, so they are never written to this public r
 Runs from .github/workflows/boa-rate.yml. The worker accepts only a run on the main branch of this repository,
 proved by the identity token GitHub gives it; on any other branch this only checks that the sources can be read.
 """
-import datetime, html, json, os, re, sys, urllib.request
+import datetime, html, json, os, re, socket, sys, urllib.request
 from aia_fetch import fetch
 
 WORKER = "https://balager-counter.felleke.workers.dev/rates/feed"
 CURS = ["USD", "GBP", "EUR", "CAD", "AED", "SAR"]  # the senders' currencies balagerhub.com offers under "Sending from"
 CBE_BONUS = 7.875
+socket.setdefaulttimeout(40)  # a bank server that hangs must not hold back the other rates
 
 
 def abyssinia():
@@ -60,10 +61,7 @@ def send(body):
 body = {}
 for key, read in {"abyssinia": abyssinia, "cbe": cbe, "days": bureaus}.items():
     try:
-        try:
-            body[key] = read()
-        except OSError:  # these servers are often slow: one more try
-            body[key] = read()
+        body[key] = read()
         print("read", key)
     except Exception as e:  # one source being down must not hold back the others
         print("could not read", key, "-", type(e).__name__, e)
