@@ -1172,7 +1172,7 @@ WHAT YOU GET
 • The members' newsletter
 
 CANCEL ANY TIME
-You can cancel from your members' page, and you keep access until the end of the time you've paid for. Terms: https://balagerhub.com/terms
+You can cancel from your members' page, and you keep access until the end of the time you've paid for. Changed your mind within 14 days? Email us for a full refund.${p.plan === "year" ? " After that, you can still stop early and get back the full months you haven't used." : ""} Terms: https://balagerhub.com/terms
 
 Questions? Just reply to this email.
 
