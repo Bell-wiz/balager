@@ -57,13 +57,15 @@ def send(body):
     return json.load(urllib.request.urlopen(req, timeout=30))
 
 
-body, failed = {}, []
+body = {}
 for key, read in {"abyssinia": abyssinia, "cbe": cbe, "days": bureaus}.items():
     try:
-        body[key] = read()
+        try:
+            body[key] = read()
+        except OSError:  # these servers are often slow: one more try
+            body[key] = read()
         print("read", key)
     except Exception as e:  # one source being down must not hold back the others
-        failed.append(key)
         print("could not read", key, "-", type(e).__name__, e)
 if os.environ.get("GITHUB_REF") != "refs/heads/main":
     print("not the main branch: nothing sent")
@@ -72,4 +74,5 @@ elif body:
     if not answer.get("ok"):
         sys.exit("the worker did not accept the rates: is the newest counter/worker.js in Cloudflare?")
     print("sent", ", ".join(answer["got"]))
-sys.exit(f"failed: {', '.join(failed)}" if failed else 0)
+# a bank site being down for a few hours is normal: the worker keeps its last rates, with their date
+sys.exit("nothing could be read" if not body else 0)
