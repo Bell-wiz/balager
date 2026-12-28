@@ -6,7 +6,7 @@
 // GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe) by sender's country, cached for an hour
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2026-12-26 · tick only waiting"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2026-12-28 · paid membership"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -95,8 +95,8 @@ async function appRates(env) {
 
 // ---------- analytics in D1 ----------
 const SECTIONS = { money: "Exchange rates", problem: "The problem", ratings: "Developer ratings", how: "How it works", roadmap: "Checklist", verify: "How we check", moving: "Moving home", ask: "Community", member: "Be a member", pricing: "Our services", stories: "Real stories", buyhome: "Buying a home guide", poa: "Power of attorney guide", contract: "Contract review", visit: "Site visits", home: "Home & family services", request: "Request a service" };
-const ACTIONS = { get_app: "Clicked “Get the app” (money apps)", mofa: "Opened Digital MoFA", member_btn: "Clicked “Be a member”", selam_open: "Opened Selam", selam_ai: "Got an AI answer from Selam", news_open: "Opened What’s new", install: "Installed / install button", simple_mode: "Opened Simple mode", tab_ethiopia: "Switched to “In Ethiopia” rates", member_popup: "Saw the membership pop-up", member_popup_join: "Joined from the membership pop-up" };
-const PAGES = { home: "Home", rates: "Rates", developers: "Developers", guides: "Guides", services: "Services", community: "Community", calendar: "Calendar", privacy: "Privacy" }; // page opened, counted once per visit
+const ACTIONS = { get_app: "Clicked “Get the app” (money apps)", mofa: "Opened Digital MoFA", member_btn: "Clicked “Be a member”", selam_open: "Opened Selam", selam_ai: "Got an AI answer from Selam", news_open: "Opened What’s new", install: "Installed / install button", simple_mode: "Opened Simple mode", tab_ethiopia: "Switched to “In Ethiopia” rates", member_popup: "Saw the membership pop-up", member_popup_join: "Joined from the membership pop-up", pay_month: "Clicked “$7.99 a month”", pay_year: "Clicked “$79 a year”", member_signin: "Asked for a member sign-in link" };
+const PAGES = { home: "Home", rates: "Rates", developers: "Developers", guides: "Guides", services: "Services", community: "Community", calendar: "Calendar", members: "Members’ page", terms: "Terms", privacy: "Privacy" }; // page opened, counted once per visit
 const CONVERSIONS = { join_member: "Joined membership waiting list", join_services: "Requested a service", buyer_story: "Sent a buyer experience", ask_question: "Asked a community question" };
 const today = () => new Date().toISOString().slice(0, 10);
 async function bump(env, rows) { // rows: [kind, key]
@@ -188,12 +188,12 @@ const NAV_CSS = ".anav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;ma
 function adminNav(active, c = {}) {
   const n = k => (c[k] != null ? `<b>${c[k]}</b>` : "");
   const a = (k, href, label) => `<a href="${href}" class="${active === k ? "on" : ""}">${label}${n(k)}</a>`;
-  return `<style>${NAV_CSS}</style><nav class="anav">${a("visits", "/stats", "Visits")}${a("membership", "/inbox/list?l=membership", "Membership waiting list")}${a("services", "/inbox/list?l=services", "Service requests")}${a("buyers", "/inbox", "Buyer experiences")}${a("selam", "/inbox/selam", "Selam questions")}${a("news", "/inbox/news", "News watch")}<a class="out" href="/inbox/logout">Sign out</a></nav>`;
+  return `<style>${NAV_CSS}</style><nav class="anav">${a("visits", "/stats", "Visits")}${a("membership", "/inbox/list?l=membership", "Membership waiting list")}${a("paid", "/inbox/paid", "Paying members")}${a("mposts", "/inbox/mposts", "Members’ page")}${a("services", "/inbox/list?l=services", "Service requests")}${a("buyers", "/inbox", "Buyer experiences")}${a("selam", "/inbox/selam", "Selam questions")}${a("news", "/inbox/news", "News watch")}<a class="out" href="/inbox/logout">Sign out</a></nav>`;
 }
 async function navCounts(env) {
   try {
-    const ms = await allMembers(env), subs = await allSubs(env);
-    return { membership: ms.filter(m => m.waitlist).length, services: ms.filter(m => m.services).length, newsletter: ms.filter(m => m.newsletter).length, buyers: subs.length };
+    const ms = await allMembers(env), subs = await allSubs(env), pay = await allPayers(env);
+    return { paid: pay.filter(p => p.live && payerOn(p)).length, membership: ms.filter(m => m.waitlist).length, services: ms.filter(m => m.services).length, newsletter: ms.filter(m => m.newsletter).length, buyers: subs.length };
   } catch (e) { return {}; }
 }
 
@@ -237,6 +237,15 @@ const MEMBERS_SCHEMA = `CREATE TABLE IF NOT EXISTS members (
   email TEXT PRIMARY KEY, name TEXT, city TEXT, newsletter INTEGER, waitlist INTEGER, country TEXT, at TEXT NOT NULL, updated TEXT)`;
 // Daily tallies: visits, unique visitors, countries, sources, devices, sections reached and actions.
 const COUNTS_SCHEMA = "CREATE TABLE IF NOT EXISTS counts (day TEXT NOT NULL, kind TEXT NOT NULL, k TEXT NOT NULL DEFAULT '', n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, k))";
+// Paying members: one row per Stripe subscription, filled in only by Stripe's own messages to /stripe.
+const PAYERS_SCHEMA = `CREATE TABLE IF NOT EXISTS payers (
+  sub TEXT PRIMARY KEY, live INTEGER NOT NULL, email TEXT, name TEXT, customer TEXT, paid INTEGER NOT NULL DEFAULT 0,
+  status TEXT, plan TEXT, amount INTEGER, currency TEXT, until TEXT, ends TEXT, sub_at INTEGER NOT NULL DEFAULT 0, welcomed INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL, updated TEXT)`;
+// What members read on balagerhub.com/members, written on the admin page "Members' page". It lives only here, never in the public GitHub repository.
+const MPOSTS_SCHEMA = "CREATE TABLE IF NOT EXISTS mposts (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL)";
+// Emails waiting to go to members, and for each member: the last one they were sent (last) and whether they want rate alerts.
+const MMAIL_SCHEMA = "CREATE TABLE IF NOT EXISTS mmail (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, kind TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL)";
+const MPREFS_SCHEMA = "CREATE TABLE IF NOT EXISTS mprefs (email TEXT PRIMARY KEY, alerts INTEGER NOT NULL DEFAULT 1, last INTEGER NOT NULL DEFAULT 0)";
 let schemaReady = false;
 async function db(env) {
   if (!env.DB) return null;
@@ -244,7 +253,7 @@ async function db(env) {
     try { await env.DB.prepare("ALTER TABLE members ADD COLUMN services INTEGER DEFAULT 0").run(); } catch (e) {} // already there
     try { await env.DB.prepare("ALTER TABLE members ADD COLUMN wants TEXT DEFAULT ''").run(); } catch (e) {} // which services they asked for
     try { await env.DB.prepare("ALTER TABLE members ADD COLUMN confirmed INTEGER").run(); } catch (e) {} // 1 confirmed their email, 0 asked and waiting, empty = never asked
-    await env.DB.prepare(COUNTS_SCHEMA).run();
+    await env.DB.prepare(COUNTS_SCHEMA).run(); await env.DB.batch([PAYERS_SCHEMA, MPOSTS_SCHEMA, MMAIL_SCHEMA, MPREFS_SCHEMA].map(q => env.DB.prepare(q)));
     schemaReady = true; }
   return env.DB;
 }
@@ -560,7 +569,7 @@ async function inbox(request, url, env, ctx) {
   if (!env.ADMIN_KEY) return new Response("Inbox is not set up yet: add the ADMIN_KEY secret.", { status: 503 });
   if (url.pathname === "/inbox/login" && request.method === "POST") {
     const f = await request.formData().catch(() => null);
-    const nx = String((f && f.get("next")) || ""), next = /^\/(stats|inbox(\/list\?l=(membership|services|newsletter)|\/news|\/selam|\/email-test|\/welcome-all)?)$/.test(nx) ? nx : "/inbox";
+    const nx = String((f && f.get("next")) || ""), next = /^\/(stats|inbox(\/list\?l=(membership|services|newsletter)|\/news|\/paid|\/mposts|\/selam|\/email-test|\/welcome-all)?)$/.test(nx) ? nx : "/inbox";
     if (!(await keyOk(env, String((f && f.get("key")) || "")))) { await new Promise(r => setTimeout(r, 1200)); return loginPage("Wrong password.", next); }
     const exp = Date.now() + SESSION_HOURS * 3600e3;
     return new Response(null, { status: 303, headers: { Location: next, "Set-Cookie": `bsess=${exp}.${await hmac(env, "inbox:" + exp)}; Path=/; Max-Age=${SESSION_HOURS * 3600}; HttpOnly; Secure; SameSite=Strict`, "Cache-Control": "no-store" } });
@@ -568,6 +577,8 @@ async function inbox(request, url, env, ctx) {
   if (url.pathname === "/inbox/logout") return new Response(null, { status: 303, headers: { Location: "/inbox", "Set-Cookie": "bsess=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict" } });
   if (!(await sessionOk(request, env))) return loginPage("", url.pathname + url.search);
   if (url.pathname === "/inbox/selam") return asksPage(env);
+  if (url.pathname === "/inbox/paid") return payersPage(env);
+  if (url.pathname === "/inbox/mposts") return mpostsAdmin(request, env);
   if (url.pathname === "/inbox/news") return newsAdmin(request, url, env, ctx);
   if (url.pathname === "/inbox/file") {
     const v = await env.COUNTER.getWithMetadata(`file:${url.searchParams.get("id")}:${url.searchParams.get("n")}`, { type: "arrayBuffer" });
@@ -1007,6 +1018,261 @@ async function voiceToken(request, url, env, cors) {
   return j({ ok: true, url: env.LIVEKIT_URL, token: data + "." + b64url(sig) });
 }
 
+/* ---------- Paying members: Stripe tells us who paid (Stripe → Webhooks → https://balager-counter.felleke.workers.dev/stripe) ---------- */
+// Secrets: STRIPE_WEBHOOK_SECRET (real payments) and STRIPE_WEBHOOK_SECRET_TEST (sandbox), each the "whsec_…" of its own webhook.
+// Card details never come here. Events to send: checkout.session.completed, checkout.session.async_payment_succeeded,
+// customer.subscription.created / updated / deleted / paused / resumed.
+async function stripeSigned(secret, header, raw) {
+  if (!secret) return false;
+  const parts = String(header || "").split(",").map(x => x.trim().split("="));
+  const t = (parts.find(p => p[0] === "t") || [])[1];
+  if (!/^\d+$/.test(t || "") || Math.abs(Date.now() / 1000 - Number(t)) > 300) return false; // older than 5 minutes: a replay
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  for (const [n, v] of parts) {
+    if (n !== "v1" || !/^[0-9a-f]{64}$/.test(v || "")) continue;
+    if (await crypto.subtle.verify("HMAC", k, Uint8Array.from(v.match(/../g), h => parseInt(h, 16)), new TextEncoder().encode(t + "." + raw))) return true;
+  }
+  return false;
+}
+const idOf = x => (x && typeof x === "object" ? x.id : x) || "";
+const day = s => (s ? new Date(s * 1000).toISOString() : null);
+async function stripeHook(request, env, ctx) {
+  const welcome = sub => { const job = welcomePayer(env, sub).catch(e => console.log("member welcome failed:", e.message)); if (ctx && ctx.waitUntil) ctx.waitUntil(job); else return job; };
+  const say = (m, status = 200) => new Response(m, { status });
+  if (!env.STRIPE_WEBHOOK_SECRET && !env.STRIPE_WEBHOOK_SECRET_TEST) return say("not set up", 503);
+  const raw = await request.text(), sig = request.headers.get("Stripe-Signature");
+  const live = await stripeSigned(env.STRIPE_WEBHOOK_SECRET, sig, raw);
+  if (!live && !(await stripeSigned(env.STRIPE_WEBHOOK_SECRET_TEST, sig, raw))) return say("bad signature", 400);
+  let ev; try { ev = JSON.parse(raw); } catch (e) { return say("bad body", 400); }
+  if (!!ev.livemode !== live) return say("wrong mode for this secret", 400); // a sandbox payment can never count as a real one
+  const D = await db(env);
+  if (!D) return say("no database", 503); // Stripe tries again later
+  const o = (ev.data && ev.data.object) || {}, now = new Date().toISOString();
+  if (ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded") {
+    const sub = idOf(o.subscription);
+    if (o.mode !== "subscription" || !sub) return say("ignored");
+    const c = o.customer_details || {}, paid = ev.type.endsWith("succeeded") || o.payment_status === "paid" || o.payment_status === "no_payment_required" ? 1 : 0; // a bank payment can take days to clear
+    await D.prepare(`INSERT INTO payers (sub, live, email, name, customer, paid, at, updated) VALUES (?,?,?,?,?,?,?,?)
+      ON CONFLICT(sub) DO UPDATE SET email=excluded.email, name=excluded.name, customer=excluded.customer, paid=MAX(payers.paid, excluded.paid), updated=excluded.updated`)
+      .bind(sub, live ? 1 : 0, String(c.email || o.customer_email || "").trim().toLowerCase(), String(c.name || "").slice(0, 120), idOf(o.customer), paid, now, now).run();
+    await welcome(sub);
+    return say("ok");
+  }
+  if (/^customer\.subscription\.(created|updated|deleted|paused|resumed)$/.test(ev.type || "")) {
+    const it = (o.items && o.items.data && o.items.data[0]) || {}, pr = it.price || {}, rec = pr.recurring || {};
+    const st = ev.type.endsWith("deleted") ? "canceled" : String(o.status || "");
+    // Messages can arrive late, twice or out of order: an older one never replaces a newer one, one from the same second never undoes "active", and a cancelled subscription stays cancelled.
+    await D.prepare(`INSERT INTO payers (sub, live, customer, status, plan, amount, currency, until, ends, sub_at, at, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(sub) DO UPDATE SET customer=excluded.customer, status=excluded.status, plan=excluded.plan, amount=excluded.amount, currency=excluded.currency, until=excluded.until, ends=excluded.ends, sub_at=excluded.sub_at, updated=excluded.updated
+      WHERE COALESCE(payers.status,'') <> 'canceled' AND (excluded.status = 'canceled' OR excluded.sub_at > payers.sub_at OR (excluded.sub_at = payers.sub_at AND excluded.status <> 'incomplete'))`)
+      .bind(idOf(o), live ? 1 : 0, idOf(o.customer), st, rec.interval || "", pr.unit_amount ?? null, pr.currency || o.currency || "", day(it.current_period_end || o.current_period_end), day(o.cancel_at || (o.cancel_at_period_end ? it.current_period_end || o.current_period_end : 0)), Number(ev.created) || 0, now, now).run();
+    await welcome(idOf(o));
+    return say("ok");
+  }
+  return say("ignored");
+}
+async function allPayers(env) {
+  const D = await db(env);
+  return D ? (await D.prepare("SELECT * FROM payers ORDER BY at DESC LIMIT 5000").all()).results || [] : [];
+}
+// Has member access: the first payment cleared and Stripe still counts the subscription as running ("past_due" = the card failed and Stripe is retrying it).
+// The date is a safety net: if Stripe's "cancelled" message never reached us, access still closes 10 days after the paid period.
+const payerOn = p => p.paid === 1 && ["active", "trialing", "past_due"].includes(p.status) && (!p.until || Date.parse(p.until) > Date.now() - 10 * 864e5);
+async function payersPage(env) {
+  const all = await allPayers(env), money = p => (p.amount == null ? "—" : (p.amount / 100).toLocaleString("en-US", { style: "currency", currency: (p.currency || "usd").toUpperCase() }));
+  const st = p => p.status === "canceled" ? "Cancelled" : payerOn(p) ? (p.status === "past_due" ? '<span style="color:#f5c542">Card failed, Stripe is retrying</span>' : p.ends ? `<span style="color:#f5c542">Ends ${esc(p.ends.slice(0, 10))}</span>` : '<b style="color:#34d399">✓ Paying</b>') : p.status === "active" && !p.paid ? '<span style="color:#f5c542">Payment still clearing</span>' : `Not paid${p.status ? ` <small>(${esc(p.status)})</small>` : ""}`;
+  const plan = p => p.plan === "year" ? "Yearly" : p.plan === "month" ? "Monthly" : esc(p.plan) || "—";
+  const table = ps => `<table class="lt"><thead><tr><th>Email</th><th>Name</th><th>Plan</th><th>Price</th><th>Status</th><th>Paid until</th><th>Joined</th></tr></thead><tbody>${ps.map(p => `<tr><td>${esc(p.email) || "—"}</td><td>${esc(p.name) || "—"}</td><td>${plan(p)}</td><td>${money(p)}</td><td>${st(p)}</td><td>${esc((p.until || "").slice(0, 10)) || "—"}</td><td>${esc((p.at || "").slice(0, 10))}</td></tr>`).join("") || '<tr><td colspan="7">No one yet.</td></tr>'}</tbody></table>`;
+  const real = all.filter(p => p.live), test = all.filter(p => !p.live), on = real.filter(payerOn), n = k => on.filter(p => p.plan === k).length;
+  return html(`<main>${adminNav("paid", await navCounts(env))}<h1>Paying members · ${on.length}</h1>
+<p><small>${n("month")} monthly · ${n("year")} yearly. Stripe fills this list in by itself. Refunds, receipts and payouts are in your Stripe dashboard.</small></p>${table(real)}
+${test.length ? `<h2 style="font-size:18px;margin:28px 0 8px">Test payments · ${test.length}</h2><p><small>From the Stripe sandbox. No real money, and never counted above.</small></p>${table(test)}` : ""}</main>`);
+}
+
+/* ---------- The members' page (balagerhub.com/members): sign in with a link sent by email, no password ---------- */
+// Every request checks the payers table again, so access closes by itself when a subscription ends.
+// TEST_EMAILS (variable, comma separated): the only addresses whose Stripe sandbox payments open the page. Leave it empty once testing is over.
+const LINK_MINUTES = 30, SESSION_DAYS = 30;
+const mayEnter = (env, p) => payerOn(p) && (!!p.live || String(env.TEST_EMAILS || "").toLowerCase().split(/[\s,]+/).includes(p.email));
+async function memberFor(env, email) {
+  const D = await db(env); if (!D || !email) return null;
+  return ((await D.prepare("SELECT * FROM payers WHERE email=? ORDER BY live DESC, at DESC").bind(email).all()).results || []).find(p => mayEnter(env, p)) || null;
+}
+const same = (x, y) => { const a = new TextEncoder().encode(x), b = new TextEncoder().encode(y); return a.length === b.length && crypto.subtle.timingSafeEqual(a, b); };
+async function makePass(env, use, email, ms) { const exp = Date.now() + ms; return `${exp}.${await hmac(env, `${use}:${exp}:${email}`)}.${b64url(email)}`; }
+async function readPass(env, use, pass) { // the email address inside a valid, unexpired pass, or ""
+  const m = /^(\d{13})\.([0-9a-f]{64})\.([\w-]{4,300})$/.exec(String(pass || ""));
+  if (!m || !env.ADMIN_KEY || Date.now() > +m[1]) return "";
+  let email; try { email = new TextDecoder().decode(Uint8Array.from(atob(m[3].replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))); } catch (e) { return ""; }
+  return same(m[2], await hmac(env, `${use}:${m[1]}:${email}`)) ? email : "";
+}
+async function memberApi(what, request, env, cors, ctx) {
+  const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": cors } });
+  const f = await request.formData().catch(() => null);
+  if (!f) return j({ ok: false, error: "bad form" }, 400);
+  const D = await db(env);
+  if (!D || !env.ADMIN_KEY) return j({ ok: false, error: "Sign-in isn't available right now. Please email hello@balagerhub.com." }, 503);
+  if (what === "login") {
+    if (!(await human(env, f, request))) return j({ ok: false, error: "We couldn't check that you're a person. Please reload the page and try again." }, 400);
+    const email = String(f.get("email") || "").trim().toLowerCase().slice(0, 160);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return j({ ok: false, error: "Please enter a valid email address." }, 400);
+    const job = (async () => { // the answer below is the same either way, so nobody can use this form to find out who is a member
+      const p = await memberFor(env, email);
+      if (!p || (await env.COUNTER.get("signsent:" + email))) return;
+      await env.COUNTER.put("signsent:" + email, "1", { expirationTtl: 120 });
+      await sendMail(env, "Your Balagerhub sign-in link", signInText(p.name, await makePass(env, "link", email, LINK_MINUTES * 60e3)), email, "Balagerhub");
+    })().catch(e => console.log("sign-in email failed:", e.message));
+    if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+    return j({ ok: true });
+  }
+  if (what === "session") { // the link from the email is swapped for a longer pass that stays on this browser
+    const email = await readPass(env, "link", f.get("link"));
+    if (!email || !(await memberFor(env, email))) return j({ ok: false }, 401);
+    return j({ ok: true, pass: await makePass(env, "session", email, SESSION_DAYS * 864e5) });
+  }
+  const email = await readPass(env, "session", f.get("pass")), p = email && (await memberFor(env, email));
+  if (!p) return j({ ok: false }, 401);
+  if (what === "alerts") {
+    const on = f.get("on") === "1" ? 1 : 0;
+    await D.prepare("INSERT INTO mprefs (email, alerts, last) VALUES (?, ?, (SELECT COALESCE(MAX(id),0) FROM mmail)) ON CONFLICT(email) DO UPDATE SET alerts=excluded.alerts").bind(email, on).run();
+    return j({ ok: true, alerts: !!on });
+  }
+  if (what === "me") {
+    const pref = await D.prepare("SELECT alerts FROM mprefs WHERE email=?").bind(email).first();
+    const posts = (await D.prepare("SELECT id, at, kind, title, body FROM mposts ORDER BY id DESC LIMIT 100").all()).results || [];
+    return j({ ok: true, email, name: p.name || "", plan: p.plan || "", until: p.until || "", ends: p.ends || "", late: p.status === "past_due", test: !p.live, alerts: !pref || !!pref.alerts, posts });
+  }
+  return j({ ok: false }, 404);
+}
+const first = name => String(name || "").trim().split(/\s+/)[0];
+function signInText(name, pass) { // wording can be edited here
+  return `Selam${first(name) ? " " + first(name) : ""},
+
+Open this link to sign in to your Balagerhub members' page:
+
+https://balagerhub.com/members#in=${pass}
+
+It works for ${LINK_MINUTES} minutes. If you didn't ask for it, ignore this email.
+
+Balagerhub · Know the facts before you act.
+hello@balagerhub.com · https://balagerhub.com`;
+}
+function paidWelcomeText(p) { // sent once, when the first payment clears. Wording can be edited here
+  return `Selam${first(p.name) ? " " + first(p.name) : ""}, እንኳን ደህና መጡ።
+
+Thank you for becoming a Balagerhub member. Your ${p.plan === "year" ? "yearly" : p.plan === "month" ? "monthly" : ""} membership is now active.
+
+YOUR MEMBERS' PAGE
+https://balagerhub.com/members
+Enter this email address there and we'll send you a sign-in link. There is no password to remember.
+
+WHAT YOU GET
+• An email when the dollar to birr rate goes up
+• Evidence notes on developers, written for members
+• The members' newsletter
+
+CANCEL ANY TIME
+You can cancel from your members' page, and you keep access until the end of the time you've paid for. Terms: https://balagerhub.com/terms
+
+Questions? Just reply to this email.
+
+With love from the Balagerhub family,
+Know the facts before you act.
+balagerhub.com · WhatsApp +1 (332) 248-7854`.replace("Your  membership", "Your membership");
+}
+async function welcomePayer(env, sub) { // whichever Stripe message completes the payment sends it; the claim makes sure it goes out once
+  const D = await db(env), p = await D.prepare("SELECT * FROM payers WHERE sub=?").bind(sub).first();
+  if (!p || p.welcomed || !p.email || !mayEnter(env, p)) return;
+  const r = await D.prepare("UPDATE payers SET welcomed=1 WHERE sub=? AND welcomed=0").bind(sub).run();
+  if (!r.meta || !r.meta.changes) return;
+  await D.prepare("INSERT INTO mprefs (email, alerts, last) VALUES (?, 1, (SELECT COALESCE(MAX(id),0) FROM mmail)) ON CONFLICT(email) DO NOTHING").bind(p.email).run();
+  try { if ((await sendMail(env, "Welcome, Balagerhub member", paidWelcomeText(p), p.email, "Balagerhub")) !== "sent") throw new Error("email not set up"); }
+  catch (e) { await D.prepare("UPDATE payers SET welcomed=0 WHERE sub=?").bind(sub).run(); throw e; } // the hourly run tries again
+}
+
+/* ---------- Emails to members: rate alerts and members' newsletters, a few per run so the free Cloudflare plan's limits hold ---------- */
+const MEMBER_CRON = "30 * * * *", MAIL_BATCH = 10, ALERT_RISE = 0.01; // an alert goes out when the best rate is 1% or more above its low since the last alert
+const APP_NAMES = { taptap: "Taptap Send", westernunion: "Western Union", xe: "Xe" };
+const birrFor = (r, usd) => (usd * (1 - (r.feePct || 0) / 100) - (r.fee || 0)) * r.rate;
+async function rateAlert(env) {
+  let apps = null;
+  try { apps = JSON.parse((await env.COUNTER.get("apps")) || "null"); } catch (e) {}
+  const fresh = (a, h) => a && a.at && Date.now() - Date.parse(a.at) < h * 36e5;
+  if (!apps || !Object.values(apps).some(a => fresh(a, 3))) apps = await appRates(env);
+  const now = {};
+  for (const k of Object.keys(APP_NAMES)) if (fresh(apps[k], 12) && apps[k].rates && apps[k].rates.US) now[k] = birrFor(apps[k].rates.US, 200) / 200;
+  const best = Object.keys(now).sort((a, b) => now[b] - now[a])[0];
+  if (!best) return;
+  let low = {}; try { low = JSON.parse((await env.COUNTER.get("alertlow")) || "{}") || {}; } catch (e) {}
+  const was = low[best], up = was && now[best] >= was * (1 + ALERT_RISE);
+  if (up && (await firstToday(env, "ratealert"))) {
+    await (await db(env)).prepare("INSERT INTO mmail (at, kind, subject, body) VALUES (?, 'alert', ?, ?)").bind(new Date().toISOString(),
+      `The birr rate is up: ${now[best].toFixed(2)} birr per dollar with ${APP_NAMES[best]}`,
+      `${APP_NAMES[best]} now gives the most birr of the apps we check: ${now[best].toFixed(2)} birr per dollar after fees, up from ${was.toFixed(2)}.
+
+If you send $200, about ${Math.round(now[best] * 200).toLocaleString("en-US")} birr arrives.
+
+Compare every bank and app: https://balagerhub.com/rates
+
+Rates change during the day, so check the app before you send.`).run();
+    low = now;
+  } else for (const k in now) low[k] = Math.min(low[k] || Infinity, now[k]);
+  await env.COUNTER.put("alertlow", JSON.stringify(low));
+}
+async function sendMemberMail(env) {
+  const D = await db(env), old = new Date(Date.now() - 864e5).toISOString();
+  const mails = (await D.prepare("SELECT * FROM mmail ORDER BY id DESC LIMIT 20").all()).results || []; mails.reverse();
+  if (!mails.length) return 0;
+  const people = ((await D.prepare("SELECT p.*, m.alerts, m.last FROM payers p JOIN mprefs m ON m.email = p.email WHERE m.last < ? ORDER BY m.last, p.at").bind(mails[mails.length - 1].id).all()).results || []).filter(p => mayEnter(env, p));
+  const done = new Set(); let sent = 0;
+  for (const p of people) {
+    if (sent >= MAIL_BATCH) break;
+    if (done.has(p.email)) continue; done.add(p.email);
+    const m = mails.find(x => x.id > p.last && (x.kind !== "alert" || (p.alerts && x.at > old))); // a rate alert more than a day old is no longer useful
+    const to = m ? m.id : mails[mails.length - 1].id;
+    const r = await D.prepare("UPDATE mprefs SET last=? WHERE email=? AND last=?").bind(to, p.email, p.last).run();
+    if (!m || !r.meta || !r.meta.changes) continue;
+    sent++;
+    try {
+      if ((await sendMail(env, m.subject, `Selam${first(p.name) ? " " + first(p.name) : ""},\n\n${m.body}\n\nYou get this because you're a Balagerhub member. ${m.kind === "alert" ? "Turn rate alerts off at https://balagerhub.com/members" : 'To stop the members\' newsletter, reply "unsubscribe".'}`, p.email, "Balagerhub")) !== "sent") throw new Error("email not set up");
+    } catch (e) { console.log("member email failed:", e.message); await D.prepare("UPDATE mprefs SET last=? WHERE email=? AND last=?").bind(p.last, p.email, to).run(); }
+  }
+  return sent;
+}
+async function memberJobs(env) {
+  const D = await db(env); if (!D) return;
+  const step = async (n, fn) => { try { await fn(); } catch (e) { console.log(n + " failed:", e.message); } };
+  await step("member welcome", async () => { for (const p of ((await D.prepare("SELECT * FROM payers WHERE welcomed=0 AND paid=1 LIMIT 50").all()).results || []).filter(x => x.email && mayEnter(env, x)).slice(0, 3)) await welcomePayer(env, p.sub); });
+  await step("rate alert", () => rateAlert(env));
+  await step("member emails", () => sendMemberMail(env));
+}
+
+// Admin: write what members see on their page, and choose whether it is also emailed to them
+const POST_KINDS = { evidence: "Developer evidence", letter: "Members’ newsletter", note: "Note" };
+async function mpostsAdmin(request, env) {
+  const D = await db(env); if (!D) return html(`<main>${adminNav("mposts")}<p class="err">The D1 database isn't bound.</p></main>`);
+  let note = "";
+  if (request.method === "POST") {
+    const f = await request.formData().catch(() => new FormData());
+    if (f.get("del")) { await D.prepare("DELETE FROM mposts WHERE id=?").bind(Number(f.get("del")) || 0).run(); note = "Removed from the members' page."; }
+    else {
+      const kind = POST_KINDS[f.get("kind")] ? f.get("kind") : "note", title = String(f.get("title") || "").trim().slice(0, 160), body = String(f.get("body") || "").replace(/\r\n/g, "\n").trim().slice(0, 20000), now = new Date().toISOString();
+      if (!title || !body) note = "Please write a title and a text.";
+      else {
+        const jobs = [D.prepare("INSERT INTO mposts (at, kind, title, body) VALUES (?,?,?,?)").bind(now, kind, title, body)];
+        if (f.get("mail")) jobs.push(D.prepare("INSERT INTO mmail (at, kind, subject, body) VALUES (?, 'letter', ?, ?)").bind(now, title, body));
+        await D.batch(jobs); note = "Published on the members' page." + (f.get("mail") ? ` The emails go out over the next hours, up to ${MAIL_BATCH} an hour.` : "");
+      }
+    }
+  }
+  const posts = (await D.prepare("SELECT * FROM mposts ORDER BY id DESC LIMIT 100").all()).results || [];
+  return html(`<main>${adminNav("mposts", await navCounts(env))}<h1>Members' page</h1><p><small>Only paying members can read this, at balagerhub.com/members. It is never stored in GitHub.</small></p>${note ? `<p style="color:#f5c542">${esc(note)}</p>` : ""}
+<form method="post" style="margin:0 0 26px"><select name="kind" style="font:16px system-ui;padding:10px;border-radius:10px;background:#0b0f0c;color:#f2f1ec">${Object.entries(POST_KINDS).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select>
+<input name="title" required maxlength="160" placeholder="Title"><textarea name="body" required rows="10" placeholder="Text. Web links become clickable." style="width:100%;box-sizing:border-box;font:16px/1.5 system-ui;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#0b0f0c;color:#f2f1ec"></textarea>
+<label style="display:block;margin:12px 0"><input type="checkbox" name="mail" value="1" style="width:auto;margin:0 8px 0 0">Also email it to every paying member</label><button class="go" style="max-width:260px">Publish to members</button></form>
+${posts.map(p => `<article><header><b>${esc(p.title)}</b> <small>${esc(POST_KINDS[p.kind] || p.kind)} · ${esc(p.at.slice(0, 10))}</small></header><p class="story">${esc(p.body).replace(/\n/g, "<br>")}</p><form method="post" onsubmit="return confirm('Remove this from the members\\' page?')"><button class="del" name="del" value="${p.id}">Remove</button></form></article>`).join("") || "<p>Nothing published yet.</p>"}</main>`);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
@@ -1014,6 +1280,8 @@ export default {
     const cors = ORIGINS.includes(origin) ? origin : ORIGINS[0];
     if (url.pathname === "/submit" && request.method === "POST") return submit(request, env, cors, ctx);
     if (url.pathname === "/join" && request.method === "POST") return join(request, env, cors, ctx);
+    if (url.pathname === "/stripe" && request.method === "POST") return stripeHook(request, env, ctx);
+    if (url.pathname.startsWith("/member/") && request.method === "POST") return memberApi(url.pathname.slice(8), request, env, cors, ctx);
     if (url.pathname === "/confirm") return confirmEmail(url, env, cors, ctx);
     if (url.pathname === "/ask" && request.method === "POST") return ask(request, env, cors);
     if (url.pathname === "/stt" && request.method === "POST") return stt(request, url, env, cors);
@@ -1069,7 +1337,8 @@ export default {
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": ORIGINS.includes(origin) ? origin : ORIGINS[0] },
     });
   },
-  async scheduled(event, env, ctx) { // Cron Trigger: news check every few hours (set "0 */3 * * *" in Cloudflare), digest email once on Mondays
+  async scheduled(event, env, ctx) { // Cron Triggers in Cloudflare: "0 */3 * * *" = news check, digest email once on Mondays; "30 * * * *" = member emails and rate alerts
+    if (event.cron === MEMBER_CRON) { ctx.waitUntil(memberJobs(env)); return; } // its own run, so member emails and the news check never use up each other's limits
     ctx.waitUntil((async () => { await newsWatch(env); if (new Date().getUTCDay() === 1 && await firstToday(env, "digest")) await newsDigest(env); })());
   },
 };

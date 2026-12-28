@@ -11,11 +11,11 @@ Email hello@balagerhub.com. A person answers questions Selam can't. You can also
 url: /
 
 ## How do I become a member or join the newsletter?
-Join the membership waiting list with your email using the "Be a member" button. You get the newsletter with property insights and service updates, and first access when membership opens. Membership will be a paid subscription with extra information for members.
+Join the membership waiting list with your email using the "Be a member" button. You get the newsletter with property insights and service updates, and first access when membership opens. Membership will be a paid subscription, $7.99 a month or $79 a year, with extra information for members. It is not open yet. Today's rates, developer scores and checklists stay free.
 url: /#member
 
 ## What services does Balager offer and what do they cost?
-Balager is free to check: rates, remittance comparison, checklists, scam checks and developer scores. Coming soon: contract review by an independent and verified lawyer, and site verification visits by an independent inspector (about $100, $50 to $150 depending on location and scope). Premium will be $10 a month (rate and deadline alerts, full evidence files, project tracker with monthly photos). Developers can pay $500 a year for a profile and right of reply, which never changes their score. Join the waiting list for services on the services page.
+Balager is free to check: rates, remittance comparison, checklists, scam checks and developer scores. Coming soon: contract review by an independent and verified lawyer, and site verification visits by an independent inspector (about $100, $50 to $150 depending on location and scope). Membership will be $7.99 a month or $79 a year (an email when the birr rate goes up, evidence notes on developers written for members, and a members' newsletter). Developers can pay $500 a year for a profile and right of reply, which never changes their score. Join the waiting list for services on the services page.
 url: /services#pricing
 
 ## What is contract review?

@@ -135,12 +135,12 @@ document.readyState==="loading"?document.addEventListener("DOMContentLoaded",fil
 
 /* ---------- Membership pop-up (Dec 2026): asks a few seconds after a visitor arrives, once per visit.
    "Not now" or × waits 7 days; anyone who has joined (here, on /community or in Selam) never sees it again.
-   Not shown on the Community page (it has the full form) or the privacy page. ---------- */
+   Not shown on the Community page (it has the full form), the members' page, the terms or the privacy page, or to a signed-in member. ---------- */
 (function(){
 const DELAY=6000,WAIT_DAYS=7,box=document.getElementById("mpop");if(!box)return;
-const p=location.pathname.replace(/\.html$/,"");if(/^\/(community|privacy|lab)\b/.test(p)||location.hash==="#member")return;
+const p=location.pathname.replace(/\.html$/,"");if(/^\/(community|privacy|terms|members|lab)\b/.test(p)||location.hash==="#member")return;
 const get=(s,k)=>{try{return s.getItem(k)}catch(e){return null}},put=(s,k,v)=>{try{s.setItem(k,v)}catch(e){}};
-const st=get(localStorage,"bmpop");if(st==="joined"||(st&&Date.now()-+st<WAIT_DAYS*864e5)||get(sessionStorage,"mpop"))return;
+const st=get(localStorage,"bmpop");if(get(localStorage,"bmpass")||st==="joined"||(st&&Date.now()-+st<WAIT_DAYS*864e5)||get(sessionStorage,"mpop"))return;
 const $=id=>document.getElementById(id),form=$("mpform"),msg=$("mpmsg");let back=null,tries=0;
 /* wait while Selam, Simple mode, the menu, What's new or the iPhone tip is open */
 const busy=()=>document.querySelector("#selam.open,#simple.open,html.menuopen,#iosTip:not([hidden])")||($("nshade")&&!$("nshade").hidden);
@@ -172,3 +172,49 @@ note.innerHTML=isMail?(j.confirm?bhJoinMsg(j):"<b>Welcome to the Balagerhub fami
 else{note.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";btn.disabled=false}}
 catch(x){note.textContent="Sorry, that didn’t go through (no connection?). Please try again.";btn.disabled=false}});
 inp.addEventListener("input",()=>{inp.autocomplete=/^[+\d]/.test(inp.value)?"tel":"email"})})();
+
+/* ---------- Paid membership (Stripe) ----------
+   TO OPEN PAYMENTS: paste the two LIVE Stripe payment links and the customer portal link, then set open to true.
+   While open is false visitors see the waiting list. /services?paytest=1#pricing shows the buttons with the Stripe sandbox links
+   (no real money); add ?paytest=0 to leave that test view. */
+const PAID={open:false,month:"",year:"",portal:"",
+test:{month:"https://buy.stripe.com/test_eVq7sK7mNa8e6bq1EK2VG00",year:"https://buy.stripe.com/test_cNieVc36xcgm2ZefvA2VG01"}};
+document.addEventListener("DOMContentLoaded",()=>{
+const ss=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch(e){return null}};
+const q=new URLSearchParams(location.search).get("paytest");if(q!==null)ss("paytest",q==="1"?"1":"");
+if(/^android-app:/.test(document.referrer))ss("inapp","1");/* the Android app: Google Play has its own rules on selling subscriptions, so no payment buttons there */
+const test=ss("paytest")==="1",links=test?PAID.test:PAID,on=test||(PAID.open&&PAID.month&&PAID.year),state=!on?"closed":ss("inapp")?"app":"open";
+document.querySelectorAll("[data-pay]").forEach(el=>{el.hidden=el.dataset.pay!==state});
+if(state==="open")document.querySelectorAll("[data-plan]").forEach(a=>{a.href=links[a.dataset.plan];a.rel="noopener";a.addEventListener("click",()=>window.bev&&bev("pay_"+a.dataset.plan))});
+if(test){const d=document.createElement("div");d.className="paytest";d.innerHTML='Test view: payments here use Stripe’s sandbox, no real money. <a href="?paytest=0">Leave</a>';document.body.appendChild(d)}
+
+/* the members' page: sign in with an emailed link, then the worker sends the members-only content */
+const box=document.getElementById("mbox");if(!box)return;
+const $=id=>document.getElementById(id),KEY="bmpass",get=()=>{try{return localStorage.getItem(KEY)||""}catch(e){return""}},put=v=>{try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){}};
+let pass=get();
+const api=(what,o)=>{const fd=new FormData();for(const k in o)fd.set(k,o[k]);return fetch("https://balager-counter.felleke.workers.dev/member/"+what,{method:"POST",body:fd}).then(async r=>({status:r.status,...await r.json().catch(()=>({}))}))};
+const view=v=>["load","in","page"].forEach(x=>{$("m-"+x).hidden=x!==v});
+const say=(t,bad)=>{const m=$("mnote");m.textContent=t;m.hidden=!t;m.classList.toggle("bad",!!bad)};
+const date=s=>new Date(s).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+const links2=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g,u=>`<a href="${u}" rel="noopener" target="_blank">${u}</a>`);
+const KIND={evidence:"Developer evidence",letter:"Members’ newsletter",note:"Note"};
+const show=m=>{$("mhello").textContent=m.name?"Selam, "+m.name.trim().split(/\s+/)[0]:"Selam";
+$("mplan").textContent=(m.plan==="year"?"Yearly membership, $79 a year":m.plan==="month"?"Monthly membership, $7.99 a month":"Membership")+(m.ends?`. It ends on ${date(m.ends)} and won’t renew.`:m.until?`. Renews on ${date(m.until)}.`:".")+(m.test?" (Test payment)":"");
+$("mlate").hidden=!m.late;$("mmail").textContent=m.email;$("malerts").checked=m.alerts;
+const p=$("mportal");if(PAID.portal&&!m.test)p.href=PAID.portal+"?prefilled_email="+encodeURIComponent(m.email);else p.href="mailto:hello@balagerhub.com?subject="+encodeURIComponent("My membership");p.textContent=PAID.portal&&!m.test?"Cancel, change plan or card":"Email us to change or cancel";
+$("mposts").innerHTML=m.posts.length?m.posts.map(x=>`<article class="mpost"><div class="small">${KIND[x.kind]||"Note"} · ${date(x.at)}</div><h3>${links2(x.title)}</h3><div class="mbody">${links2(x.body)}</div></article>`).join(""):'<p class="v-sub">The first members’ notes will appear here soon. We’ll email you when they do.</p>';view("page")};
+const load=async()=>{view("load");try{const m=await api("me",{pass});if(m.ok)return show(m);
+if(m.status===401){put("");pass="";say("Please sign in again. If your membership has ended, you can rejoin on the plans page.")}else say("We couldn’t open your page right now. Please try again in a few minutes.",true)}catch(e){say("No connection. Please check your internet and reload the page.",true)}view("in")};
+(async()=>{const h=/^#in=(.+)$/.exec(location.hash);
+if(h){history.replaceState(null,"",location.pathname);try{const s=await api("session",{link:h[1]});if(s.ok){pass=s.pass;put(pass)}else if(!pass){say("That sign-in link has expired or was cut short. Ask for a new one below.",true);return view("in")}}catch(e){say("No connection. Please open the link from your email again.",true);return view("in")}}
+if(pass)return load();
+if(new URLSearchParams(location.search).get("paid"))say("Thank you, your payment went through on Stripe. Enter the email you paid with and we’ll send your sign-in link. A bank payment can take a few days to clear.");
+view("in")})();
+$("msign").addEventListener("submit",async e=>{e.preventDefault();const b=$("msign").querySelector("button");b.disabled=true;say("Sending…");
+try{const fd=new FormData();fd.set("email",$("msemail").value.trim());const r=await bhPost("member/login",fd),j=await r.json().catch(()=>({}));
+if(j.ok){say("Check your email. If that address has an active membership, a sign-in link is on its way from hello@balagerhub.com. Not in your inbox? Look in Spam.");window.bev&&bev("member_signin",1)}else say(j.error||"Sorry, that didn’t work. Please try again.",true)}catch(x){say("Sorry, that didn’t go through (no connection?). Please try again.",true)}b.disabled=false});
+$("malerts").addEventListener("change",async e=>{const c=e.target,want=c.checked,st=$("malst");c.disabled=true;let ok=false;try{ok=(await api("alerts",{pass,on:want?"1":"0"})).ok}catch(x){}
+c.disabled=false;if(!ok)c.checked=!want;st.textContent=ok?"Saved.":"That didn’t save. Please try again."});
+window.addEventListener("hashchange",()=>{if(/^#in=/.test(location.hash))location.reload()});
+$("mout").addEventListener("click",()=>{put("");pass="";$("mposts").innerHTML="";say("You’re signed out on this browser.");view("in")});
+});

@@ -31,6 +31,10 @@ PAGES = {
                   "Ask Ethiopians abroad who have done it: sending money, buying property and paperwork at home. Share your experience and join Balagerhub."),
     "calendar": ("Ethiopian calendar and date converter · Balagerhub ባላገር · holidays and fasting",
                  "Today's Ethiopian date, a two-way Ethiopian-Gregorian date converter, public holidays and Orthodox fasting seasons, so you can plan visits, calls and paperwork in Ethiopia."),
+    "members": ("Members’ page · Balagerhub",
+                "Sign in to your Balagerhub membership: members' notes and newsletter, rate alerts and your plan."),
+    "terms": ("Terms · Balagerhub",
+              "The terms for using Balagerhub and for paid membership: price, renewal, how to cancel and refunds."),
     "privacy": ("Privacy · Balagerhub",
                 "How Balagerhub handles your data: what we collect, why, and how to ask us to delete it."),
 }
@@ -56,6 +60,8 @@ for slug, (title, desc) in PAGES.items():
     h = seo.page(head, f"{seo.SITE}/{slug}", title, desc)
     h = h.replace('<a class="brand" href="#top"', '<a class="brand" href="/"')
     h = h.replace("<body>", f'<body class="v-page v-{slug}">', 1)
+    if slug == "members":  # a sign-in page: nothing for search engines
+        h = h.replace("</title>", '</title>\n<meta name="robots" content="noindex">', 1)
     (ROOT / f"{slug}.html").write_text(h + "<main>\n" + body + "</main>\n\n" + tail)
     print("built", slug + ".html")
 
