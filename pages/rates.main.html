@@ -1,21 +1,24 @@
 <section class="v-band" id="money"><div class="wrap">
 <div class="mhead">
-<div><div class="eyebrow">Exchange rates · free, updated through the day</div><h1 class="v-h1">How many birr <em class="s">actually</em> arrive?</h1>
-<p class="v-sub">Licensed apps, banks and bureaus, ranked by birr received after fees. Pick an amount and where you are.</p></div>
+<div><div class="eyebrow">Exchange rates · updated through the day</div><h1 class="v-h1">How many birr <em class="s">actually</em> arrive?</h1>
+<p class="v-sub">Today’s highest and lowest rate from licensed apps, banks and bureaus. Pick an amount and where you are.</p></div>
 <div class="mside"><label class="fromsel">Sending from <select id="mfrom" aria-label="Country you send from"><option value="US">United States · USD</option></select></label><div class="amts" id="amts"><button>$200</button><button aria-pressed="true">$500</button><button>$1,000</button><button>$5,000</button><input id="amt" inputmode="decimal" aria-label="Other amount" placeholder="Other $"></div></div>
 </div>
 <div class="mstrip" id="mstrip"></div>
 <div class="tabs" role="tablist" aria-label="Where are you?"><button role="tab" id="tabA" aria-selected="true" aria-controls="panA">🌍 <span class="mhide">Sending </span>from abroad</button><button role="tab" id="tabE" aria-selected="false" aria-controls="panE"><svg class="tflag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="6.67" fill="#078930"/><rect y="6.67" width="30" height="6.67" fill="#FCDD09"/><rect y="13.33" width="30" height="6.67" fill="#DA121A"/><circle cx="15" cy="10" r="4.2" fill="#0F47AF"/><path d="M15 6.9l.85 2.45h2.6l-2.1 1.5.8 2.45L15 11.8l-2.15 1.5.8-2.45-2.1-1.5h2.6z" fill="#FCDD09"/></svg> In Ethiopia<span class="mhide"> with cash</span></button></div>
 <div id="panA" role="tabpanel" aria-labelledby="tabA">
-<div class="tbl"><table><thead><tr><th>App or service</th><th class="mhide">Arrives in</th><th>Rate · fee</th><th class="r">Recipient gets</th></tr></thead><tbody id="mtable"></tbody></table></div>
+<div data-rates="pub"><div class="v-bestrows pubrates" id="pubA"></div><p class="v-nbe" id="nbeA"></p><div id="lockA"></div></div>
+<div data-rates="full" hidden><div class="tbl"><table><thead><tr><th>App or service</th><th class="mhide">Arrives in</th><th>Rate · fee</th><th class="r">Recipient gets</th></tr></thead><tbody id="mtable"></tbody></table></div></div>
 <details class="v-more"><summary>Where these rates come from, and what to do if a transfer gets stuck</summary>
-<p class="small">Ethiopian banks and telebirr come first. Bank app rates are the bank’s daily rate plus its published app bonus, read from the bank’s own site every few hours; international app rates are checked hourly from each app’s own calculator, for a transfer from the country you pick. When an app or bank publishes no rate for that country, we say so rather than guess. telebirr Remit and Awash Remit don’t publish their rates yet. EZRemit (new, with Dashen Bank) shows its rate only inside its app after you sign up, so we copy it in by hand and its fee isn’t known yet. App links go to each company’s own site; Balager earns nothing from them.</p>
+<p class="small">Bank app rates are the bank’s daily rate plus its published app bonus, read from the bank’s own site every few hours. International app rates are checked hourly from each app’s own calculator, for a transfer from the country you pick. When an app or bank publishes no rate for that country, we say so rather than guess. The highest and lowest are worked out after fees on a transfer of about $500, so the birr you see for other amounts is close, not exact. Balager earns nothing from any app or bank.</p>
+<p class="small" data-rates="full" hidden>Ethiopian banks and telebirr come first in the list. An app that shows its rate only after you sign up is copied in by hand, and we say when its fee isn’t known. App links go to each company’s own site.</p>
 <p class="small"><b>Transfer stuck?</b> Complain to the app first. If it isn’t solved within 10 business days, the National Bank of Ethiopia takes complaints: <a href="https://nbe.gov.et/fcpe/complaint/" target="_blank" rel="noopener">how to file</a> · complaintoffice@nbe.gov.et · call 6230. Always double-check the phone number: a transfer to a wrong number usually can’t be reversed.</p>
 </details>
 </div>
 <div id="panE" role="tabpanel" aria-labelledby="tabE" hidden>
+<div data-rates="pub"><div class="v-bestrows pubrates" id="pubE"></div><p class="v-nbe" id="nbeE"></p><div id="lockE"></div></div>
 <div class="split">
-<div class="tbl"><table><thead><tr><th>Forex bureau, cash <span id="bcur">USD</span> <span id="bdate"></span></th><th class="r">Buys</th><th class="r mhide">Sells</th><th class="r">You get</th></tr></thead><tbody id="btable"></tbody></table></div>
+<div class="tbl" data-rates="full" hidden><table><thead><tr><th>Forex bureau, cash <span id="bcur">USD</span> <span id="bdate"></span></th><th class="r">Buys</th><th class="r mhide">Sells</th><th class="r">You get</th></tr></thead><tbody id="btable"></tbody></table></div>
 <div>
 <h3 style="margin-top:26px">Change cash at a licensed bureau</h3>
 <p class="v-sub">Bureaus pay about <b id="prem">14%</b> more than the NBE rate for cash, close to the parallel market but legal and with a receipt.</p>

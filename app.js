@@ -20,7 +20,9 @@ g.querySelectorAll(".dd a").forEach(a=>a.addEventListener("click",()=>closeMg(nu
 document.addEventListener("click",e=>{if(!e.target.closest(".mg"))closeMg(null)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMg(null)});
 /* ---------- rates ---------- */
-const NAMES={ammann:"Ammann",ayotan:"Ayotan",dbh:"DBH",ethio:"Ethio",fourx:"Four X",global:"Global",grace:"Grace General",haron:"Haron",robust:"Robust",rooha:"Rooha",sheba:"Sheba",sibrat:"Sibrat",taypay:"Taypay",walia:"Walia",yoga:"Yoga"};
+/* Everyone sees today's highest and lowest rate and the National Bank rate (worker GET /rates). Which app or bank gives each one
+   is for members: the worker sends that list only to someone signed in, so no names or named rates belong in this public file. */
+const RATES_API="https://balager-counter.felleke.workers.dev";
 /* where the sender lives: their currency, amount buttons, hero amount, and the country codes an app quotes for it */
 const FROM={US:{l:"United States",c:"USD",s:"$",a:[200,500,1000,5000],h:100,cc:["US"]},
 GB:{l:"United Kingdom",c:"GBP",s:"£",a:[150,400,800,4000],h:100,cc:["GB"]},
@@ -33,30 +35,13 @@ const z=(Intl.DateTimeFormat().resolvedOptions().timeZone||"");
 return z==="Europe/London"?"GB":/^America\/(Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Halifax|Regina|St_Johns|Moncton|Whitehorse|Yellowknife)$/.test(z)?"CA":z==="Asia/Dubai"?"AE":z==="Asia/Riyadh"?"SA":/^Europe\/(Berlin|Paris|Rome|Madrid|Amsterdam|Brussels|Vienna|Dublin|Lisbon|Helsinki|Athens|Luxembourg|Malta|Nicosia|Tallinn|Bratislava|Zagreb|Riga|Vilnius|Ljubljana)$/.test(z)?"EU":"US"};
 let FR=guessFrom(),F=FROM[FR];
 const feeTxt=(f,o)=>o.feePct?o.feePct+"% fee":o.fee?f.s+o.fee+" fee":"no fee";
-/* bureau cash rates per currency (fallback until the Addis Forex Board feed loads) */
-const RX={USD:{date:"2026-11-26",nbe:160.79,bureaus:[["Rooha",183.08,186.74,""],["Ammann",183,186.66,""],["Ethio",183,186.29,""],["Global",183,186.66,""],["Walia",183,186.66,""],["Taypay",183,186.66,""],["DBH",182.34,185.99,""],["Haron",182,185.64,"23 Nov"]]},
-GBP:{date:"2026-12-09",nbe:210.81,bureaus:[["Rooha",238.01,242.77,""],["Global",238,242.76,""],["Ammann",237,241.74,""],["Haron",237,241.74,""],["Taypay",237,241.74,""],["Walia",236,240.72,""],["Ethio",235,239.47,""],["DBH",234.71,239.4,""]]},
-EUR:{date:"2026-12-09",nbe:176.29,bureaus:[["DBH",199.42,203.41,""],["Ammann",199,202.98,""],["Walia",199,202.98,""],["Taypay",199,202.98,""],["Haron",198,201.96,""],["Rooha",198,201.96,""],["Ethio",197,200.55,""]]},
-CAD:{date:"2026-12-09",nbe:113.9,bureaus:[["Walia",125,127.5,""],["Ethio",124.5,126.87,""],["Rooha",124.25,126.74,""],["Ammann",124,126.48,""],["Global",124,126.48,""],["Haron",124,126.48,""],["DBH",122.12,124.56,""]]},
-AED:{date:"2026-12-09",nbe:44.19,bureaus:[["Ammann",50,51,""],["Walia",50,51,""],["Haron",49.5,50.49,""],["Ethio",49.5,50.44,""],["Rooha",49.35,50.34,""],["Global",49.25,50.24,""],["DBH",49.25,50.24,""],["Taypay",49,49.98,""]]},
-SAR:{date:"2026-12-09",nbe:43.23,bureaus:[["Walia",48.5,49.47,""],["Rooha",48.22,49.18,""],["Ethio",48.22,49.13,""],["Ammann",48,48.96,""],["Global",48,48.96,""],["DBH",47.75,48.71,""],["Haron",47.5,48.45,""],["Taypay",47,47.94,""]]}};
-let R=RX[F.c];
-/* Rates below are for a transfer from the US; other countries come from the live feeds (a.by) when an app quotes them */
-const apps=[
-{n:"Taptap Send",url:"https://www.taptapsend.com/",k:"International app",to:"Bank, mobile wallet",rate:180.75,fee:0,note:"180.75, no fee (28 Nov)"},
-{n:"Xe",url:"https://www.xe.com/send-money/",k:"Via Ria (NBE-licensed)",to:"Bank",rate:181,fee:0,feePct:5,note:"181.00, 5% fee (28 Nov)"},
-{n:"CBE Connect",loc:1,ios:"https://apps.apple.com/app/id6753888802",play:"https://play.google.com/store/apps/details?id=com.eaglelionsystems.connectethiopia",web:"https://cbeconnect.et/",k:"CBE with StarPay",to:"Banks, USD wallet",rate:180,fee:0,asOf:"2026-12-05",note:"180.00, no fee (CBE notice, 5 Dec)"},
-{n:"CBE EthioDirect",loc:1,ios:"https://apps.apple.com/app/id1602064491",play:"EthioDirect CBE",web:"https://combanketh.et/ways-of-banking/cbe-ethio-direct",k:"CBE",to:"Bank, CBE Birr",rate:null,note:"In-app quote"},
-{n:"telebirr Remit",loc:1,ios:"https://apps.apple.com/app/id6642675033",play:"telebirr Remit",k:"Ethio Telecom",to:"telebirr wallet",rate:null,note:"In-app quote"},
-{n:"Abyssinia Remit",loc:1,ios:"https://apps.apple.com/app/id6756968384",play:"https://play.google.com/store/apps/details?id=com.bankofabyssinia.abyssiniaremit",web:"https://www.bankofabyssinia.com/abyssinia-remit/",k:"Bank of Abyssinia",to:"Bank account",rate:181,fee:0,asOf:"2026-12-08",note:"181.00, no fee (BoA app, 8 Dec)"},
-{n:"Awash Remit",loc:1,k:"Awash Bank",to:"Bank account",rate:null,note:"Collecting"},
-{n:"EZRemit",ios:"https://apps.apple.com/app/id6799782468",play:"https://play.google.com/store/apps/details?id=com.myezremit.app",web:"https://myezremit.com/",k:"US app, new with Dashen Bank (Dec 2026)",to:"Dashen and other banks; telebirr coming",rate:182,fee:0,asOf:"2026-12-20",note:"182.00, fee not shown (EZRemit app, 20 Dec)"},
-{n:"Western Union",url:"https://www.westernunion.com/",k:"International",to:"Bank, cash pickup",rate:161.455,fee:0.99,note:"161.46, $0.99 fee (28 Nov)"}];
-/* hand-entered rates (e.g. from a provider notice) drop back to "In-app quote" after 8 days */
-apps.forEach(a=>{if(a.asOf&&Date.now()-new Date(a.asOf)>8*864e5){a.rate=null;a.note="In-app quote"}a.by={US:{rate:a.rate,fee:a.fee||0,feePct:a.feePct||0,note:a.note}}});
-/* show each app's figures for the country picked; say so plainly when it publishes none for that currency */
-function applyFrom(){apps.forEach(a=>{const o=a.by[FR];if(o){a.rate=o.rate;a.fee=o.fee||0;a.feePct=o.feePct||0;a.note=o.note;a.na=0}
-else{a.rate=null;a.fee=0;a.feePct=0;a.na=1;a.note=a.loc?`No ${F.c} rate published, check in the app`:`No ${F.c} quote found`}})}
+let FULL=false,PUB=null,tried=false,apps=[],RX={};
+const NOCASH={nbe:0,bureaus:[]};let R=NOCASH;
+const hl=()=>(PUB&&PUB.from&&PUB.from[FR])||{},pcash=()=>(PUB&&PUB.cash&&PUB.cash[F.c])||{};
+/* members: each app's figures for the country picked; say so plainly when it publishes none for that currency */
+const noteOf=(f,o)=>`${o.rate.toFixed(2)}${o.lo?` (${o.lo.toFixed(2)} in some countries)`:""}, ${o.nofee?"fee not known":feeTxt(f,o)}${o.bonus?`, incl. ${o.bonus}% bonus`:""} (${o.live?"live, ":""}${day(o.at.slice(0,10))})`;
+function applyFrom(){apps.forEach(a=>{const o=a.by[FR],any=Object.keys(a.by).length;a.rate=o?o.rate:null;a.fee=o?o.fee:0;a.feePct=o?o.feePct:0;a.na=!o&&any?1:0;
+a.note=o?noteOf(F,o):any?(a.loc?`No ${F.c} rate published, check in the app`:`No ${F.c} quote found`):"In-app quote"})}
 let amt=F.a[1];
 /* app link: the company's own site, or the right store for this phone */
 const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),ANDROID=/android/i.test(navigator.userAgent);
@@ -65,40 +50,54 @@ const getApp=a=>{const u=appUrl(a);return u?` · <a class="getapp" href="${u}" t
 const day=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"});
 const br=v=>"ETB "+Math.round(v).toLocaleString("en-US");
 const cash=v=>F.s+(+v).toLocaleString("en-US");
-const best=()=>R.bureaus.find(b=>!b[3])||R.bureaus[0];
+const best=()=>R.bureaus.find(b=>!b[3])||R.bureaus[0]||null;
 function rows(){
 const b=best();
 const live=apps.filter(a=>a.rate!=null).map(a=>({...a,v:Math.max(0,(amt*(1-(a.feePct||0)/100)-a.fee)*a.rate)}));
 live.sort((x,y)=>y.v-x.v);return {live,b}}
 let hamt=F.h;$("hamt").addEventListener("input",e=>{const v=parseFloat(e.target.value);hamt=v>0?v:0;drawMoney()});
+const LOCK=`<div class="ratelock"><b>Which app or bank pays it?</b><p>Members see every app, bank and bureau by name, and how many birr arrive with each one.</p><div><a class="btn" href="/services#pricing">See who pays the highest rate</a><a href="/members">Already a member? Sign in</a></div></div>`;
+/* three cards: highest, lowest, and what the difference is worth on the amount typed */
+function hlCards(v,h,l,what){const n=x=>Math.round(x).toLocaleString("en-US"),card=(t,sub,x,c)=>`<div class="hrow ${c||""}"><span><b>${t}</b><small>${sub}</small></span><strong>${x}</strong></div>`;
+if(!h)return `<div class="hrow none"><span><b>${tried?`No ${F.c} rate to show right now`:"Loading today’s rates…"}</b><small>${tried?"please try again later":""}</small></span></div>`;
+return card("Highest today",`${h.toFixed(2)} birr for 1 ${F.c}${what}`,v?n(v*h):"—","best")+(l?card("Lowest today",`${l.toFixed(2)} birr for 1 ${F.c}${what}`,v?n(v*l):"—")+card("The difference",`on ${cash(v)}`,v?n(v*(h-l)):"—","gap"):"")}
+const nbeLine=v=>{const c=pcash();return c.nbe?`National Bank rate: <b>${c.nbe.toFixed(2)}</b> birr for 1 ${F.c} (${day(c.nbeDate||c.date)})${v?` · ${cash(v)} = ${Math.round(v*c.nbe).toLocaleString("en-US")} birr`:""}`:""};
+function drawPublic(){const h=hl(),c=pcash();
+$("herorows").innerHTML=hlCards(hamt,h.high,h.low," after fees");$("heronbe").innerHTML=nbeLine(hamt);
+$("pubA").innerHTML=hlCards(amt,h.high,h.low," after fees");$("pubE").innerHTML=hlCards(amt,c.high,c.low," in cash");
+$("nbeA").innerHTML=$("nbeE").innerHTML=nbeLine(amt);$("lockA").innerHTML=$("lockE").innerHTML=LOCK;
+$("mstrip").innerHTML=""}
 function drawMoney(){
+document.querySelectorAll("[data-rates]").forEach(e=>e.hidden=(e.dataset.rates==="full")!==FULL);
+if(!FULL)return drawPublic();
 const {live,b}=rows();
 /* Ethiopian banks and telebirr first, international apps below; each group ranked by birr received */
 const row=(a,i)=>a.rate!=null?`<tr class="${i===0?"best":""}"><td><b>${a.n}</b><small>${a.k}${getApp(a)}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r got">${amt?br(a.v):"—"}</td></tr>`:`<tr${a.na?' class="na"':""}><td><b>${a.n}</b><small>${a.k}${getApp(a)}</small></td><td class="mhide">${a.to}</td><td>${a.note}</td><td class="r soon">${a.na?"—":"Live soon"}</td></tr>`;
 const grp=(t,loc)=>`<tr class="grp"><td colspan="4">${t}</td></tr>`+live.filter(a=>!!a.loc===loc).concat(apps.filter(a=>a.rate==null&&!!a.loc===loc)).map((a,i)=>row(a,loc?i:-1)).join("");
 $("mtable").innerHTML=grp("Ethiopian banks and telebirr",true)+grp("International apps",false)
-+`<tr class="ref"><td><b>NBE official rate</b><small>${F.c}, for comparison</small></td><td class="mhide">—</td><td>${R.nbe.toFixed(2)} (${day(R.nbeDate||R.date)})</td><td class="r">${amt?br(amt*R.nbe):"—"}</td></tr>`;
-$("btable").innerHTML=R.bureaus.map(([n,bu,se,st],i)=>`<tr class="${i===0&&!st?"best":""}"><td><b>${n}</b>${st?`<small>last update ${st}</small>`:""}</td><td class="r">${bu.toFixed(2)}</td><td class="r mhide">${se.toFixed(2)}</td><td class="r got">${amt?br(amt*bu):"—"}</td></tr>`).join("")
-+`<tr class="ref"><td><b>NBE official rate</b><small>${day(R.nbeDate||R.date)}</small></td><td class="r">${R.nbe.toFixed(2)}</td><td class="r mhide">—</td><td class="r">${amt?br(amt*R.nbe):"—"}</td></tr>`;
++(!R.nbe?"":`<tr class="ref"><td><b>NBE official rate</b><small>${F.c}, for comparison</small></td><td class="mhide">—</td><td>${R.nbe.toFixed(2)} (${day(R.nbeDate||R.date)})</td><td class="r">${amt?br(amt*R.nbe):"—"}</td></tr>`);
+$("btable").innerHTML=R.bureaus.map(([n,bu,se,st],i)=>`<tr class="${i===0&&!st?"best":""}"><td><b>${n}</b>${st?`<small>last update ${day(st)}</small>`:""}</td><td class="r">${bu.toFixed(2)}</td><td class="r mhide">${se.toFixed(2)}</td><td class="r got">${amt?br(amt*bu):"—"}</td></tr>`).join("")
++(!R.nbe?"":`<tr class="ref"><td><b>NBE official rate</b><small>${day(R.nbeDate||R.date)}</small></td><td class="r">${R.nbe.toFixed(2)}</td><td class="r mhide">—</td><td class="r">${amt?br(amt*R.nbe):"—"}</td></tr>`);
 const top=live[0];
-$("mstrip").innerHTML=(top?`<div class="g">Best from abroad<b>${top.n} ${top.rate.toFixed(2)}</b></div>`:`<div class="g">From ${F.l}<b>No live app quote yet</b></div>`)+`<div class="g">Best in Ethiopia, cash ${F.c}<b>${b[0]} ${b[1].toFixed(2)}</b></div><div>Official NBE rate<b>${R.nbe.toFixed(2)}</b></div>`;
+$("mstrip").innerHTML=(top?`<div class="g">Best from abroad<b>${top.n} ${top.rate.toFixed(2)}</b></div>`:`<div class="g">From ${F.l}<b>No live app quote yet</b></div>`)+(b?`<div class="g">Best in Ethiopia, cash ${F.c}<b>${b[0]} ${b[1].toFixed(2)}</b></div><div>Official NBE rate<b>${R.nbe.toFixed(2)}</b></div>`:"");$("heronbe").innerHTML="";
 const hr=apps.filter(a=>a.rate!=null).map(a=>({n:a.n,s:feeTxt(F,a),v:Math.max(0,(hamt*(1-(a.feePct||0)/100)-a.fee)*a.rate)})).sort((x,y)=>y.v-x.v).slice(0,3);
-$("herorows").innerHTML=(hr.length?hr.map((a,i)=>`<div class="hrow ${i===0?"best":""}"><span><b>${a.n}</b><small>${a.s}</small></span><strong>${Math.round(a.v).toLocaleString("en-US")}</strong></div>`).join(""):`<div class="hrow"><span><b>No app quotes ${F.c} yet</b><small>see the full table</small></span><strong>—</strong></div>`)
-+`<div class="hsep">IF YOU’RE IN ETHIOPIA</div><div class="hrow"><span><b>${b[0]} bureau</b><small>cash ${F.c}</small></span><strong>${Math.round(hamt*b[1]).toLocaleString("en-US")}</strong></div>`;
+$("herorows").innerHTML=(hr.length?hr.map((a,i)=>`<div class="hrow ${i===0?"best":""}"><span><b>${a.n}</b><small>${a.s}</small></span><strong>${Math.round(a.v).toLocaleString("en-US")}</strong></div>`).join(""):`<div class="hrow"><span><b>No app quotes ${F.c} yet</b><small>see the full table</small></span><strong>—</strong></div>`);
 }
 function drawBureaus(){
-$("bdate").textContent="· "+day(R.date);$("bcur").textContent=F.c;
-const b=best();$("prem").textContent=Math.round((b[1]/R.nbe-1)*100)+"%";
-const live=apps.filter(x=>x.rate!=null).map(x=>({n:x.n,r:x.rate,v:(500*(1-(x.feePct||0)/100)-x.fee)*x.rate})).sort((x,y)=>y.v-x.v),ba=live[0];
-$("pilltxt").textContent=(ba?`Best from abroad (${F.c}): ${ba.n} ${ba.r.toFixed(2)} · `:"")+`Best bureau: ${b[0]} ${b[1].toFixed(2)} · NBE ${R.nbe.toFixed(2)} · ${day(R.date)}`;
-const items=R.bureaus.slice(0,5).map(x=>`<span><b>${x[0]}</b>${x[1].toFixed(2)} buys ${F.c}</span>`).concat([`<span><b>NBE</b>${F.c} ${R.nbe.toFixed(2)} · ${day(R.nbeDate||R.date)}</span>`],live.slice(0,2).map(x=>`<span><b>${x.n}</b>${x.r.toFixed(2)} from ${F.c}</span>`),[`<span><b>Remittances 2025/26</b>$8.2bn</span>`,`<span><b>Site visits</b>from ~$100</span>`]).join("");
-$("tick").innerHTML=items+items;
+const sp=(n,t)=>`<span><b>${n}</b>${t}</span>`,more=[sp("Remittances 2025/26","$8.2bn"),sp("Site visits","from ~$100")];let items;
+if(FULL){$("bdate").textContent=R.date?"· "+day(R.date):"";$("bcur").textContent=F.c;
+const live=apps.filter(x=>x.rate!=null).map(x=>({n:x.n,r:x.rate,v:(500*(1-(x.feePct||0)/100)-x.fee)*x.rate})).sort((x,y)=>y.v-x.v);
+items=R.bureaus.slice(0,5).map(x=>sp(x[0],`${x[1].toFixed(2)} buys ${F.c}`)).concat(R.nbe?[sp("NBE",`${F.c} ${R.nbe.toFixed(2)} · ${day(R.nbeDate||R.date)}`)]:[],live.slice(0,2).map(x=>sp(x.n,`${x.r.toFixed(2)} from ${F.c}`)),more)}
+else{const c=pcash();items=[];Object.values(FROM).forEach(f=>{const k=Object.keys(FROM).find(x=>FROM[x]===f),h=(PUB&&PUB.from&&PUB.from[k])||{};if(h.high)items.push(sp("Highest "+f.c,h.high.toFixed(2)));if(h.low&&f===F)items.push(sp("Lowest "+f.c,h.low.toFixed(2)))});
+if(c.nbe)items.push(sp("National Bank",`${F.c} ${c.nbe.toFixed(2)} · ${day(c.nbeDate||c.date)}`));items=items.concat(more)}
+const c=pcash(),b=FULL?best():null,top=b?b[1]:c.high,nbe=FULL&&R.nbe?R.nbe:c.nbe;if(top&&nbe)$("prem").textContent=Math.round((top/nbe-1)*100)+"%";
+$("tick").innerHTML=items.join("")+items.join("");
 }
 function drawAmts(){$("amts").innerHTML=F.a.map((v,i)=>`<button aria-pressed="${v===amt}">${cash(v)}</button>`).join("")+`<input id="amt" inputmode="decimal" aria-label="Other amount in ${F.c}" placeholder="Other ${F.s.trim()}">`;
 $("amt").addEventListener("input",e=>{const v=parseFloat(e.target.value.replace(/[^0-9.]/g,""));$("amts").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));amt=v>0?v:0;drawMoney()})}
 $("amts").addEventListener("click",e=>{const bt=e.target.closest("button");if(!bt)return;$("amts").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));bt.setAttribute("aria-pressed","true");amt=parseFloat(bt.textContent.replace(/[^0-9.]/g,""));$("amt").value="";drawMoney()});
 /* "Sending from" pickers (money table and hero) stay in step; the choice is remembered on this browser */
-function setFrom(k,save){FR=FROM[k]?k:"US";F=FROM[FR];R=RX[F.c];amt=F.a[1];hamt=F.h;
+function setFrom(k,save){FR=FROM[k]?k:"US";F=FROM[FR];R=RX[F.c]||NOCASH;amt=F.a[1];hamt=F.h;
 if(save)try{localStorage.setItem("bfrom",FR)}catch(x){}
 ["mfrom","hfrom"].forEach(id=>{$(id).value=FR});$("hamt").value=hamt;$("hsym").textContent=F.s.trim();
 drawAmts();applyFrom();drawBureaus();drawMoney()}
@@ -107,34 +106,12 @@ setFrom(FR);
 const mtab=w=>{const e=w==="E";$("tabA").setAttribute("aria-selected",!e);$("tabE").setAttribute("aria-selected",e);$("panA").hidden=e;$("panE").hidden=!e;try{localStorage.setItem("btab",w)}catch(x){}};
 $("tabA").onclick=()=>mtab("A");$("tabE").onclick=()=>mtab("E");
 try{if(localStorage.getItem("btab")==="E")mtab("E")}catch(x){}
-/* Addis Forex Board: each bureau's buy/sell and the NBE rate for every currency (USD, GBP, EUR, CAD, AED, SAR and more) */
-fetch("https://forex.mabellesystems.com/rates.json",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
-const days=(j.days||[]).slice(0,5);if(!days.length)return;const latest=days[0].date;
-Object.keys(RX).forEach(cur=>{
-const nd=days.find(d=>d.nbe&&d.nbe[cur]);if(!nd)return;
-const seen={},bs=[];days.forEach(d=>Object.entries(d.quotes||{}).forEach(([k,q])=>{if(seen[k])return;const u=q.rates&&q.rates[cur];if(!u||!u.buy)return;seen[k]=1;const up=(q.updatedAt||d.date).slice(0,10);bs.push([NAMES[k]||k,u.buy,u.sell,up<latest?day(up):""])}));
-bs.sort((a,b)=>(a[3]?1:0)-(b[3]?1:0)||b[1]-a[1]);if(!bs.length)return;
-RX[cur]={date:latest,nbe:nd.nbe[cur],nbeDate:nd.date,bureaus:bs}});
-R=RX[F.c];drawBureaus();drawMoney()}).catch(()=>{});
-/* Live app rates, fetched hourly by our Cloudflare worker, keyed by the sender's country (Taptap Send quotes many) */
-fetch("https://balager-counter.felleke.workers.dev/apps").then(r=>r.ok?r.json():Promise.reject()).then(j=>{
-let ch=0;[["taptap","Taptap Send"],["westernunion","Western Union"],["xe","Xe"],["abyssinia","Abyssinia Remit"]].forEach(([k,n])=>{
-const e=j[k],a=apps.find(x=>x.n===n);if(!e||!e.rates||!a||!e.at)return;
-const d=e.at.slice(0,10),fresh=(Date.now()-new Date(e.at))<36e5*30;
-Object.entries(FROM).forEach(([C,f])=>{
-const qs=f.cc.map(c=>e.rates[c]).filter(t=>t&&t.rate>0&&(!t.cur||t.cur===f.c));if(!qs.length)return;
-const t=qs.reduce((x,y)=>y.rate>x.rate?y:x),lo=Math.min(...qs.map(q=>q.rate)),o={rate:+t.rate,fee:+t.fee||0,feePct:+t.feePct||0};
-o.note=`${o.rate.toFixed(2)}${lo<o.rate?` (${lo.toFixed(2)} in some countries)`:""}, ${feeTxt(f,o)}${!o.fee&&!o.feePct&&t.bonus?`, incl. ${t.bonus}% bonus`:""} (${fresh?"live, ":""}${day(d)})`;
-a.by[C]=o;ch=1})});
-if(ch){applyFrom();drawBureaus();drawMoney()}}).catch(()=>{});
-
-/* Bank apps: bank's daily rate for each currency + app bonus, read from each bank's site every 3 hours (boa.json, cbe.json) */
-[["/boa.json","Abyssinia Remit"],["/cbe.json","CBE EthioDirect"]].forEach(([f,n])=>fetch(f,{cache:"no-cache"}).then(r=>r.ok?r.json():Promise.reject()).then(b=>{
-const a=apps.find(x=>x.n===n),d=b.board||(b.at||"").slice(0,10);if(!a||!(b.rate>0)||!d||Date.now()-new Date(d)>4*864e5)return;
-const rs=b.rates||{USD:{rate:b.rate}};
-/* the bank's bonus applies to every currency the app takes, so the same formula gives GBP, EUR, CAD, AED and SAR */
-Object.entries(FROM).forEach(([C,f])=>{const r=rs[f.c];if(r&&r.rate>0)a.by[C]={rate:r.rate,fee:0,feePct:0,note:`${r.rate.toFixed(2)}, no fee, incl. ${b.bonus}% bonus (${day(d)})`}});
-applyFrom();drawBureaus();drawMoney()}).catch(()=>{}));
+const redraw=()=>{applyFrom();drawBureaus();drawMoney()};
+fetch(RATES_API+"/rates").then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(j&&j.ok)PUB=j}).catch(()=>{}).then(()=>{tried=true;redraw()});
+/* a signed-in member gets the full list; the worker checks the pass and the membership every time */
+{let pass="";try{pass=localStorage.getItem("bmpass")||""}catch(x){}
+if(pass){const fd=new FormData();fd.set("pass",pass);fetch(RATES_API+"/member/rates",{method:"POST",body:fd}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(!j.ok||!j.apps)return;
+apps=j.apps;RX=j.cash||{};R=RX[F.c]||NOCASH;FULL=true;$("ratebtn").textContent="See all banks & apps";$("ratebtn").href="/rates";redraw()}).catch(()=>{})}}
 
 /* ---------- ratings ---------- */
 const GC={A:"#4fc1c6",B:"#9ad6a0",C:"#f7e463",D:"#f0954a"};
@@ -176,7 +153,7 @@ Property:[
 {t:"Buying a Home",a:"ቤት መግዛት",b:"Checklist",i:"Land stays state-owned: you buy the lease right and the building. Check the developer, the title and the money route first.",f:[["Licence","Developer licence required"],["Pre-sale money","Closed / escrow account"],["Handover","From 80% complete"],["Payments","Via banks only"],["Transfer costs","About 6% (2% stamp + ~4% city)"],["Property tax","Yearly, Hamle–Yekatit"]],l:[["Step by step ↓","#buyhome"]],c:["Developer licence and scorecard checked","Pre-sale money goes into a closed (escrow) account","Handover not before 80% completion","Karta / title and liens checked at the land office","Seller’s spousal consent","Property tax and lease paid up to date","Price per m² compared with similar homes"],w:["Never pay a large deposit to an agent or relative.","Ask: who verified this, and when?"]},
 {t:"Property agreement",a:"ስምምነት",b:"Checklist",i:"Read the reservation or sale agreement clause by clause before you pay.",f:[["Price","Fixed, in writing"],["Payments","Tied to stages"],["Delay","Penalty stated"],["Review","Independent lawyer"]],c:["Total price fixed, with no input-cost repricing clause","Payment schedule tied to construction stages","Handover date and penalty for delay","Exact unit, floor and size in m²","Refund terms if the project stops","Reviewed by an independent lawyer"],w:["Courts have let developers reprice signed, fixed-price deals."]}],
 Money:[
-{t:"Send money home",a:"ገንዘብ መላክ",b:"Free",i:"Compare licensed channels by the birr that actually arrives after fees.",f:[["Channels","NBE-licensed only"],["Ranked by","Birr received"],["Updated","Daily"],["Benchmark","NBE indicative"]],c:["Enter your amount in the table below","Compare the fee and the rate together","Use a licensed app, never an informal agent","Keep the receipt"],w:["An informal “better rate” has no protection if the money disappears."]},
+{t:"Send money home",a:"ገንዘብ መላክ",b:"Free",i:"See today’s highest and lowest rate after fees. Members see which app or bank pays it.",f:[["Channels","NBE-licensed only"],["Ranked by","Birr received"],["Updated","Daily"],["Benchmark","NBE indicative"]],c:["Enter your amount in the table below","Compare the fee and the rate together","Use a licensed app, never an informal agent","Keep the receipt"],w:["An informal “better rate” has no protection if the money disappears."]},
 {t:"Change cash on a visit",a:"የውጭ ምንዛሪ",b:"Free",i:"Licensed bureaus pay more for cash dollars than banks. Check today’s rates before you go.",f:[["Licensed bureaus","About 15"],["Staying 90+ days","Deposit within 90 days"],["Residents","Convert within 30 days"],["Fees","Some 0.5–2%"]],c:["Check today’s bureau rates","Bring clean, newer notes","Ask for a receipt","Deposit leftover foreign cash on time"],w:["Street dealers are illegal and offer no receipt or recourse."]},
 {t:"Large property payment",a:"ትልቅ ክፍያ",b:"Checklist",i:"On a big payment, one bad day’s rate can cost thousands of birr.",f:[["Route","Through a bank"],["Into","Closed / escrow account"],["Timing","Rate alerts"],["Hedging","Ask about forward rates"]],c:["Pay through a bank into the project’s closed account","Set a rate alert","Ask your bank about forward rates (FXD/04/2026)","Never pay cash to an agent"],w:["Cash payments leave you with no proof and no recourse."]}],
 Paperwork:[
@@ -220,8 +197,10 @@ if(r.ok&&j.ok){try{localStorage.setItem("bmpop","joined")}catch(x){}f.remove();m
 else{msg.textContent=j.error||"Sorry, that didn’t work. Please try again.";btn.disabled=false}}catch(x){msg.textContent="No connection? Please try again.";btn.disabled=false}});
 function greet(){say("Selam! I’m Selam, Balager’s AI guide. Ask me anything about sending money, buying a home, developers, paperwork or moving home. I answer only from Balager’s own checked pages and show you where; if I’m not sure, a person answers.",["How does it work?","Cheapest way to send $500","Check a developer","Buying a home","Be a member","Talk to a person"])}
 function bestSend(a){return apps.filter(x=>x.rate!=null).map(x=>({n:x.n,v:(a*(1-(x.feePct||0)/100)-x.fee)*x.rate,note:x.note})).sort((x,y)=>y.v-x.v)}
+function pubRates(a){const h=hl(),c=pcash(),n=x=>"ETB "+Math.round(a*x).toLocaleString("en-US");
+return say(`${h.high?`For ${cash(a)} from ${F.l}, the highest rate today brings about <b>${n(h.high)}</b> after fees${h.low?` and the lowest about ${n(h.low)}: a difference of ${n(h.high-h.low)}`:""}. `:`I have no live ${F.c} rate right now. `}${c.nbe?`At the National Bank rate it would be ${n(c.nbe)}. `:""}Members see which app or bank pays each rate. ${go("money")}Today’s rates →</a> · ${go("pricing")}See who pays the highest rate →</a>`,["Change cash on a visit","Talk to a person"])}
 function ruleAnswer(q){const t=q.toLowerCase();if(!/person|human|talk|contact/.test(t))lastQ=q;
-if(/\bmember|membership|join|newsletter|waiting ?list|sign ?up|subscribe|አባል/.test(t))return say(`Membership is $7.99 a month or $79 a year: an email when the birr rate goes up, evidence notes on developers and a members’ newsletter. Cancel any time. ${go("pricing")}See membership →</a><br>Just want our newsletter? Leave your email here:<form class="sjoin"><input type="email" required placeholder="you@example.com" aria-label="Your email"><button type="submit">Join</button></form><small class="sjmsg"></small>`,["Cheapest way to send $500","Check a developer"]);
+if(/\bmember|membership|join|newsletter|waiting ?list|sign ?up|subscribe|አባል/.test(t))return say(`Membership is $7.99 a month or $79 a year: the full list of who pays which birr rate, an email when the rate goes up, evidence notes on developers and a members’ newsletter. Cancel any time. ${go("pricing")}See membership →</a><br>Just want our newsletter? Leave your email here:<form class="sjoin"><input type="email" required placeholder="you@example.com" aria-label="Your email"><button type="submit">Join</button></form><small class="sjmsg"></small>`,["Cheapest way to send $500","Check a developer"]);
 const dev=DEV.find(d=>t.includes(d.n.split(" ")[0].toLowerCase()));
 if(dev){return say(`<b>${esc(dev.n)}</b>: ${dev.g?`provisional grade <b>${dev.g}</b> (${dev.pct}% of the ${dev.max} points checked)`:"not enough evidence for a grade yet"}. ${esc(dev.sum)} ${go("ratings")}See the evidence →</a>`,["Book a site visit","Check an offer"])}
 if(/offer|negotiat|price per|asking|counter/.test(t))return say(`I don’t negotiate for you: Balager never earns from the price you pay. To check an offer: 1) look up the developer’s grade, 2) work out the price per m² and compare it with other listings in the same area, 3) check the agreement for a repricing clause, a handover date with a delay penalty, and payments tied to construction stages. ${go("roadmap")}Open the agreement checklist →</a>`,["Check a developer","Book a site visit","Talk to a person"]);
@@ -230,9 +209,9 @@ if(/property tax|land tax|house tax|yearly tax|annual tax|የንብረት ግብ
 if(/stamp duty|title (deed|transfer)|transfer (fee|tax|cost)|karta|ካርታ|ashura|closing cost|(buying|purchase) (fee|cost)|fees? (when|for) buy|what fees/.test(t)&&!/\$|dollar|remit|send|wire|western|taptap|xe\b/.test(t))return say(`Buying a resale home in Addis Ababa costs about <b>6% on top of the price</b>: 2% stamp duty plus a city transfer fee of about 4%, usually paid by the buyer. The seller pays 15% capital gains tax on their gain; new homes from a developer may carry 15% VAT (ask if it’s in the price). The title is reissued at the sub-city land office after the contract is signed at DARA. Rates vary, so get the exact amount in writing first. ${go("buyhome")}Step by step and all fees →</a>`,["When is property tax paid?","Contract review"]);
 if(/1388|foreigner|foreign national|foreign citizen|foreign passport|non.?citizen|can i (own|buy)|allowed to (own|buy)/.test(t))return say(`The 2025 law that lets foreigners own a home (Proclamation 1388/2025) <b>excludes people of Ethiopian origin</b>. If you hold a foreign passport, you buy with your Yellow Card (Proclamation 270/2002), which already gives you the same right to own property as a citizen. Ethiopian passport holders buy as citizens. ${go("buyhome")}Buying a home guide →</a>`,["Yellow Card","What fees do I pay when buying?"]);
 if(/contract|agreement|lawyer|legal review|ውል|ጠበቃ/.test(t))return say(`Contract review: an independent and verified lawyer checks the agreement and documents so you know every cost: no hidden price rises, fees or surprises. It opens soon; join the waiting list and we’ll tell you first. ${go("contract")}See contract review →</a>`,["Book a site visit","Talk to a person"]);
-if(/send|remit|transfer|cheap|arrive|\$\s?\d|dollar/.test(t)&&!/cash|bureau|visit/.test(t)){const m=t.match(/\d[\d,]*/);const a=m?Math.min(1e6,parseFloat(m[0].replace(/,/g,""))):500;const l=bestSend(a);return say(`For ${cash(a)} from ${F.l}: ${l.slice(0,3).map((x,i)=>`${i+1}. ${esc(x.n)} ≈ ETB ${Math.round(x.v).toLocaleString("en-US")} (${esc(x.note)})`).join("<br>")}<br>Once you’re in Ethiopia with cash ${F.c}, ${esc(best()[0])} bureau pays ${best()[1].toFixed(2)} (≈ ETB ${Math.round(a*best()[1]).toLocaleString("en-US")}). ${go("money")}Full table →</a>`,["Change cash on a visit","Talk to a person"])}
+if(/send|remit|transfer|cheap|arrive|\$\s?\d|dollar/.test(t)&&!/cash|bureau|visit/.test(t)){const m=t.match(/\d[\d,]*/);const a=m?Math.min(1e6,parseFloat(m[0].replace(/,/g,""))):500;if(!FULL)return pubRates(a);const l=bestSend(a),bb=best();return say(`For ${cash(a)} from ${F.l}: ${l.slice(0,3).map((x,i)=>`${i+1}. ${esc(x.n)} ≈ ETB ${Math.round(x.v).toLocaleString("en-US")} (${esc(x.note)})`).join("<br>")}<br>${bb?`Once you’re in Ethiopia with cash ${F.c}, ${esc(bb[0])} bureau pays ${bb[1].toFixed(2)} (≈ ETB ${Math.round(a*bb[1]).toLocaleString("en-US")}). `:""}${go("money")}Full table →</a>`,["Change cash on a visit","Talk to a person"])}
 if(/developer|builder|rating|score|real estate|grade/.test(t))return say(`Each developer is scored out of 100: handover on time 25, court record 25, licence 15, permits 15, escrow 10 and our own site visits 10. So far handover and court records are checked. Highest provisional grade: <b>${esc(DEV[0].n)}</b> (${DEV[0].g}). Name a developer and I’ll tell you what we found. ${go("ratings")}Open the ratings →</a>`,DEV.slice(0,4).map(d=>d.n.split(" ")[0]));
-if(/bureau|cash|forex|exchange|rate|90 day|nbe/.test(t)){const b=best();return say(`Today (${day(R.date)}) the best licensed bureau is <b>${b[0]}</b>, buying ${F.c} at ${b[1].toFixed(2)} birr, against the NBE rate of ${R.nbe.toFixed(2)}. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp. ${go("money")}All bureaus →</a>`,["Cheapest way to send $500"])}
+if(/bureau|cash|forex|exchange|rate|90 day|nbe/.test(t)){const b=FULL&&best(),c=pcash();if(!b)return say(`${c.high?`For cash ${F.c} in Ethiopia, licensed bureaus pay up to <b>${c.high.toFixed(2)}</b> birr today${c.low?` and as little as ${c.low.toFixed(2)}`:""}, against the National Bank rate of ${c.nbe.toFixed(2)}. `:c.nbe?`The National Bank rate is ${c.nbe.toFixed(2)} birr for 1 ${F.c}. `:""}Members see which bureau, bank or app pays the most. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp. ${go("money")}Today’s rates →</a> · ${go("pricing")}See who pays the highest rate →</a>`,["Cheapest way to send $500"]);return say(`Today (${day(R.date)}) the best licensed bureau is <b>${b[0]}</b>, buying ${F.c} at ${b[1].toFixed(2)} birr, against the NBE rate of ${R.nbe.toFixed(2)}. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp. ${go("money")}All bureaus →</a>`,["Cheapest way to send $500"])}
 if(/sim ?card|telebirr wallet|open telebirr|get telebirr|register telebirr|ቴሌብር|ሲም/.test(t))return say(`telebirr in six steps: get an Ethio Telecom SIM at any Ethio Telecom shop with your passport or Yellow Card, then dial *127# or download the telebirr SuperApp, verify your ID, set a secret PIN, and add money at an agent or from your bank. You need it to pay for Fayda printing and more. Never share your PIN or SMS codes. ${go("how")}See the steps →</a>`);
 if(/visit|inspect|site|engineer|check my|book/.test(t))return say(`A site verification visit is about $100 ($50–150 by location and scope): a credible, independent inspector, GPS and time-stamped photos and video, and a signed report on an agreed timeline. It opens soon, together with contract review by a verified lawyer. ${go("visit")}Join the waiting list →</a>`,["Talk to a person"]);
 if(/yellow|origin id|ቢጫ/.test(t))return say(`Yellow Card (Ethiopian Origin ID): apply or renew online, about $300 ($340 if lost). It lets you live and work without a visa or permits and invest as a domestic investor. Renew before it expires; late renewals have been penalised. ${go("roadmap")}Open the checklist →</a>`);
@@ -242,7 +221,7 @@ if(/\bcars?\b|vehicle|\bev\b|electric/.test(t))return say(`Petrol and diesel car
 if(/household|goods|furniture|luggage|duty|shipment|container/.test(t))return say(`Moving your things home: there’s no official list of allowed items; you make your own on the embassy form. Things you’ve used for 12+ months come in duty-free, with one of each electronic item; anything new, a second of the same item, or a vehicle pays duty. Most people need an embassy letter, which requires 5+ years abroad (and no more than 90 days a year back home). ${go("goods")}Step by step, with the forms →</a>`);
 if(/pension|salary|income tax/.test(t))return say(`Tax on foreign pensions and salaries is still being checked with a tax adviser, so I won’t guess. A person can follow up with you.`,["Talk to a person"]);
 if(/buy|home|house|apartment|condo|flat|property|ቤት/.test(t))return say(`Buying a home: you buy the lease right and the building. Check the title deed (ካርታ) and the seller’s spouse consent, have a lawyer review the agreement, sign at DARA, then transfer the title at the sub-city land office; budget about 6% on top of the price. From a developer: check the grade, pre-sale money into a closed (escrow) account, handover only from 80% complete. Pay through banks only. ${go("buyhome")}Step by step, fees and property tax →</a>`,["Contract review","Book a site visit","What fees do I pay when buying?"]);
-if(/how does|how it works|what is|who are|balager|independent/.test(t))return say(`Balager is independent: free rates, developer ratings and step-by-step guides, and soon contract review by a verified lawyer and site visits when you need someone on the ground. Scores are never for sale, we never hold your money, and every check shows who did it and when.`,["Cheapest way to send $500","Check a developer","Book a site visit"]);
+if(/how does|how it works|what is|who are|balager|independent/.test(t))return say(`Balager is independent: today’s highest and lowest birr rates, developer ratings and step-by-step guides, and soon contract review by a verified lawyer and site visits when you need someone on the ground. Scores are never for sale, we never hold your money, and every check shows who did it and when.`,["Cheapest way to send $500","Check a developer","Book a site visit"]);
 if(/person|human|talk|contact|email|call/.test(t))return human();
 if(/^(hi|hello|hey|selam|ሰላም)/.test(t))return say("Selam! What can I help you with?",["Cheapest way to send $500","Check a developer","Yellow Card"]);
 say("I don’t have a checked answer for that yet, and I’d rather not guess. A person can answer it.",["Talk to a person","How does it work?"])}
@@ -250,7 +229,7 @@ say("I don’t have a checked answer for that yet, and I’d rather not guess. A
 /* Selam AI: free questions go to the worker, which answers from kb.json with Workers AI. Live calculations stay here. */
 const SH=[];
 const QUICK=/\bmember|membership|newsletter|waiting ?list|sign ?up|subscribe|አባል|\bperson\b|human|talk to|contact|^(hi|hello|hey|selam|ሰላም)\b|^send \$|bureau cash/;
-function liveFacts(){try{const b=best();const ap=bestSend(100).slice(0,3).map(x=>`${x.n} ≈ ETB ${Math.round(x.v)} for ${cash(100)} (${x.note})`).join("; ");return `Visitor sends from ${F.l} in ${F.c}. Rates date ${R.date}. Best licensed bureau for cash ${F.c}: ${b[0]} at ${b[1].toFixed(2)} birr per ${F.c}. NBE official ${F.c} rate ${R.nbe.toFixed(2)}. Money apps: ${ap}.`}catch(e){return ""}}
+function liveFacts(){const h=hl(),c=pcash();return `Visitor sends from ${F.l} in ${F.c}. `+(h.high?`Highest rate today after fees ${h.high.toFixed(2)} birr per ${F.c}${h.low?`, lowest ${h.low.toFixed(2)}`:""}. `:"")+(c.nbe?`National Bank rate ${c.nbe.toFixed(2)} birr per ${F.c} (${c.nbeDate||c.date}). `:"")+(c.high?`Licensed bureaus in Ethiopia pay up to ${c.high.toFixed(2)} for cash ${F.c}. `:"")+"Which app, bank or bureau gives each rate is shown to members only."}
 function aiHtml(text,src){const byN={};(src||[]).forEach(s=>byN[s.n]=s);const link=s=>{if(/^https?:/.test(s.u))return `href="${esc(s.u)}" target="_blank" rel="noopener"`;const h=s.u.includes("#")?"#"+s.u.split("#")[1]:s.u;return `href="${esc(h)}" data-go="${esc(h.replace("#",""))}"`};
 let h=esc(text).replace(/\[(\d)\]/g,(m,n)=>byN[n]?`<a class="cite" ${link(byN[n])}>[${n}]</a>`:"");
 h=h.split(/\n+/).map(l=>/^\s*[-•*]\s+/.test(l)?"• "+l.replace(/^\s*[-•*]\s+/,""):l).join("<br>");
@@ -297,7 +276,7 @@ am:["ደረጃ 3፣ አሻራ፣ አይን እና ፎቶ፦ በማዕከሉ ከ1
 ti:["ደረጃ 3፣ ኣሰር ኣጻብዕ፣ ዓይኒን ስእልን፦ ኣብ ማእከል ዳርጋ 1–3 ሰዓት።","ደረጃ 5፣ ሕትመት፦ 3–5 መዓልቲ፤ ብቕልጡፍ ሕትመት ኣብ 24 ሰዓት። ክፍሊት ብቴሌብር ጥራይ።"],
 om:["Tarkaanfii 3, mallattoo quba, ija fi suuraa: wiirtuu keessatti gara sa'aatii 1–3.","Tarkaanfii 5, maxxansa: guyyaa 3–5, yookaan maxxansa ariifachiisaan sa'aatii 24. Kaffaltiin telebirr qofaan."]}},
 telebirr:{en:"Get telebirr",am:"ቴሌብር መክፈት",c:"#7fd1e8",ic:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/><path d="M10 7h4v4h-4z"/>',s:[["Get a local SIM card","የአገር ውስጥ ሲም ካርድ ያውጡ","Buy an Ethio Telecom SIM at any Ethio Telecom shop. Bring your passport or Yellow Card."],["Open your telebirr wallet","የቴሌብር ዋሌት ይክፈቱ","Dial *127# or download the telebirr SuperApp and create an account with your new number."],["Verify your ID","መታወቂያዎን ያረጋግጡ","Upload your ID and a recent photo in the app, or visit an Ethio Telecom shop or telebirr agent. A passport is accepted."],["Set a secret PIN","ሚስጥራዊ ፒን ያዘጋጁ","Never share your PIN or the codes sent by SMS, not even with someone claiming to be from telebirr."],["Add money","ገንዘብ ያስገቡ","Cash in at a telebirr agent, move money from your bank account, or receive money from abroad."],["Pay and send","ይክፈሉ፣ ይላኩ","Use it for Fayda card printing, bills, transfers and other government services."]],go:"money"},
-money:{en:"Send money",am:"ገንዘብ መላክ",c:"#9ec5f0",ic:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',s:[["Choose the amount","መጠኑን ይምረጡ","For example $200, $500 or $1,000."],["Compare the birr received","የሚደርሰውን ብር ያወዳድሩ","We show what your family really gets after fees."],["Pick a licensed app","ፈቃድ ያለው መተግበሪያ ይምረጡ","Only NBE-licensed channels. Never the black market."],["Send and keep the receipt","ይላኩ፣ ደረሰኙን ያስቀምጡ","Keep it until the money has arrived."]],go:"money"},
+money:{en:"Send money",am:"ገንዘብ መላክ",c:"#9ec5f0",ic:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',s:[["Choose the amount","መጠኑን ይምረጡ","For example $200, $500 or $1,000."],["Compare the birr received","የሚደርሰውን ብር ያወዳድሩ","See today’s highest and lowest rate after fees. Members see who pays it."],["Pick a licensed app","ፈቃድ ያለው መተግበሪያ ይምረጡ","Only NBE-licensed channels. Never the black market."],["Send and keep the receipt","ይላኩ፣ ደረሰኙን ያስቀምጡ","Keep it until the money has arrived."]],go:"money"},
 move:{en:"Move home",am:"ወደ አገር ቤት መመለስ",c:"#f6b48a",ic:'<path d="M3 11l18-8-8 18-2-8z"/>',s:[["Get your papers ready","ወረቀቶችን ያዘጋጁ","6 months before: Yellow Card or passport; stamp your diplomas."],["Embassy letter and list of goods","የኤምባሲ ደብዳቤና የዕቃ ዝርዝር","3 months before: the embassy letter needs 5+ years abroad; list the items you’ve used 12+ months."],["Pets and shipping","የቤት እንስሳና ጭነት","1 month before: pet papers; book a licensed shipper."],["Arrive and clear customs","ሲደርሱ፦ ጉምሩክ ያስፈጽሙ","Be there in person with your papers and list. Customs decides; new items or duplicates pay duty."],["First 90 days","የመጀመሪያ 90 ቀናት","Fayda, bank, driving licence, school. Rent before you buy."]],go:"moving"}};
 const HT=["house","buy","telebirr","fayda","money","move"];let ht="house";
 function drawHow(){$("htabs").innerHTML=HT.map(k=>`<button role="tab" aria-selected="${k===ht}" data-k="${k}">${FLOW[k].en}</button>`).join("");

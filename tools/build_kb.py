@@ -79,10 +79,10 @@ for k, f in d["FLOW"].items():
 for s in d["ST"]:
     add(f"Real story · {s['co']}", "/developers#stories",
         f"{s['w']}, {s['co']}: \"{s['q']}\" Waited {s['f']}: {s['fl']}. What could have helped: {s['h']}. Source: {s['s']} {s['u']}")
-add("Money apps compared", "/rates#money",
-    "Apps that send money to Ethiopia, as listed on Balager: " + "; ".join(
-        f"{a['n']} ({a.get('k','')}, pays to {a.get('to','')}" + (f", {a['note']}" if a.get('note') else ", coming soon") + ")" for a in d["apps"])
-    + ". Live amounts are calculated on the page and given to Selam separately.")
+add("Exchange rates on Balager", "/rates#money",
+    "The Rates page shows everyone today's highest and lowest birr rate after fees, the difference in birr for the amount you send, "
+    "and the National Bank of Ethiopia rate. Which app, bank or bureau gives each rate, the full list and the calculator by app are for members. "
+    "Today's figures are given to Selam separately.")
 
 faq = (ROOT / "pages/selam-faq.md").read_text()
 for m in re.finditer(r"^## (.+)\n([\s\S]*?)^url: (\S+)", faq, re.M):

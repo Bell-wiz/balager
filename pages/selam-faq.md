@@ -3,7 +3,7 @@
 # Run python3 tools/build_kb.py after editing. Only write what has been checked.
 
 ## What is Balager (Balagerhub)?
-Balager (ባላገር) is an independent platform for Ethiopians abroad. It helps you get things done back home with confidence: check a real estate developer's track record before you pay, follow clear step-by-step guides for paperwork and property, and compare today's birr rates to get the most for your money. Developer scores are never for sale, Balager never holds your money, and every check shows who did it and when. Balager is not a government service and gives information, not legal or financial advice.
+Balager (ባላገር) is an independent platform for Ethiopians abroad. It helps you get things done back home with confidence: check a real estate developer's track record before you pay, follow clear step-by-step guides for paperwork and property, and see today's highest and lowest birr rates before you send money. Developer scores are never for sale, Balager never holds your money, and every check shows who did it and when. Balager is not a government service and gives information, not legal or financial advice.
 url: /
 
 ## How do I contact Balager or talk to a person?
@@ -11,11 +11,11 @@ Email hello@balagerhub.com. A person answers questions Selam can't. You can also
 url: /
 
 ## How do I become a member or join the newsletter?
-Membership is a paid subscription, $7.99 a month or $79 a year. Members get an email when the birr rate goes up, evidence notes on developers written for members, and a members' newsletter. Choose a plan with the "Be a member" button and pay on Stripe's secure page, then sign in on the members' page with a link sent to your email. You can cancel any time, and there is a full refund within 14 days of the first payment. Today's rates, developer scores and checklists stay free. You can also just get the newsletter by leaving your email on the Community page.
+Membership is a paid subscription, $7.99 a month or $79 a year. Members get the full list of exchange rates (which app, bank or bureau pays the most), an email when the birr rate goes up, evidence notes on developers written for members, and a members' newsletter. Choose a plan with the "Be a member" button and pay on Stripe's secure page, then sign in on the members' page with a link sent to your email. You can cancel any time, and there is a full refund within 14 days of the first payment. Today's highest and lowest rate, the National Bank rate, developer scores and checklists stay free. You can also just get the newsletter by leaving your email on the Community page.
 url: /services#pricing
 
 ## What services does Balager offer and what do they cost?
-Balager is free to check: rates, remittance comparison, checklists, scam checks and developer scores. Coming soon: contract review by an independent and verified lawyer, and site verification visits by an independent inspector (about $100, $50 to $150 depending on location and scope). Membership is $7.99 a month or $79 a year (an email when the birr rate goes up, evidence notes on developers written for members, and a members' newsletter). Developers can pay $500 a year for a profile and right of reply, which never changes their score. Join the waiting list for services on the services page.
+Free to check: today's highest and lowest birr rate, the National Bank rate, checklists, scam checks and developer scores. Coming soon: contract review by an independent and verified lawyer, and site verification visits by an independent inspector (about $100, $50 to $150 depending on location and scope). Membership is $7.99 a month or $79 a year (the full rate list by app and bank, an email when the birr rate goes up, evidence notes on developers written for members, and a members' newsletter). Developers can pay $500 a year for a profile and right of reply, which never changes their score. Join the waiting list for services on the services page.
 url: /services#pricing
 
 ## What is contract review?
@@ -47,11 +47,11 @@ First contact the app or bank that sent it with your transfer number. If it isn'
 url: /#money
 
 ## Which money transfer apps are licensed?
-Taptap Send is licensed by the National Bank of Ethiopia (as TAPTAP SEND UK LTD). Xe pays out through Ria, which is on the NBE's licensed list. Western Union is a long-standing licensed operator. Balager compares what each delivers in birr after fees; it is not paid by any of them.
+Use only a bank or money app licensed by the National Bank of Ethiopia (NBE). The NBE publishes the list of licensed money transfer companies at nbe.gov.et, so check there before you send. Balager compares only licensed channels, and no app or bank pays us. Everyone sees today's highest and lowest rate; members see each app and bank by name on the Rates page.
 url: /#money
 
 ## Do I need to bring cash or exchange money at a bureau?
-If you are in Ethiopia with cash, licensed forex bureaus usually pay more than the official NBE rate; Balager shows today's best bureau. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp.
+If you are in Ethiopia with cash, licensed forex bureaus usually pay more than the official NBE rate; Balager shows today's highest and lowest bureau rate, and members see which bureau pays it. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp.
 url: /#money
 
 ## Fayda and my Ethiopian bank account: what is the deadline for people abroad?

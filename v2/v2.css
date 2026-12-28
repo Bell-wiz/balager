@@ -621,3 +621,16 @@ header.top .simplebtn:hover{background:rgba(245,197,66,.1)}
 .mlink{background:none;border:0;padding:8px 0;font:inherit;color:var(--mute);text-decoration:underline;cursor:pointer}
 #mposts{margin-top:16px}.mpost{border-top:1px solid var(--line);padding:22px 0}.mpost h3{margin:6px 0 10px;font-size:20px}.mbody{white-space:pre-line;color:var(--mute);overflow-wrap:anywhere}.mbody a{color:var(--accent)}
 .bh-pay{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}.bh-pay .btn{margin:0}.bh-pay[hidden]{display:none}#mpop .mpsub a,#memberband .v-sub a{color:var(--accent)}
+
+/* rates: highest, lowest and the difference for everyone; names for members (28 Dec 2026) */
+[data-rates][hidden]{display:none}
+.v-bestrows .hrow.none{grid-column:1/-1}
+.v-bestrows .hrow:has(~.gap):not(.best){background:var(--glass);border-color:var(--line)}
+:root[data-theme=dark] .v-bestrows .hrow:has(~.gap):not(.best){background:var(--glass);border-color:var(--line)}
+.v-bestrows .hrow.gap{background:#f3f8e6;border-color:#dfe9c4}:root[data-theme=dark] .v-bestrows .hrow.gap{background:rgba(190,220,120,.07);border-color:rgba(190,220,120,.22)}
+.v-bestrows .hrow.gap strong::after{content:" birr"}
+.v-nbe{margin:14px 0 0;color:var(--mute)}.v-nbe b{color:var(--ink)}.v-nbe:empty{display:none}
+.v-ratebtn{margin-top:18px}
+.ratelock{margin-top:22px;padding:22px;border:1px solid var(--goldd);border-radius:18px;background:var(--card)}
+.ratelock>b{font:600 18px Sora,Inter,sans-serif;color:var(--ink)}.ratelock p{margin:6px 0 16px;color:var(--mute)}
+.ratelock div{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}.ratelock a:not(.btn){color:var(--accent)}
