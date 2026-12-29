@@ -1,13 +1,14 @@
+<section class="n-sec n-work" id="work"><div class="n-wrap n-two">
+<div>{{CALC:Work out your transfer}}</div>
+<div class="n-glass n-lose" id="lose"><h3>What you lose with the others</h3><p class="n-small">Birr your family misses, compared with the best today.</p><div id="loserows"></div></div>
+</div></section>
+
 <section class="v-band" id="money"><div class="wrap">
-<div class="mhead">
-<div><div class="eyebrow">Exchange rates · updated through the day</div><h1 class="v-h1">How many birr <em class="s">actually</em> arrive?</h1>
-<p class="v-sub">Today’s highest and lowest rate from licensed apps, banks and bureaus. Pick an amount and where you are.</p></div>
-<div class="mside"><label class="fromsel">Sending from <select id="mfrom" aria-label="Country you send from"><option value="US">United States · USD</option></select></label><div class="amts" id="amts"><button>$200</button><button aria-pressed="true">$500</button><button>$1,000</button><button>$5,000</button><input id="amt" inputmode="decimal" aria-label="Other amount" placeholder="Other $"></div></div>
-</div>
-<div class="mstrip" id="mstrip"></div>
-<div class="tabs" role="tablist" aria-label="Where are you?"><button role="tab" id="tabA" aria-selected="true" aria-controls="panA">🌍 <span class="mhide">Sending </span>from abroad</button><button role="tab" id="tabE" aria-selected="false" aria-controls="panE"><svg class="tflag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="6.67" fill="#078930"/><rect y="6.67" width="30" height="6.67" fill="#FCDD09"/><rect y="13.33" width="30" height="6.67" fill="#DA121A"/><circle cx="15" cy="10" r="4.2" fill="#0F47AF"/><path d="M15 6.9l.85 2.45h2.6l-2.1 1.5.8 2.45L15 11.8l-2.15 1.5.8-2.45-2.1-1.5h2.6z" fill="#FCDD09"/></svg> In Ethiopia<span class="mhide"> with cash</span></button></div>
+<h2>Every app, bank and bureau</h2>
+<div hidden><select id="mfrom" aria-hidden="true"></select><div id="amts"></div><div id="mstrip"></div></div>
+<div class="tabs" role="tablist" aria-label="Where are you?"><button role="tab" id="tabA" aria-selected="true" aria-controls="panA"><span class="mhide">Sending </span>from abroad</button><button role="tab" id="tabE" aria-selected="false" aria-controls="panE"> In Ethiopia<span class="mhide"> with cash</span></button></div>
 <div id="panA" role="tabpanel" aria-labelledby="tabA">
-<div data-rates="pub"><div class="v-bestrows pubrates" id="pubA"></div><p class="v-nbe" id="nbeA"></p><div id="lockA"></div></div>
+<div data-rates="pub"><div hidden id="pubA"></div><p class="v-nbe" id="nbeA"></p><div id="lockA"></div></div>
 <div data-rates="full" hidden><div class="tbl"><table><thead><tr><th>App or service</th><th class="mhide">Arrives in</th><th>Rate · fee</th><th class="r">Recipient gets</th></tr></thead><tbody id="mtable"></tbody></table></div></div>
 <details class="v-more"><summary>Where these rates come from, and what to do if a transfer gets stuck</summary>
 <p class="small">Bank app rates are the bank’s daily rate plus its published app bonus, read from the bank’s own site every few hours. International app rates are checked hourly from each app’s own calculator, for a transfer from the country you pick. When an app or bank publishes no rate for that country, we say so rather than guess. The highest and lowest are worked out after fees on a transfer of about $500, so the birr you see for other amounts is close, not exact. Balager earns nothing from any app or bank.</p>
@@ -21,7 +22,7 @@
 <div class="tbl" data-rates="full" hidden><table><thead><tr><th>Forex bureau, cash <span id="bcur">USD</span> <span id="bdate"></span></th><th class="r">Buys</th><th class="r mhide">Sells</th><th class="r">You get</th></tr></thead><tbody id="btable"></tbody></table></div>
 <div>
 <h3 style="margin-top:26px">Change cash at a licensed bureau</h3>
-<p class="v-sub">Bureaus pay about <b id="prem">14%</b> more than the NBE rate for cash, close to the parallel market but legal and with a receipt.</p>
+<p class="v-sub">Bureaus give about <b id="prem">14%</b> more than the NBE rate for cash, close to the parallel market but legal and with a receipt.</p>
 <details class="v-more"><summary>Rules to know</summary>
 <p class="small">Bring your passport and keep the receipt. Visitors can exchange within 90 days of arrival; foreign cash you still hold after that must go into a non-resident foreign-currency account. People living in Ethiopia have 30 days to convert. Some bureau selling rates exclude a 0.5–2% service fee.</p>
 <p class="small">Bureau rates from the <a href="https://forex.mabellesystems.com">Addis Forex Board</a>, read from each bureau’s own site every morning.</p>
@@ -30,4 +31,3 @@
 </div>
 </div>
 </div></section>
-

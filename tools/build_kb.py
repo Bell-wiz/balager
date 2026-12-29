@@ -2,8 +2,8 @@
 """Build kb.json, the knowledge base Selam answers from.
 
 It is made only from Balager's own content:
-  - the page sections (index.html, pages/*.main.html)
-  - the data in app.js (developer ratings, checklist tasks, how-it-works flows, real stories, money apps)
+  - the page sections (v9/src/pages/*.html)
+  - the data in v9/app.js (developer ratings, checklist tasks, how-it-works flows, real stories)
   - pages/selam-faq.md (checked answers written by hand)
 Run:  python3 tools/build_kb.py   (build_pages.py runs it too)
 The worker fetches https://balagerhub.com/kb.json, so a push updates Selam.
@@ -11,10 +11,8 @@ The worker fetches https://balagerhub.com/kb.json, so a push updates Selam.
 import html, json, pathlib, re, subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PAGES = {"": ROOT / "index.html", "guides": ROOT / "pages/guides.main.html",
-         "developers": ROOT / "pages/developers.main.html", "services": ROOT / "pages/services.main.html",
-         "rates": ROOT / "pages/rates.main.html", "community": ROOT / "pages/community.main.html"}
-SKIP = {"top", "join", "name", "gtop", "dtop", "stop", "member", "guides", "devs-t", "svc-t"}  # hero/intro/forms: little to answer from
+PAGES = {"" if n == "home" else n: ROOT / f"v9/src/pages/{n}.html" for n in ("home", "guides", "developers", "services", "rates", "community", "about")}
+SKIP = {"best", "work", "intro", "start", "whatsnew", "joinstrip", "devprev", "top", "join", "name", "gtop", "dtop", "stop", "member", "guides", "devs-t", "svc-t"}  # hero/intro/forms: little to answer from
 chunks = []
 
 def add(title, url, text):
@@ -30,6 +28,8 @@ def add(title, url, text):
     chunks.append({"t": title, "u": url, "x": text.strip()})
 
 def plain(s):
+    s = re.sub(r'<(div|span|p)\b[^>]*data-pay="(?:closed|app)"[^>]*>[\s\S]*?</\1>', " ", s)  # wording for when payments are closed, and for the Android app
+    s = re.sub(r"\{\{.*?\}\}", " ", s)
     s = re.sub(r"<(script|style|form|svg)[\s\S]*?</\1>", " ", s)
     s = re.sub(r"<(br|/p|/li|/div|/h\d|/tr)[^>]*>", "\n", s)
     s = re.sub(r"<li[^>]*>", "\n- ", s)
@@ -80,8 +80,8 @@ for s in d["ST"]:
     add(f"Real story · {s['co']}", "/developers#stories",
         f"{s['w']}, {s['co']}: \"{s['q']}\" Waited {s['f']}: {s['fl']}. What could have helped: {s['h']}. Source: {s['s']} {s['u']}")
 add("Exchange rates on Balager", "/rates#money",
-    "The Rates page shows everyone today's highest and lowest birr rate after fees, the difference in birr for the amount you send, "
-    "and the National Bank of Ethiopia rate. Which app, bank or bureau gives each rate, the full list and the calculator by app are for members. "
+    "The Rates page shows everyone today's highest and lowest birr rate after fees, what the difference is worth on the amount you send, "
+    "a calculator from birr to your currency, and the National Bank of Ethiopia rate for the last 30 days. Which app, bank or bureau gives each rate will be for members. "
     "Today's figures are given to Selam separately.")
 
 faq = (ROOT / "pages/selam-faq.md").read_text()

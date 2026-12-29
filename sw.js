@@ -1,6 +1,6 @@
 // Balager app: works offline with the last rates seen; always tries the network first.
-const CACHE = "balager-v7";
-const SHELL = ["/", "/index.html", "/rates", "/guides", "/developers", "/services", "/community", "/news.json", "/style.css", "/app.js", "/v2/v2.css", "/v2/v2.js", "/manifest.json", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
+const CACHE = "balager-v9";
+const SHELL = ["/", "/index.html", "/rates", "/guides", "/developers", "/services", "/community", "/news", "/news.json", "/v9/base.css", "/v9/v9.css", "/v9/site.js", "/v9/app.js", "/v9/v9.js", "/manifest.json", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

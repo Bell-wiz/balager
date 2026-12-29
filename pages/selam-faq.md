@@ -11,11 +11,11 @@ Email hello@balagerhub.com. A person answers questions Selam can't. You can also
 url: /
 
 ## How do I become a member or join the newsletter?
-Membership is a paid subscription, $7.99 a month or $79 a year. Members get the full list of exchange rates (which app, bank or bureau pays the most), an email when the birr rate goes up, evidence notes on developers written for members, and a members' newsletter. Choose a plan with the "Be a member" button and pay on Stripe's secure page, then sign in on the members' page with a link sent to your email. You can cancel any time, and there is a full refund within 14 days of the first payment. Today's highest and lowest rate, the National Bank rate, developer scores and checklists stay free. You can also just get the newsletter by leaving your email on the Community page.
+Membership is a paid subscription, $7.99 a month or $79 a year. Choose a plan on the services page and pay on Stripe's secure page, then sign in on the members' page with a link sent to your email. You can cancel any time, and there is a full refund within 14 days of the first payment. Members get the full list of exchange rates (which app, bank or bureau gives the most), an email when the birr rate goes up, evidence notes on developers written for members, and a members' newsletter. Today's highest and lowest rate, the National Bank rate, developer scores and checklists stay free. You can also just get the newsletter by leaving your email on the Community page.
 url: /services#pricing
 
 ## What services does Balager offer and what do they cost?
-Free to check: today's highest and lowest birr rate, the National Bank rate, checklists, scam checks and developer scores. Coming soon: contract review by an independent and verified lawyer, and site verification visits by an independent inspector (about $100, $50 to $150 depending on location and scope). Membership is $7.99 a month or $79 a year (the full rate list by app and bank, an email when the birr rate goes up, evidence notes on developers written for members, and a members' newsletter). Developers can pay $500 a year for a profile and right of reply, which never changes their score. Join the waiting list for services on the services page.
+Free to check: today's highest and lowest birr rate, the National Bank rate, checklists, scam checks and developer scores. Taking requests now: property inspection (site visits) in Addis Ababa, home services and arrival services; we agree the price and timing with you before we start. Coming soon: contract review by an independent and verified lawyer. Membership is $7.99 a month or $79 a year (the full rate list by app and bank, an email when the birr rate goes up, evidence notes on developers written for members, and a members' newsletter). Developers can pay $500 a year for a profile and right of reply, which never changes their score. Ask for a service with the form on the services page.
 url: /services#pricing
 
 ## What is contract review?
@@ -23,7 +23,7 @@ An independent and verified lawyer reviews the contract and documents so you kno
 url: /services#contract
 
 ## What is a site verification visit?
-An independent, credible inspector visits the plot, building or project you are paying for and sends dated, located proof of what is really there: GPS and time-stamped photos and video, a standard checklist with findings and limits, and a signed report delivered within an agreed timeline. Balager never takes a commission from the developer. Good before a down payment, before each instalment, or when a family member's report doesn't add up. Coming soon; join the services waiting list.
+An independent, credible inspector visits the plot, building or project you are paying for and sends dated, located proof of what is really there: GPS and time-stamped photos and video, a standard checklist with findings and limits, and a signed report delivered within an agreed timeline. Balager never takes a commission from the developer. Good before a down payment, before each instalment, or when a family member's report doesn't add up. Site visits are open now: send a request on the services page, and we agree the price and date with you before we start.
 url: /services#visit
 
 ## Can foreigners or people with a foreign passport buy a home? (Proclamation 1388/2025)
@@ -51,7 +51,7 @@ Use only a bank or money app licensed by the National Bank of Ethiopia (NBE). Th
 url: /#money
 
 ## Do I need to bring cash or exchange money at a bureau?
-If you are in Ethiopia with cash, licensed forex bureaus usually pay more than the official NBE rate; Balager shows today's highest and lowest bureau rate, and members see which bureau pays it. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp.
+If you are in Ethiopia with cash, licensed forex bureaus usually pay more than the official NBE rate; Balager shows today's highest and lowest bureau rate, and members see which bureau gives it. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp.
 url: /#money
 
 ## Fayda and my Ethiopian bank account: what is the deadline for people abroad?
@@ -71,5 +71,5 @@ Document authentication, like power of attorney, is now done online through E-PO
 url: /guides#poa
 
 ## Where can I see the latest news and alerts for Ethiopians abroad?
-Tap the bell (What's new) at the top of any Balager page. It lists checked news for Ethiopians abroad: rate changes, banking deadlines such as Fayda, new laws, travel and paperwork changes, each with a date and a link to the details or the official source. Urgent alerts also show as a banner under the menu.
+Open the News page (balagerhub.com/news). It lists checked news for Ethiopians abroad: rate changes, banking deadlines such as Fayda, new laws, travel and paperwork changes, each with a date and a link to the details or the official source. Urgent alerts also show as a banner under the menu.
 url: /
