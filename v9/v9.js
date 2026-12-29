@@ -90,4 +90,20 @@ if(side&&window.IntersectionObserver){const L=[...side.querySelectorAll('a[href^
 document.querySelectorAll("[data-simple]").forEach(b=>b.addEventListener("click",()=>{const l=document.querySelector(`#langs [data-lang="${b.dataset.simple}"]`);l&&l.click()}));
 /* the video shows its own controls once it plays */
 const cv=document.querySelector(".n-cover"),vd=document.querySelector("#vvideo video");if(cv&&vd)cv.addEventListener("click",()=>{vd.hidden=false});
+/* ---------- share any experience (Community page). The worker has one box for all stories, so its "dev" field carries the topic and the name ---------- */
+const ef=$("eform");if(ef){
+const on=id=>[...$(id).children].filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>b.textContent)[0]||"",pick=(id,b)=>[...$(id).children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+["etopic","ehow","epub"].forEach(id=>$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(b)pick(id,b)}));
+ef.addEventListener("submit",async e=>{e.preventDefault();const msg=$("emsg"),btn=ef.querySelector("button[type=submit]"),topic=on("etopic"),t=$("etext").value.trim(),files=[...$("efiles").files];
+if(!topic){msg.textContent="Please choose what it is about.";$("etopic").firstElementChild.focus();return}
+if(t.length<10){msg.textContent="Please write a few words about what happened.";$("etext").focus();return}
+if(files.length>3){msg.textContent="Please attach up to 3 files.";return}
+if(files.some(f=>f.size>8*1024*1024)){msg.textContent="Each file must be 8 MB or smaller.";return}
+const who=$("ewho").value.trim(),fd=new FormData();fd.set("dev",topic+(who?": "+who:""));fd.set("status",on("ehow"));fd.set("story",t);fd.set("name",$("ename").value);fd.set("city",$("ecity").value);fd.set("contact",$("econtact").value);fd.set("publish",on("epub"));fd.set("website",$("ehp").value);files.forEach(f=>fd.append("files",f));
+btn.disabled=true;msg.textContent=files.length?"Sending your story and documents…":"Sending…";
+try{const r=await bhPost("submit",fd),j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){ef.reset();pick("etopic");pick("ehow");pick("epub",$("epub").lastElementChild);window.bev&&bev("buyer_story",1);msg.innerHTML="<b>Thank you. Your experience reached us.</b> We’ll read it, and contact you if we need anything."}
+else msg.textContent=j.error||"Sorry, it didn’t go through. Please try again, or email hello@balagerhub.com."}
+catch(x){msg.textContent="Sorry, it didn’t go through (no connection?). Please try again, or email hello@balagerhub.com."}
+btn.disabled=false})}
 })();
