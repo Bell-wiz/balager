@@ -6,7 +6,7 @@
 // GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe) by sender's country, cached for an hour
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2026-12-28 · paid membership"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2026-12-29 · experiences on any topic"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -94,10 +94,10 @@ async function appRates(env) {
 }
 
 // ---------- analytics in D1 ----------
-const SECTIONS = { money: "Exchange rates", problem: "The problem", ratings: "Developer ratings", how: "How it works", roadmap: "Checklist", verify: "How we check", moving: "Moving home", ask: "Community", member: "Be a member", pricing: "Our services", stories: "Real stories", buyhome: "Buying a home guide", poa: "Power of attorney guide", contract: "Contract review", visit: "Site visits", home: "Home & family services", request: "Request a service" };
+const SECTIONS = { money: "Exchange rates", problem: "The problem", ratings: "Developer ratings", how: "How it works", roadmap: "Checklist", verify: "How we check", moving: "Moving home", ask: "Community", member: "Be a member", pricing: "Our services", stories: "Real stories", buyhome: "Buying a home guide", poa: "Power of attorney guide", contract: "Contract review", visit: "Site visits", home: "Home & family services", request: "Request a service", silence: "Don’t suffer in silence", experience: "Share your experience (any)", share: "Share your experience (developers)" };
 const ACTIONS = { get_app: "Clicked “Get the app” (money apps)", mofa: "Opened Digital MoFA", member_btn: "Clicked “Be a member”", selam_open: "Opened Selam", selam_ai: "Got an AI answer from Selam", news_open: "Opened What’s new", install: "Installed / install button", simple_mode: "Opened Simple mode", tab_ethiopia: "Switched to “In Ethiopia” rates", member_popup: "Saw the membership pop-up", member_popup_join: "Joined from the membership pop-up", pay_month: "Clicked “$7.99 a month”", pay_year: "Clicked “$79 a year”", member_signin: "Asked for a member sign-in link" };
-const PAGES = { home: "Home", rates: "Rates", developers: "Developers", guides: "Guides", services: "Services", community: "Community", calendar: "Calendar", members: "Members’ page", terms: "Terms", privacy: "Privacy" }; // page opened, counted once per visit
-const CONVERSIONS = { join_member: "Joined membership waiting list", join_services: "Requested a service", buyer_story: "Sent a buyer experience", ask_question: "Asked a community question" };
+const PAGES = { home: "Home", rates: "Rates", developers: "Developers", guides: "Guides", services: "Services", community: "Community", calendar: "Calendar", members: "Members’ page", news: "News", about: "About", terms: "Terms", privacy: "Privacy" }; // page opened, counted once per visit
+const CONVERSIONS = { join_member: "Joined membership waiting list", join_services: "Requested a service", buyer_story: "Sent an experience", ask_question: "Asked a community question" };
 const today = () => new Date().toISOString().slice(0, 10);
 async function bump(env, rows) { // rows: [kind, key]
   const D = await db(env), d = today();
@@ -188,7 +188,7 @@ const NAV_CSS = ".anav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;ma
 function adminNav(active, c = {}) {
   const n = k => (c[k] != null ? `<b>${c[k]}</b>` : "");
   const a = (k, href, label) => `<a href="${href}" class="${active === k ? "on" : ""}">${label}${n(k)}</a>`;
-  return `<style>${NAV_CSS}</style><nav class="anav">${a("visits", "/stats", "Visits")}${a("membership", "/inbox/list?l=membership", "Membership waiting list")}${a("paid", "/inbox/paid", "Paying members")}${a("mposts", "/inbox/mposts", "Members’ page")}${a("services", "/inbox/list?l=services", "Service requests")}${a("buyers", "/inbox", "Buyer experiences")}${a("selam", "/inbox/selam", "Selam questions")}${a("news", "/inbox/news", "News watch")}<a class="out" href="/inbox/logout">Sign out</a></nav>`;
+  return `<style>${NAV_CSS}</style><nav class="anav">${a("visits", "/stats", "Visits")}${a("membership", "/inbox/list?l=membership", "Membership waiting list")}${a("paid", "/inbox/paid", "Paying members")}${a("mposts", "/inbox/mposts", "Members’ page")}${a("services", "/inbox/list?l=services", "Service requests")}${a("buyers", "/inbox", "Experiences")}${a("selam", "/inbox/selam", "Selam questions")}${a("news", "/inbox/news", "News watch")}<a class="out" href="/inbox/logout">Sign out</a></nav>`;
 }
 async function navCounts(env) {
   try {
@@ -215,7 +215,7 @@ ${extra}${srcTable(d).replace("Where visitors came from", "Where visitors came f
 }
 
 
-// ---------- Buyer experience submissions (form on balagerhub.com) ----------
+// ---------- Shared experiences (forms at /developers#share and /community#experience; "dev" holds the developer, or the topic and a name) ----------
 // Stored in the same KV namespace: "sub:<id>" (JSON) and "file:<id>:<n>" (the uploaded contract or photo).
 // Read them at /inbox?key=YOUR_ADMIN_KEY  (ADMIN_KEY is a secret set in the Cloudflare dashboard).
 const MAX_FILES = 3, MAX_FILE = 8 * 1024 * 1024;
@@ -287,7 +287,7 @@ async function sessionOk(request, env) {
 }
 const PAGE_CSS = "body{margin:0;background:#0b0f0c;color:#f2f1ec;font:15px/1.5 system-ui,sans-serif}main{max-width:860px;margin:auto;padding:28px 18px}h1{font-size:24px}article{background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:16px 18px;margin:0 0 14px}header span{color:#a9b2aa}small{color:#a9b2aa}.tags{color:#f5c542;margin:6px 0}.story{background:#0b0f0c;border-radius:10px;padding:10px 12px}a{color:#f5c542}.files{margin:8px 0}.del{background:none;border:0;color:#f0954a;font-size:13px;cursor:pointer;padding:0}form.login{max-width:360px;margin:12vh auto;background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:26px}input{width:100%;box-sizing:border-box;font:16px system-ui;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#0b0f0c;color:#f2f1ec;margin:10px 0 14px}button.go{width:100%;background:#f5c542;color:#141814;border:0;border-radius:999px;padding:12px;font:600 15px system-ui;cursor:pointer}.err{color:#f0954a}";
 const html = (body, extra = {}) => new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Balager inbox</title><style>${PAGE_CSS}</style></head><body>${body}</body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "X-Frame-Options": "DENY", ...extra } });
-const loginPage = (err, next = "/inbox") => html(`<form class="login" method="post" action="/inbox/login"><input type="hidden" name="next" value="${esc(next)}"><h1 style="margin:0">Balager admin</h1><small>Visits and buyer experiences · private</small>${err ? `<p class="err">${err}</p>` : ""}<input type="password" name="key" autocomplete="current-password" placeholder="Admin password" required autofocus><button class="go">Sign in</button></form>`);
+const loginPage = (err, next = "/inbox") => html(`<form class="login" method="post" action="/inbox/login"><input type="hidden" name="next" value="${esc(next)}"><h1 style="margin:0">Balager admin</h1><small>Visits and shared experiences · private</small>${err ? `<p class="err">${err}</p>` : ""}<input type="password" name="key" autocomplete="current-password" placeholder="Admin password" required autofocus><button class="go">Sign in</button></form>`);
 
 // ---------- Email alert through the Hostinger mailbox (SMTP over TLS, port 465) ----------
 // Secrets/variables: SMTP_PASS (mailbox password, required), SMTP_USER (default hello@balagerhub.com),
@@ -523,7 +523,7 @@ async function submit(request, env, cors, ctx) {
     dev: g("dev", 120), site: g("site"), year: g("year", 20), status: g("status"), story: g("story", 6000),
     name: g("name", 80), city: g("city", 80), contact: g("contact", 160), publish: g("publish", 80), files: [],
   };
-  if (!rec.dev || rec.story.length < 10) return j({ ok: false, error: "Please choose the developer and write a few words." }, 400);
+  if (!rec.dev || rec.story.length < 10) return j({ ok: false, error: "Please choose what it is about and write a few words." }, 400);
   const files = f.getAll("files").filter(x => x && typeof x === "object" && x.size > 0).slice(0, MAX_FILES);
   for (const x of files) {
     if (x.size > MAX_FILE) return j({ ok: false, error: `${x.name} is larger than 8 MB.` }, 400);
@@ -546,11 +546,11 @@ async function submit(request, env, cors, ctx) {
   } catch (e) {
     return j({ ok: false, error: "We couldn't save it right now. Please email hello@balagerhub.com." }, 503);
   }
-  const alert = `New buyer experience on Balager
+  const alert = `New experience shared on Balager
 
-Developer: ${rec.dev}${rec.site ? " · " + rec.site : ""}
-Year bought: ${rec.year || "—"}
-What happened: ${rec.status || "—"}
+About: ${rec.dev}${rec.site ? " · " + rec.site : ""}
+${rec.year ? `Year bought: ${rec.year}
+` : ""}How it went: ${rec.status || "—"}
 From: ${rec.name || "—"}, ${rec.city || "—"} (${rec.country || "?"})
 Publish: ${rec.publish || "—"}
 Files attached: ${rec.files.length}
@@ -560,7 +560,7 @@ ${rec.story.slice(0, 600)}${rec.story.length > 600 ? "…" : ""}
 Read it, with any contract, after signing in:
 https://balager-counter.felleke.workers.dev/inbox
 `;
-  const job = sendMail(env, `New buyer experience: ${rec.dev}`, alert).catch(e => console.log("email failed:", e.message));
+  const job = sendMail(env, `New experience: ${rec.dev}`, alert).catch(e => console.log("email failed:", e.message));
   if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
   return j({ ok: true });
 }
@@ -674,20 +674,20 @@ ${sv ? "" : `<button class="dl" style="border:0;cursor:pointer;background:none;c
   }
   if (url.pathname === "/inbox/export.csv") {
     const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-    const head = ["id", "at", "country", "developer", "site", "year", "status", "story", "name", "city", "contact", "publish", "files"];
+    const head = ["id", "at", "country", "about", "site", "year", "status", "story", "name", "city", "contact", "publish", "files"];
     const lines = [head.join(",")].concat(subs.map(r => [r.id, r.at, r.country, r.dev, r.site, r.year, r.status, r.story, r.name, r.city, r.contact, r.publish, (r.files || []).map(f => f.name).join("; ")].map(q).join(",")));
-    return new Response("\ufeff" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="balager-buyer-experiences.csv"', "Cache-Control": "no-store" } });
+    return new Response("\ufeff" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="balager-experiences.csv"', "Cache-Control": "no-store" } });
   }
   const rows = [];
   for (const r of subs) {
     const id = r.id;
     const files = (r.files || []).map((x, n) => `<a href="/inbox/file?id=${id}&n=${n}" target="_blank">📎 ${esc(x.name)}</a> <small>${Math.round(x.size / 1024)} KB</small>`).join("<br>") || "<small>No files</small>";
     rows.push(`<article><header><b>${esc(r.dev)}</b> <span>${esc(r.site)}</span> <small>${esc(r.at.slice(0, 16).replace("T", " "))} UTC · ${esc(r.country)}</small></header>
-<p class="tags">${esc(r.status) || "—"} · bought ${esc(r.year) || "—"}</p><p class="story">${esc(r.story).replace(/\n/g, "<br>")}</p>
+<p class="tags">${esc(r.status) || "—"}${r.year ? " · bought " + esc(r.year) : ""}</p><p class="story">${esc(r.story).replace(/\n/g, "<br>")}</p>
 <p><b>From:</b> ${esc(r.name) || "—"}, ${esc(r.city) || "—"} · <b>Contact:</b> ${esc(r.contact) || "—"}<br><b>Publish:</b> ${esc(r.publish) || "—"}</p><div class="files">${files}</div>
 <form method="post" action="/inbox/delete" onsubmit="return confirm('Delete this submission and its files for good?')"><input type="hidden" name="id" value="${esc(id)}"><button class="del">Delete</button></form></article>`);
   }
-  return html(`<main>${adminNav("buyers", await navCounts(env))}<h1>Buyer experiences · ${rows.length}</h1><a class="dl" href="/inbox/export.csv">⬇ Download the list (CSV)</a><p><small>Newest first. Contact details are private: never publish them. Stored in ${env.DB ? "the D1 database" : "KV (no database bound yet)"}.</small></p>${rows.join("") || "<p>No submissions yet.</p>"}</main>`);
+  return html(`<main>${adminNav("buyers", await navCounts(env))}<h1>Shared experiences · ${rows.length}</h1><a class="dl" href="/inbox/export.csv">⬇ Download the list (CSV)</a><p><small>Newest first. Contact details are private: never publish them. Stored in ${env.DB ? "the D1 database" : "KV (no database bound yet)"}.</small></p>${rows.join("") || "<p>No submissions yet.</p>"}</main>`);
 }
 
 
