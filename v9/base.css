@@ -1060,7 +1060,7 @@ header.top .simplebtn:hover{background:rgba(232,176,74,.1)}
 
 
 .paybox{display:grid;gap:10px;margin-top:20px}.paybox[hidden]{display:none}.paybox .btn{justify-content:center;text-align:center}.paybox p{margin:0}.paybox p a{color:inherit;text-decoration:underline}
-.paytest{position:fixed;left:0;right:0;bottom:0;z-index:200;background:#f0954a;color:#141814;text-align:center;font-size:14px;padding:6px 12px}.paytest a{color:inherit;font-weight:600}
+.paytest{position:fixed;left:12px;bottom:12px;max-width:min(300px,60vw);border-radius:8px;z-index:200;background:#f0954a;color:#141814;text-align:center;font-size:14px;padding:6px 12px}.paytest a{color:inherit;font-weight:600}
 .v-members .wrap{max-width:760px}
 .v-members [hidden]{display:none!important}
 #mnote{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:4px;padding:12px 16px;margin:0 0 20px}

@@ -1,7 +1,7 @@
-// Pulls Selam's structured data (developers, checklist tasks, flows, stories, apps)
-// out of app.js and prints it as JSON. Used by tools/build_kb.py.
+// Pulls Selam's structured data (developers, checklist tasks, flows, stories)
+// out of v9/app.js and prints it as JSON. Used by tools/build_kb.py.
 const fs = require("fs");
-const src = fs.readFileSync(require("path").join(__dirname, "..", "app.js"), "utf8");
+const src = fs.readFileSync(require("path").join(__dirname, "..", "v9", "app.js"), "utf8");
 
 function grab(name) {
   const i = src.indexOf(`const ${name}=`);
@@ -15,9 +15,9 @@ function grab(name) {
     if (c === "[" || c === "{") depth++;
     if (c === "]" || c === "}") { depth--; if (depth === 0) { k++; break } }
   }
-  return Function(`return (${src.slice(start, k)})`)();
+  return Function("SEE", `return (${src.slice(start, k)})`)("When membership opens, members will see");
 }
 
 const out = {};
-for (const n of ["CAT", "DEV", "T", "FLOW", "ST", "apps"]) out[n] = grab(n);
+for (const n of ["CAT", "DEV", "T", "FLOW", "ST"]) out[n] = grab(n);
 process.stdout.write(JSON.stringify(out));

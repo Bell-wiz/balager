@@ -238,8 +238,6 @@ html:root .v9 main .reqcard{border:0;padding:0}.v9 .svcbtn,.v9 .svcsel .mgrp:fir
 /* membership pop-up, notes, language steps */
 .v9 .mpcard{background:var(--bg);color:var(--ink);border:0;border-radius:6px;box-shadow:0 18px 60px rgba(0,0,0,.35)}.v9 .mpcard h2{font-size:30px;line-height:1.15}.v9 .mpcard h2,.v9 .mpsub{color:var(--ink)}.v9 .mpsub{color:var(--mute)}.v9 .mptick li::before{content:none}.v9 .mptick li{padding-left:0;border-top:1px solid var(--line);padding-block:9px}.v9 .mpmsg,.v9 .mplater,.v9 .mpx{color:var(--mute)}.v9 .mpcard label{display:block;font-weight:500;font-size:16px;margin-bottom:6px}
 .v9 #simple{background:#fff;color:#11181c;--bg:#fff;--card:#fff;--ink:#11181c;--mute:#4a555b;--line:#d5dadc}.v9 #simple .tiles button{border-radius:4px}.v9 #simple .langs button{border-radius:4px}
-.n-prev{position:fixed;left:16px;bottom:16px;z-index:29;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:#11181c;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:8px 12px;font-size:14px;max-width:calc(100vw - 32px)}.n-prev b{font-weight:600;color:#e8b04a}.n-prev button{background:none;border:1px solid rgba(255,255,255,.4);border-radius:3px;color:#fff;font:500 14px "Hanken Grotesk",sans-serif;padding:5px 10px;cursor:pointer}.n-prev button[aria-pressed=true]{background:#fff;color:#11181c}
-.v9 .paytest{display:none}
 @media(max-width:1000px){.n-calc{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.n-calc-go{grid-column:1/-1}.v9 .hfgrid,.v9 .plans{grid-template-columns:repeat(2,minmax(0,1fr))}.n-foot .n-wrap{grid-template-columns:1fr 1fr}
 .v-rates .n-top .n-wrap{display:block}.v-rates .n-top-t{max-width:none}div.n-graph{margin:36px 0 0}
 .n-guide{grid-template-columns:1fr}.n-aside{position:static}.n-aside ul{columns:2;column-gap:32px}.n-aside li{break-inside:avoid}}
@@ -265,7 +263,6 @@ div.n-paper{margin:40px auto 12px;max-width:340px}
 .n-aside ul{columns:1}.n-aside a{padding:9px 0}
 .n-facts div{grid-template-columns:96px 1fr}
 .v9 #selamBtn{right:14px;bottom:14px}.v9 #selam{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}
-.n-prev{left:10px;bottom:78px;font-size:13px}.n-prev span{display:none}
 .n-foot{padding-bottom:110px}
 }
 @media(prefers-reduced-motion:reduce){.v9 *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
@@ -291,3 +288,5 @@ html:root .v9 main .ticklist.dark,html:root .v9 main .ticklist.dark li{backgroun
 .v9 #simple p,.v9 #simple .sub{color:#4a555b}.v9 #simple .sback{border:1px solid #6b757a;border-radius:4px;background:#fff;color:#11181c}
 .v9 #simple .tiles{gap:0 40px}.v9 #simple .tiles button{background:none!important;color:#11181c!important;border:0;border-top:1px solid #11181c;border-radius:0;min-height:0;padding:22px 0 28px;box-shadow:none;text-align:left;display:block}.v9 #simple .tiles button svg,.v9 #simple .tiles .ic{display:none}.v9 #simple .tiles button span{background:none;font-size:22px;font-weight:500}.v9 #simple .tiles small{color:#4a555b;font-size:16px;display:block}
 .v9 #simple .ssteps li{background:none;border:0;border-top:1px solid #d5dadc;border-radius:0}
+/* message after the confirm link in an email */
+.v9 .bhconf,.v9 .bhconf *{color:#fff}

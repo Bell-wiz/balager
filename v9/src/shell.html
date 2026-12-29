@@ -5,11 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{TITLE}}</title>
 <meta name="description" content="{{DESC}}">
-<meta name="robots" content="noindex">
+{{ROBOTS}}<link rel="canonical" href="{{URL}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Balagerhub">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="{{TITLEATTR}}">
+<meta property="og:description" content="{{DESC}}">
+<meta property="og:url" content="{{URL}}">
+<meta property="og:image" content="https://balagerhub.com/v2/media/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Balagerhub: Know the facts before you act. Live birr rates, developer ratings and guides for Ethiopians abroad.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@balagerhub">{{HOMETAGS}}
 <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0d1418">
+<link rel="manifest" href="/manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Balagerhub">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Noto+Sans+Ethiopic:wght@400;500;600&display=swap" rel="stylesheet">
@@ -81,8 +98,6 @@
 <div id="smbody"></div>
 </div>
 </div>
-<div class="n-prev" id="nprev"><b>Preview, not live</b><span>Membership:</span><button type="button" data-prev="0">before payments open</button><button type="button" data-prev="1">after</button><button type="button" data-prev="x" aria-label="Hide this bar">×</button></div>
-
 <script src="/v9/site.js"></script>
 <script src="/v9/app.js"></script>
 <script src="/v9/v9.js"></script>
