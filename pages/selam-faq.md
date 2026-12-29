@@ -73,3 +73,7 @@ url: /guides#poa
 ## Where can I see the latest news and alerts for Ethiopians abroad?
 Open the News page (balagerhub.com/news). It lists checked news for Ethiopians abroad: rate changes, banking deadlines such as Fayda, new laws, travel and paperwork changes, each with a date and a link to the details or the official source. Urgent alerts also show as a banner under the menu.
 url: /
+
+## How do I share my experience or warn others?
+Use the Share your experience form on the Community page. It takes any experience, good or bad: a real estate developer, a broker or seller, a lawyer or agent, sending money or banks, paperwork and offices, customs and shipping, renting or building, or something else. You can attach documents, and you choose whether it is published with your first name and city, anonymously, or kept private. A person at Balager checks it before anything is published, and anyone named has the right to reply.
+url: /community#experience

@@ -45,7 +45,7 @@
 <button class="iconbtn n-theme" id="themeBtn" type="button" aria-label="Switch to dark theme" title="Light or dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></button>
 </div></header>
 <section class="n-top n-photo" id="top"><div class="n-pic right"><img src="/v9/media/coffee-ceremony-1600.webp" srcset="/v9/media/coffee-ceremony-800.webp 800w, /v9/media/coffee-ceremony-1600.webp 1600w" sizes="(max-width:800px) 100vw, 60vw" alt="A black jebena and small coffee cups on a wooden table, on fresh grass" style="object-position:60% 50%"></div><div class="n-wrap"><div class="n-top-t"><h1>How did you do it?</h1><p class="n-lead">Ask people who have done it.</p></div></div></section>
-<nav class="n-jump" aria-label="On this page"><div class="n-wrap"><a href="#ask">Ask a question</a><a href="#member">Membership</a><a href="#inspector">Recommend an inspector</a><a href="/developers#share">Share your experience</a></div></nav>
+<nav class="n-jump" aria-label="On this page"><div class="n-wrap"><a href="#ask">Ask a question</a><a href="#experience">Share your experience</a><a href="#member">Membership</a><a href="#inspector">Recommend an inspector</a></div></nav>
 <main id="main">
 <section class="v-band" id="ask"><div class="wrap v-two">
 <form class="qform" id="qform">
@@ -65,6 +65,37 @@
 <p class="small" style="margin:6px 0 0">The first advisor-checked answers will appear here. Until then:</p>
 <ol><li>Your question reaches a real person at hello@balagerhub.com.</li><li>People who have done it, and an advisor, answer it.</li><li>The checked answer is published here for everyone, and you get it by email.</li></ol>
 <p class="small" style="margin-top:14px">Need an answer now? Try <a href="/guides#how">How it works</a>, the <a href="/guides#roadmap">checklists</a>, or ask Selam.</p>
+</div>
+</div></section>
+<section class="v-band" id="experience"><div class="wrap v-two">
+<form class="qform" id="eform">
+<h2 class="v-h3">Share your experience</h2>
+<p class="v-sub">Don’t suffer in silence. Good or bad, your story saves others from the same mistake.</p>
+<label id="etopicl">What is it about?</label>
+<div class="qtopics" id="etopic" role="group" aria-labelledby="etopicl"><button type="button" aria-pressed="false">Real estate developer</button><button type="button" aria-pressed="false">Broker or seller</button><button type="button" aria-pressed="false">Lawyer or agent</button><button type="button" aria-pressed="false">Sending money or banks</button><button type="button" aria-pressed="false">Paperwork and offices</button><button type="button" aria-pressed="false">Customs and shipping</button><button type="button" aria-pressed="false">Renting or building</button><button type="button" aria-pressed="false">Something else</button></div>
+<label for="ewho">Person, company or office (optional)</label>
+<input id="ewho" type="text" maxlength="80" placeholder="Who was it with?">
+<label id="ehowl">How did it go?</label>
+<div class="qtopics" id="ehow" role="group" aria-labelledby="ehowl"><button type="button" aria-pressed="false">Good</button><button type="button" aria-pressed="false">Bad</button><button type="button" aria-pressed="false">Mixed</button><button type="button" aria-pressed="false">Not finished yet</button></div>
+<label for="etext">What happened?</label>
+<textarea id="etext" rows="5" style="min-height:130px" required maxlength="6000" placeholder="What you needed, what happened, and what you would tell someone else…"></textarea>
+<label for="efiles">Attach a document or photo (optional)</label>
+<input id="efiles" type="file" accept="application/pdf,image/*" multiple class="xfile">
+<div class="small" style="margin-top:-6px">PDF or photos, up to 3 files, 8 MB each. Only Balager staff can see them; they are never published.</div>
+<label for="econtact">Email or WhatsApp (optional, never published)</label>
+<input id="econtact" type="text" autocomplete="email" placeholder="So we can follow up">
+<input type="text" id="ehp" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
+<div class="qrow"><div><label for="ename">First name (optional)</label><input id="ename" type="text" autocomplete="given-name"></div><div><label for="ecity">City where you live (optional)</label><input id="ecity" type="text" placeholder="Toronto"></div></div>
+<label id="epubl">May we publish it?</label>
+<div class="qtopics" id="epub" role="group" aria-labelledby="epubl"><button type="button" aria-pressed="false">Yes, with my first name and city</button><button type="button" aria-pressed="false">Yes, anonymously</button><button type="button" aria-pressed="true">No, keep it private</button></div>
+<button class="btn" type="submit">Send my experience</button>
+<div class="small" id="emsg" role="status"></div>
+</form>
+<div class="qempty">
+<h3>What happens next</h3>
+<ol><li>Your story reaches a real person at Balager, privately.</li><li>We check it before anything is published, and never publish a claim we can’t support.</li><li>Any person or company named has the right to reply.</li><li>We publish it only in the way you choose.</li></ol>
+<p class="small" style="margin-top:14px">Bought from a real estate developer? The <a href="/developers#share">developer form</a> asks a few more questions, so your story can count toward their score.</p>
+<p class="small" style="margin-top:14px">Ask us any time to delete what you sent: hello@balagerhub.com.</p>
 </div>
 </div></section>
 <section class="v-band v-soft" id="memberband"><div class="wrap v-two">
@@ -149,6 +180,6 @@
 </div>
 <script src="/v9/site.js?v=705a36c1"></script>
 <script src="/v9/app.js?v=215e7d91"></script>
-<script src="/v9/v9.js?v=aaa24f05"></script>
+<script src="/v9/v9.js?v=e3bbb78f"></script>
 </body>
 </html>
