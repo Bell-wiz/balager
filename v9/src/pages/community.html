@@ -1,0 +1,48 @@
+<section class="v-band" id="ask"><div class="wrap v-two">
+<form class="qform" id="qform">
+<h2 class="v-h3">Ask people who’ve done it</h2>
+<p class="v-sub">Ask people who have already done it: Fayda, customs, buying, building, sending money. An advisor checks every answer before it is published.</p>
+<label>Topic</label>
+<div class="qtopics" id="qtopics"><button type="button" aria-pressed="true">Property &amp; building</button><button type="button" aria-pressed="false">Paperwork &amp; Fayda</button><button type="button" aria-pressed="false">Sending money</button><button type="button" aria-pressed="false">Moving home</button></div>
+<label for="qtext">Your question</label>
+<textarea id="qtext" required placeholder="For example: how did you clear household goods at customs?"></textarea>
+<div class="qrow"><div><label for="qname">First name (optional)</label><input id="qname" type="text" autocomplete="given-name"></div><div><label for="qcity">City where you live (optional)</label><input id="qcity" type="text" placeholder="Toronto"></div></div>
+<label class="qconsent"><input id="qok" type="checkbox"><span>You may publish my question with my first name and city. Without this tick it is published anonymously.</span></label>
+<button class="btn" type="submit">Send my question</button>
+<div class="small" id="qmsg" role="status">Your email app opens with the question ready. We reply to you, and publish it once an advisor has checked the answer.</div>
+</form>
+<div class="qempty">
+<h3>Answered questions</h3>
+<p class="small" style="margin:6px 0 0">The first advisor-checked answers will appear here. Until then:</p>
+<ol><li>Your question reaches a real person at hello@balagerhub.com.</li><li>People who have done it, and an advisor, answer it.</li><li>The checked answer is published here for everyone, and you get it by email.</li></ol>
+<p class="small" style="margin-top:14px">Need an answer now? Try <a href="/guides#how">How it works</a>, the <a href="/guides#roadmap">checklists</a>, or ask Selam.</p>
+</div>
+</div></section>
+<section class="v-band v-soft" id="memberband"><div class="wrap v-two">
+<div style="position:relative">
+<span id="member" class="v-anchor"></span>
+<h2 class="v-h3">Stay close to home, from anywhere</h2>
+<div data-pay="closed"><p class="v-sub">Membership is opening soon. Get developer alerts, rate alerts, and deadline and rule alerts. Join the waiting list and we’ll tell you first.</p></div>
+<div data-pay="open" hidden><p class="v-sub">Get our newsletter with property insights and service updates. For the full rate list, rate alerts and members’ notes, <a href="/services#pricing">see membership</a>.</p></div>
+<ul class="ticklist mtick"><li>Property insights for buyers abroad</li><li>New guides and service updates</li></ul>
+</div>
+<form class="qform memform" id="mform">
+<label for="memail">Email</label>
+<input id="memail" type="email" required autocomplete="email" placeholder="you@example.com">
+<div class="qrow"><div><label for="mname">First name (optional)</label><input id="mname" type="text" autocomplete="given-name"></div><div><label for="mcity">City where you live (optional)</label><input id="mcity" type="text" placeholder="Toronto"></div></div>
+<input type="text" id="mhp" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
+<button class="btn" type="submit"><span data-pay="closed">Join the waiting list</span><span data-pay="open" hidden>Get the newsletter</span></button>
+<div class="small" id="mmsg" role="status">No spam. Unsubscribe any time by replying to any email. See our <a href="/privacy">privacy page</a>.</div>
+</form>
+</div></section>
+<section class="v-band" id="inspector"><div class="wrap">
+<form class="qform v-recform" id="rform">
+<h2 class="v-h3">Recommend an inspector</h2>
+<p class="v-sub">Know someone trusted on the ground? Tell us who they are and we’ll get in touch with them.</p>
+<p class="v-vetnote"><b>A valid ID is required.</b> Everyone recommended goes through our vetting process before working with Balagerhub: ID check, references and more.</p>
+<label for="xname">Their name</label><input id="xname" type="text" required>
+<div class="qrow"><div><label for="xcity">Their city</label><input id="xcity" type="text" required placeholder="Addis Ababa"></div><div><label for="xphone">Their phone or WhatsApp</label><input id="xphone" type="text" required inputmode="tel"></div></div>
+<button class="btn" type="submit">Recommend an inspector</button>
+<div class="small" id="rmsg" role="status">Your email app opens with it ready. Please tell them you’ve recommended them.</div>
+</form>
+</div></section>
