@@ -1,5 +1,5 @@
 /* Balager v2: small helpers that run before the shared /app.js.
-   PAGEOF is copied from app.js by tools/build_v2.py. */
+   PAGEOF must match the one in app.js. */
 /* ---------- spam protection for the forms: Cloudflare Turnstile (an invisible "are you human" check) ----------
    TS_KEY is the public site key from Cloudflare → Turnstile. Empty = no check (the worker only insists once its TURNSTILE_SECRET is set). */
 const TS_KEY="0x4AAAAAAHCK7wHALS2bvOv5";
@@ -20,7 +20,7 @@ const PAGEOF={how:"guides",roadmap:"guides",moving:"guides",poa:"guides",fayda:"
 /* sections that have their own page in v2 only */
 const V2PAGE={money:"rates",ask:"community",member:"community"};
 const pageOf=id=>V2PAGE[id]||PAGEOF[id]||"";
-const v2url=id=>"/v9/"+pageOf(id)+"#"+id;
+const v2url=id=>"/"+pageOf(id)+"#"+id;
 
 /* the shared app fetches boa.json, cbe.json and news.json relative to the page: point them at the site root */
 const f=window.fetch;window.fetch=(u,o)=>f(typeof u==="string"&&/^[a-z]+\.json$/.test(u)?"/"+u:u,o);
@@ -39,8 +39,6 @@ set(root.dataset.theme==="dark");if(b)b.addEventListener("click",()=>set(root.da
 
 /* count plays of the intro video (it's a plain <video> with its own controls) */
 const iv=document.querySelector("#vvideo video");if(iv)iv.addEventListener("play",()=>{window.bev&&bev("intro_video")},{once:true});
-/* the preview's links stay inside /v9/, also the ones written by scripts */
-document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href^='/']");if(!a)return;const h=a.getAttribute("href");if(/^\/(rates|developers|services|guides|calendar|community|members|privacy|terms|news|about)(?=[#?\/]|$)/.test(h))a.setAttribute("href","/v9"+h);else if(/^\/(#.*)?$/.test(h))a.setAttribute("href","/v9"+h)},true);
 fixHash();
 })();
 
@@ -49,7 +47,7 @@ fixHash();
 /* the live site's "What's new" also asks the worker: give up on it after 5 s so the panel never sits on "Loading…" */
 const f0=window.fetch;window.fetch=(u,o)=>{if(typeof u==="string"&&u.includes("workers.dev/news")&&window.AbortController){const c=new AbortController();setTimeout(()=>c.abort(),5000);return f0(u,Object.assign({},o,{signal:c.signal}))}return f0(u,o)};
 /* "Be a member" in Selam's nudge goes to the plans on the Services page */
-document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#snmem")){e.stopImmediatePropagation();location.href="/v9/services#pricing"}},true);
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#snmem")){e.stopImmediatePropagation();location.href="/services#pricing"}},true);
 
 document.addEventListener("DOMContentLoaded",()=>{
 const $=id=>document.getElementById(id);
@@ -78,10 +76,10 @@ const vd=$("vdevs"),dv=$("devs");
 if(vd&&dv){const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const cards=[...dv.querySelectorAll("button")].map(b=>{const f=b.querySelector(".fact").cloneNode(true),graded=!!f.querySelector(".chip")&&!/Not enough/.test(txt(f.querySelector(".chip")));f.querySelectorAll(".chip").forEach(c=>c.remove());return {n:txt(b.querySelector("b")),pct:+txt(b.querySelector(".gr>span"))||0,m:txt(b.querySelector(".meta")),f:txt(f),graded}}).filter(d=>d.graded).slice(0,4);
 const lvl=p=>p>=70?"strong":p>=55?"avg":"weak";
-vd.innerHTML=cards.map(d=>`<article class="v-dev ${lvl(d.pct)}"><div class="v-dev-top"><h3>${esc(d.n)}</h3><span class="v-score"><b>${d.pct}</b>/100</span></div><div class="v-bar" role="img" aria-label="Score ${d.pct} out of 100"><i style="width:${d.pct}%"></i></div><p class="v-dev-m">${esc(d.m)}</p><p class="v-dev-f">${esc(d.f)}</p><div class="v-dev-b"><span>Scored from public records</span><a href="/v9/developers#ratings">See evidence →</a></div></article>`).join("")}
+vd.innerHTML=cards.map(d=>`<article class="v-dev ${lvl(d.pct)}"><div class="v-dev-top"><h3>${esc(d.n)}</h3><span class="v-score"><b>${d.pct}</b>/100</span></div><div class="v-bar" role="img" aria-label="Score ${d.pct} out of 100"><i style="width:${d.pct}%"></i></div><p class="v-dev-m">${esc(d.m)}</p><p class="v-dev-f">${esc(d.f)}</p><div class="v-dev-b"><span>Scored from public records</span><a href="/developers#ratings">See evidence →</a></div></article>`).join("")}
 
 /* homepage membership: carry the email to the full form on the Community page */
-const mf=$("vmem");if(mf)mf.addEventListener("submit",e=>{e.preventDefault();const v=mf.querySelector("input").value.trim();location.href="/v9/community?e="+encodeURIComponent(v)+"#member"});
+const mf=$("vmem");if(mf)mf.addEventListener("submit",e=>{e.preventDefault();const v=mf.querySelector("input").value.trim();location.href="/community?e="+encodeURIComponent(v)+"#member"});
 const me=$("memail"),qe=new URLSearchParams(location.search).get("e");if(me&&qe&&!me.value)me.value=qe;
 });
 })();
@@ -137,7 +135,7 @@ document.readyState==="loading"?document.addEventListener("DOMContentLoaded",fil
    Not shown on the Community page (it has the full form), the members' page, the terms or the privacy page, or to a signed-in member. ---------- */
 (function(){
 const DELAY=6000,WAIT_DAYS=7,box=document.getElementById("mpop");if(!box)return;
-const p=location.pathname.replace(/^\/v9/,"").replace(/\.html$/,"");if(/^\/(community|privacy|terms|members|lab)\b/.test(p)||location.hash==="#member")return;
+const p=location.pathname.replace(/\.html$/,"");if(/^\/(community|privacy|terms|members|lab)\b/.test(p)||location.hash==="#member")return;
 const get=(s,k)=>{try{return s.getItem(k)}catch(e){return null}},put=(s,k,v)=>{try{s.setItem(k,v)}catch(e){}};
 const st=get(localStorage,"bmpop");if(get(localStorage,"bmpass")||st==="joined"||(st&&Date.now()-+st<WAIT_DAYS*864e5)||get(sessionStorage,"mpop"))return;
 const $=id=>document.getElementById(id),form=$("mpform"),msg=$("mpmsg");let back=null,tries=0;
@@ -182,7 +180,7 @@ document.addEventListener("DOMContentLoaded",()=>{
 const ss=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch(e){return null}};
 const q=new URLSearchParams(location.search).get("paytest");if(q!==null)ss("paytest",q==="1"?"1":"");
 if(/^android-app:/.test(document.referrer))ss("inapp","1");/* the Android app: Google Play has its own rules on selling subscriptions, so no payment buttons there */
-const test=ss("paytest")==="1",links=test?PAID.test:PAID,on=test||(PAID.open&&PAID.month&&PAID.year),state=!on?"closed":ss("inapp")?"app":"open";
+const test=ss("paytest")==="1",links=test?PAID.test:PAID,on=test||(PAID.open&&PAID.month&&PAID.year),state=!on?"closed":ss("inapp")?"app":"open";window.bhOpen=!!on;
 document.querySelectorAll("[data-pay]").forEach(el=>{el.hidden=el.dataset.pay!==state});
 if(state==="open")document.querySelectorAll("[data-plan]").forEach(a=>{a.href=links[a.dataset.plan];a.rel="noopener";a.addEventListener("click",()=>window.bev&&bev("pay_"+a.dataset.plan))});
 if(test){const d=document.createElement("div");d.className="paytest";d.innerHTML='Test view: payments here use Stripe’s sandbox, no real money. <a href="?paytest=0">Leave</a>';document.body.appendChild(d)}
@@ -218,8 +216,8 @@ window.addEventListener("hashchange",()=>{if(/^#in=/.test(location.hash))locatio
 $("mout").addEventListener("click",()=>{put("");pass="";$("mposts").innerHTML="";say("You’re signed out on this browser.");view("in")});
 });
 
-/* ---------- PREVIEW ONLY: today's highest and lowest rate, worked out here until the new worker answers /rates.
-   Remove this when payments open. No app or bank is named on the page. ---------- */
+/* ---------- UNTIL PAYMENTS OPEN: today's highest and lowest rate, worked out here until the new worker answers /rates.
+   Remove this (and its call in app.js) when payments open and counter/worker.js from PR 77 is pasted. No app or bank is named on the page. ---------- */
 window.bhPreviewRates=async FROM=>{const get=(u,ms)=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null),W="https://balager-counter.felleke.workers.dev";
 const [live,b1,b2,board]=await Promise.all([get(W+"/apps"),get("/boa.json"),get("/cbe.json"),get("https://forex.mabellesystems.com/rates.json")]);
 const from={},cash={},old=(a,d)=>Date.now()-Date.parse(a)>d*864e5,REF={US:500,GB:400,CA:700,EU:500,AE:2000,SA:2000},two=v=>+v.toFixed(2);

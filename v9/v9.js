@@ -21,8 +21,8 @@ if(h.low&&v){const o=send?v*h.low:v/h.low;low=send?`The lowest rate today gives 
 $("cv").textContent=best==null?(B.tried?"–":"…"):v?n0(best):"0";
 $("cv").parentNode.classList.toggle("long",$("cv").textContent.length>9);$("cw").textContent=best!=null?who:B.tried?`We have no ${f.c} rate to show right now. Please try again later.`:"Loading today’s rates";
 $("clow").textContent=low;
-const btn=$("cbtn");if(document.body.classList.contains("v-rates")){btn.textContent=full?"See the full table":"See who gives the highest rate";btn.href=full?"#money":"/v9/services#pricing"}
-else{btn.textContent=full?"See all banks and apps":"See who gives the highest rate";btn.href=full?"/v9/rates":"/v9/services#pricing"}
+const btn=$("cbtn"),WHO=window.bhOpen?["See who gives the highest rate","/services#pricing"]:["Join the list to see who gives it","/community#member"];if(document.body.classList.contains("v-rates")){btn.textContent=full?"See the full table":WHO[0];btn.href=full?"#money":WHO[1]}
+else{btn.textContent=full?"See all banks and apps":WHO[0];btn.href=full?"/rates":WHO[1]}
 const at=B.at?new Date(B.at):null;$("cat").textContent=at&&best!=null?"Updated "+at.toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
 const c=B.pcash(),notes=[];
 if(best!=null&&!full)notes.push(send?`Worked out on a transfer of about ${B.cash({US:500,GB:400,CA:700,EU:500,AE:2000,SA:2000}[B.k])}, so other amounts are close, not exact.`:"Close, not exact.");
@@ -34,7 +34,7 @@ const L=$("loserows");if(L){let r=[];const v2=send?v:best||0;
 if(full&&live.length)r=live.map(a=>({n:a.n,v:gives(a,v2)})).sort((x,y)=>y.v-x.v);
 else if(h.high)r=[{n:"Highest rate today",v:v2*h.high}].concat(h.low?[{n:"Lowest rate today",v:v2*h.low}]:[]);
 const m=r.length?r[0].v-r[r.length-1].v:0;
-L.innerHTML=r.length?r.map((x,i)=>{const d=r[0].v-x.v;return i===0?`<div class="n-lrow"><div><span>${x.n}</span><em>Best today</em></div></div>`:`<div class="n-lrow"><div><span>${x.n}</span><span>${n0(d)} birr less</span></div><i style="width:${m?Math.max(1,(full?d/m*100:d/r[0].v*100)):0}%"></i></div>`}).join("")+(full?"":`<p class="n-small">${m?`The bar is the share of the best amount that is lost: ${(m/r[0].v*100).toFixed(1)}%. `:""}Members see every app and bank by name.</p>`):`<p class="n-small">${B.tried?"We have no rate to show right now. Please try again later.":"Loading today’s rates…"}</p>`}
+L.innerHTML=r.length?r.map((x,i)=>{const d=r[0].v-x.v;return i===0?`<div class="n-lrow"><div><span>${x.n}</span><em>Best today</em></div></div>`:`<div class="n-lrow"><div><span>${x.n}</span><span>${n0(d)} birr less</span></div><i style="width:${m?Math.max(1,(full?d/m*100:d/r[0].v*100)):0}%"></i></div>`}).join("")+(full?"":`<p class="n-small">${m?`The bar is the share of the best amount that is lost: ${(m/r[0].v*100).toFixed(1)}%. `:""}${window.bhOpen?"Members see":"When membership opens, members will see"} every app and bank by name.</p>`):`<p class="n-small">${B.tried?"We have no rate to show right now. Please try again later.":"Loading today’s rates…"}</p>`}
 if($("money"))B.setAmt(Math.round(send?v:best||0))};
 box.querySelectorAll(".n-seg button").forEach(b=>b.addEventListener("click",()=>{keep[dir]=num()||keep[dir];dir=b.dataset.dir;box.querySelectorAll(".n-seg button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));amt.value=pretty(keep[dir]);draw()}));
 /* commas while typing, keeping the cursor where it was */
@@ -67,7 +67,7 @@ $("gtabbtn").addEventListener("click",e=>{const o=$("gtab").hidden;$("gtab").hid
 let w=0;addEventListener("resize",()=>{clearTimeout(w);w=setTimeout(bhGraph,150)});bhGraph()}
 /* ---------- the three highest scored developers on the homepage ---------- */
 const nd=$("ndevs"),dv=$("devs");
-if(nd&&dv){nd.innerHTML=[...dv.querySelectorAll("button")].filter(b=>!/Not enough/.test(b.textContent)).slice(0,3).map(b=>`<a href="/v9/developers#ratings"><span>${b.querySelector("b").innerHTML}</span><b>${b.querySelector(".gr>span").textContent} / 100</b></a>`).join("")}
+if(nd&&dv){nd.innerHTML=[...dv.querySelectorAll("button")].filter(b=>!/Not enough/.test(b.textContent)).slice(0,3).map(b=>`<a href="/developers#ratings"><span>${b.querySelector("b").innerHTML}</span><b>${b.querySelector(".gr>span").textContent} / 100</b></a>`).join("")}
 /* ---------- news: say when an item is old, drop expired ones, add the news watch, filter by topic ---------- */
 const today=new Date().toISOString().slice(0,10),age=d=>(Date.parse(today)-Date.parse(d))/864e5;
 const mark=e=>{if(e.dataset.x&&e.dataset.x<today){if(!e.classList.contains("n-read")){e.remove();return}}if(age(e.dataset.d)>90&&!e.querySelector(".n-old")){const s=document.createElement("span");s.className="n-old";s.textContent="May be out of date";const h=e.querySelector("h2,h3");h?h.after(s):e.prepend(s)}};
@@ -90,9 +90,4 @@ if(side&&window.IntersectionObserver){const L=[...side.querySelectorAll('a[href^
 document.querySelectorAll("[data-simple]").forEach(b=>b.addEventListener("click",()=>{const l=document.querySelector(`#langs [data-lang="${b.dataset.simple}"]`);l&&l.click()}));
 /* the video shows its own controls once it plays */
 const cv=document.querySelector(".n-cover"),vd=document.querySelector("#vvideo video");if(cv&&vd)cv.addEventListener("click",()=>{vd.hidden=false});
-/* ---------- preview bar: see the site before and after payments open ---------- */
-const pb=$("nprev");if(pb){const st=()=>{const q=new URLSearchParams(location.search).get("paytest");if(q!==null)return q==="1"?"1":"0";try{return sessionStorage.getItem("paytest")==="1"?"1":"0"}catch(e){return"0"}};
-try{if(sessionStorage.getItem("noprev"))pb.hidden=true}catch(e){}
-pb.querySelectorAll("button").forEach(b=>{b.dataset.prev!=="x"&&b.setAttribute("aria-pressed",String(b.dataset.prev===st()));b.addEventListener("click",()=>{if(b.dataset.prev==="x"){pb.hidden=true;try{sessionStorage.setItem("noprev","1")}catch(e){}return}
-const u=new URL(location.href);u.searchParams.set("paytest",b.dataset.prev);location.href=u})})}
 })();
