@@ -454,10 +454,10 @@ window.bev=function(name,always){try{if(localStorage.getItem("bowner"))return;co
 const u="https://balager-counter.felleke.workers.dev/ev?e="+encodeURIComponent(name)+"&src="+encodeURIComponent(sessionStorage.getItem("bsrc")||"");
 if(navigator.sendBeacon)navigator.sendBeacon(u);else fetch(u,{method:"POST",keepalive:true,mode:"no-cors"})}catch(e){}};
 /* which page was opened (once per visit per page) */
-{const pg=(location.pathname.replace(/^\/|\.html$|\/$/g,"")||"home").split("/")[0];if(/^(home|index|rates|developers|guides|services|community|calendar|privacy)$/.test(pg))bev("page:"+(pg==="index"?"home":pg))}
+{const pg=(location.pathname.replace(/^\/|\.html$|\/$/g,"")||"home").split("/")[0];if(/^(home|index|rates|developers|guides|services|community|calendar|news|about|members|terms|privacy)$/.test(pg))bev("page:"+(pg==="index"?"home":pg))}
 (function(){
 if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){bev("sec:"+e.target.id);io.unobserve(e.target)}}),{threshold:.33});
-["money","problem","ratings","how","roadmap","verify","moving","ask","member","pricing","stories"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.hidden)io.observe(el)})}
+["money","problem","ratings","how","roadmap","verify","moving","ask","member","pricing","stories","silence","experience","share"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.hidden)io.observe(el)})}
 document.addEventListener("click",e=>{const t=e.target.closest("a,button");if(!t)return;
 if(t.classList.contains("getapp"))bev("get_app");
 else if(/digitalmofa\.com|eepoa\.org/.test(t.getAttribute("href")||""))bev("mofa");
