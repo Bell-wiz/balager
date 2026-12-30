@@ -50,7 +50,7 @@ P = {
    "Get things done back home, step by step", "Clear guides for paperwork, property and moving home: what to bring, where to go, and the mistakes to avoid.", "", "paper", checklist, []),
  "community": ("Community questions and membership · Balagerhub", "Ask Ethiopians abroad who have done it: sending money, buying property and paperwork at home. Share your experience and join Balagerhub.",
    "How did you do it?", "Ask people who have done it.", "", "photo", photo("x", "coffee-ceremony-800", "coffee-ceremony-1600", "A black jebena and small coffee cups on a wooden table, on fresh grass", "right", "60% 50%"),
-   [("#ask", "Ask a question"), ("#experience", "Share your experience"), ("#trip", 'Share your time back home <em class="n-new">New</em>'), ("#member", "Membership"), ("#inspector", "Recommend an inspector")]),
+   [("#trip", 'Share your time back home <em class="n-new">New</em>'), ("#ask", "Ask a question"), ("#experience", "Share your experience"), ("#member", "Membership"), ("#inspector", "Recommend an inspector")]),
  "calendar": ("Ethiopian calendar and date converter · Balagerhub ባላገር · holidays and fasting", "Today's Ethiopian date, a two-way Ethiopian-Gregorian date converter, public holidays and Orthodox fasting seasons, so you can plan visits, calls and paperwork in Ethiopia.",
    'Holidays and fasting, at a glance', '<span lang="am">የኢትዮጵያ ዘመን አቆጣጠር</span>', "", "photo", AVENUE, [("#calendar", "Calendar"), ("#convert", "Change a date")]),
  "news": ("What’s new · checked news for Ethiopians abroad · Balagerhub", "Checked news for Ethiopians abroad: money, property, documents and travel, each with its source.",
