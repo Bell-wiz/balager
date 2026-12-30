@@ -8,7 +8,7 @@
 // POST /rates/feed -> bank and bureau rates, sent every 3 hours by our own GitHub Action (.github/workflows/boa-rate.yml)
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2026-12-29 · members-only rates"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2026-12-30 · members-only rates"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -225,7 +225,7 @@ async function ratesAdmin(request, env) {
 }
 
 // ---------- analytics in D1 ----------
-const SECTIONS = { money: "Exchange rates", problem: "The problem", ratings: "Developer ratings", how: "How it works", roadmap: "Checklist", verify: "How we check", moving: "Moving home", ask: "Community", member: "Be a member", pricing: "Our services", stories: "Real stories", buyhome: "Buying a home guide", poa: "Power of attorney guide", contract: "Contract review", visit: "Site visits", home: "Home & family services", request: "Request a service", silence: "Don’t suffer in silence", experience: "Share your experience (any)", share: "Share your experience (developers)" };
+const SECTIONS = { money: "Exchange rates", problem: "The problem", ratings: "Developer ratings", how: "How it works", roadmap: "Checklist", verify: "How we check", moving: "Moving home", ask: "Community", member: "Be a member", pricing: "Our services", stories: "Real stories", buyhome: "Buying a home guide", poa: "Power of attorney guide", contract: "Contract review", visit: "Site visits", home: "Home & family services", request: "Request a service", silence: "Don’t suffer in silence", experience: "Share your experience (any)", share: "Share your experience (developers)", trip: "Share your time back home" };
 const ACTIONS = { get_app: "Clicked “Get the app” (money apps)", mofa: "Opened Digital MoFA", member_btn: "Clicked “Be a member”", selam_open: "Opened Selam", selam_ai: "Got an AI answer from Selam", news_open: "Opened What’s new", install: "Installed / install button", simple_mode: "Opened Simple mode", tab_ethiopia: "Switched to “In Ethiopia” rates", member_popup: "Saw the membership pop-up", member_popup_join: "Joined from the membership pop-up", pay_month: "Clicked “$7.99 a month”", pay_year: "Clicked “$79 a year”", member_signin: "Asked for a member sign-in link" };
 const PAGES = { home: "Home", rates: "Rates", developers: "Developers", guides: "Guides", services: "Services", community: "Community", calendar: "Calendar", members: "Members’ page", news: "News", about: "About", terms: "Terms", privacy: "Privacy" }; // page opened, counted once per visit
 const CONVERSIONS = { join_member: "Joined membership waiting list", join_services: "Requested a service", buyer_story: "Sent an experience", ask_question: "Asked a community question" };
@@ -349,7 +349,7 @@ ${extra}${srcTable(d).replace("Where visitors came from", "Where visitors came f
 // ---------- Shared experiences (forms at /developers#share and /community#experience; "dev" holds the developer, or the topic and a name) ----------
 // Stored in the same KV namespace: "sub:<id>" (JSON) and "file:<id>:<n>" (the uploaded contract or photo).
 // Read them at /inbox?key=YOUR_ADMIN_KEY  (ADMIN_KEY is a secret set in the Cloudflare dashboard).
-const MAX_FILES = 3, MAX_FILE = 8 * 1024 * 1024;
+const MAX_FILES = 5, MAX_FILE = 8 * 1024 * 1024;
 const OK_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -693,7 +693,7 @@ https://balager-counter.felleke.workers.dev/inbox
 `;
   const job = sendMail(env, `New experience: ${rec.dev}`, alert).catch(e => console.log("email failed:", e.message));
   if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
-  return j({ ok: true });
+  return j({ ok: true, files: rec.files.length });
 }
 
 async function inbox(request, url, env, ctx) {

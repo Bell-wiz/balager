@@ -77,3 +77,7 @@ url: /
 ## How do I share my experience or warn others?
 Use the Share your experience form on the Community page. It takes any experience, good or bad: a real estate developer, a broker or seller, a lawyer or agent, sending money or banks, paperwork and offices, customs and shipping, renting or building, or something else. You can attach documents, and you choose whether it is published with your first name and city, anonymously, or kept private. A person at Balager checks it before anything is published, and anyone named has the right to reply.
 url: /community#experience
+
+## Can I share a trip or time back home?
+Yes. The Share your time back home form on the Community page is for good moments in Ethiopia: travel, food and coffee, music and culture, family and holidays, nature and hiking, or getting around. Add a title, your story and up to 5 photos, and say if you would recommend it. You can appear with your first name or stay anonymous. A person reads every story before it goes live, and removes phone numbers and addresses.
+url: /community#trip

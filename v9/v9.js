@@ -106,4 +106,35 @@ if(r.ok&&j.ok){ef.reset();pick("etopic");pick("ehow");pick("epub",$("epub").last
 else msg.textContent=j.error||"Sorry, it didn’t go through. Please try again, or email hello@balagerhub.com."}
 catch(x){msg.textContent="Sorry, it didn’t go through (no connection?). Please try again, or email hello@balagerhub.com."}
 btn.disabled=false})}
+/* ---------- share your time back home (Community page), with a live preview. Goes to the same private inbox ---------- */
+const tf=$("tform");if(tf){
+const kids=id=>[...$(id).children],idx=id=>kids(id).findIndex(b=>b.getAttribute("aria-pressed")==="true"),lab=id=>kids(id)[idx(id)].textContent,set=(id,b)=>kids(id).forEach(x=>x.setAttribute("aria-pressed",String(x===b))),val=id=>$(id).value.trim();
+let url="";
+const show=()=>{const named=idx("tmode")===0,nm=val("tname"),ini=nm?nm.split(/\s+/).map(w=>[...w][0]).join("").slice(0,2).toUpperCase():"ባ",c=kids("tcirc")[idx("tcirc")],av=$("pav");
+$("tnamed").hidden=!named;$("tanon").hidden=named;kids("tcirc").forEach(b=>b.textContent=ini);
+av.style.cssText=named?`background:${c.style.background};color:${c.style.color};border-color:${c.style.borderColor}`:"background:var(--soft);color:var(--mute);border-color:var(--line)";
+if(named)av.textContent=ini;else av.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
+$("pname").textContent=named?nm||"Your name":"Anonymous";$("pmeta").textContent=[named&&val("tcity")?"Lives in "+val("tcity"):"",val("tplace")?"Visited "+val("tplace"):"","Just now"].filter(Boolean).join(" · ");
+$("pkind").textContent=lab("tkind");$("prec").textContent="Recommends: "+lab("trec");$("ptitle").textContent=val("ttitle")||"Your title appears here";
+$("pstory").textContent=val("tstory")||"Start typing your story and it appears here…";$("pstory").classList.toggle("tempty",!val("tstory"))};
+const pic=()=>{if(url)URL.revokeObjectURL(url);const f=$("tfiles").files[0],n=$("tfiles").files.length;url=f?URL.createObjectURL(f):"";$("pph").style.backgroundImage=url?`url("${url}")`:"";$("pph").textContent=url?"":"Your first photo";$("tfnote").textContent=n>5?"Please choose up to 5 photos.":"Places, food, family moments"};
+["tkind","trec","tmode","tcirc"].forEach(id=>$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(b){set(id,b);show()}}));tf.addEventListener("input",show);$("tfiles").addEventListener("change",pic);show();
+/* photos are made smaller here, which also removes the place and time hidden inside phone photos; one the browser can't read is sent as it is */
+const small=async f=>{try{const i=await createImageBitmap(f,{imageOrientation:"from-image"}),k=Math.min(1,2000/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,"image/jpeg",.86));return b?new File([b],f.name.replace(/\.\w+$/,"")+".jpg",{type:"image/jpeg"}):f}catch(e){return f}};
+tf.addEventListener("submit",async e=>{e.preventDefault();const msg=$("tmsg"),btn=tf.querySelector("button[type=submit]"),named=idx("tmode")===0,no=(t,id)=>{msg.textContent=t;$(id).focus()};
+if(!val("ttitle"))return no("Please give your story a title.","ttitle");if(val("tstory").length<10)return no("Please write a few words about your trip.","tstory");
+if(named&&!val("tname"))return no("Please add your first name, or choose Anonymous.","tname");if($("tfiles").files.length>5)return no("Please choose up to 5 photos.","tfiles");
+if(!$("tok").checked)return no("Please tick the box so we may publish your story.","tok");
+btn.disabled=true;msg.textContent=$("tfiles").files.length?"Sending your story and photos…":"Sending…";
+const files=[];for(const f of $("tfiles").files)files.push(await small(f));
+if(files.some(f=>f.size>8*1024*1024)){btn.disabled=false;return no("Each photo must be 8 MB or smaller.","tfiles")}
+const send=async(story,list)=>{const fd=new FormData();fd.set("dev","Time back home: "+lab("tkind"));fd.set("site",val("tplace"));fd.set("status",($("twhen").value?"When: "+$("twhen").value+" · ":"")+"Recommends: "+lab("trec"));fd.set("story",story);
+fd.set("name",named?val("tname"):"");fd.set("city",named?val("tcity"):"");fd.set("publish",named?"Yes, with my first name":"Yes, anonymously");fd.set("website",$("thp").value);list.forEach(f=>fd.append("files",f));
+const r=await bhPost("submit",fd),j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw Object.assign(new Error,{said:j.error||"Sorry, it didn’t go through. Please try again, or email hello@balagerhub.com."});return j};
+try{const j=await send(val("ttitle")+"\n\n"+val("tstory")+(named?"\n\n(Profile circle: "+kids("tcirc")[idx("tcirc")].getAttribute("aria-label")+")":""),files);
+/* the worker before 30 Dec 2026 keeps only the first 3 files and doesn't say how many it kept: send the others in a second message */
+const kept=j.files==null?3:j.files;let lost=false;if(files.length>kept)try{await send("More photos for: "+val("ttitle"),files.slice(kept))}catch(x){lost=true}
+tf.reset();["tkind","trec","tmode","tcirc"].forEach(id=>set(id,kids(id)[0]));pic();show();window.bev&&bev("buyer_story",1);msg.innerHTML="<b>Thank you. Your story reached us.</b> We’ll read it before it goes live."+(lost?" Some photos didn’t arrive. You can email them to hello@balagerhub.com.":"")}
+catch(x){msg.textContent=x.said||"Sorry, it didn’t go through (no connection?). Please try again, or email hello@balagerhub.com."}
+btn.disabled=false})}
 })();
