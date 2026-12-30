@@ -1,15 +1,60 @@
-<section class="v-band" id="tripwall" hidden><div class="wrap">
-<h2 class="v-h3">Time back home, from the community</h2>
+<section class="v-band" id="tripwall"><div class="wrap">
+<div class="sthead"><div><h2>Stories from home</h2>
+<p class="v-sub">Real experiences from Ethiopians abroad. Read, learn, then share yours.</p></div>
+<a class="btn" href="#share-story">+ Share your story</a></div>
+<div class="qtopics" id="tfilter" role="group" aria-label="Show"><button type="button" aria-pressed="true" data-f="">All</button><button type="button" aria-pressed="false" data-f="trip">Time back home</button><button type="button" aria-pressed="false" data-f="exp">Experiences</button></div>
 <div class="twall" id="twall"></div>
-<p class="n-acts"><button type="button" class="btn ghost" id="tmore" hidden>Show more stories</button><a href="#trip">Share yours</a></p>
+<p class="stnone" id="tnone" role="status">Loading stories…</p>
+<p class="n-acts"><button type="button" class="btn ghost" id="tmore" hidden>Show more stories</button></p>
 </div></section>
-<section class="v-band" id="trip"><div class="wrap tripgrid">
+<section class="v-band" id="share-story"><div class="wrap">
+<h2>What would you like to share?</h2>
+<div class="stpick" id="stpick" role="group" aria-label="What would you like to share?">
+<button type="button" aria-pressed="false" data-open="experience"><b>An experience to warn or help others</b><span>A developer, broker, lawyer, bank or office</span></button>
+<button type="button" aria-pressed="false" data-open="trip"><b>Your time back home</b><span>Travel, food, music, family and places you loved</span></button>
+</div>
+<div class="tripgrid" id="stforms" hidden>
+<div>
+<div id="experience" hidden>
+<form class="qform" id="eform">
+<h3 class="v-h3">Share your experience</h3>
+<p class="v-sub">Don’t suffer in silence. Good or bad, your story saves others from the same mistake.</p>
+<label id="etopicl">What is it about?</label>
+<div class="qtopics" id="etopic" role="group" aria-labelledby="etopicl"><button type="button" aria-pressed="false">Real estate developer</button><button type="button" aria-pressed="false">Broker or seller</button><button type="button" aria-pressed="false">Lawyer or agent</button><button type="button" aria-pressed="false">Sending money or banks</button><button type="button" aria-pressed="false">Paperwork and offices</button><button type="button" aria-pressed="false">Customs and shipping</button><button type="button" aria-pressed="false">Renting or building</button><button type="button" aria-pressed="false">Something else</button></div>
+<label for="ewho">Person, company or office (optional)</label>
+<input id="ewho" type="text" maxlength="80" placeholder="Who was it with?">
+<label id="ehowl">How did it go?</label>
+<div class="qtopics" id="ehow" role="group" aria-labelledby="ehowl"><button type="button" aria-pressed="false">Good</button><button type="button" aria-pressed="false">Bad</button><button type="button" aria-pressed="false">Mixed</button><button type="button" aria-pressed="false">Not finished yet</button></div>
+<label for="etext">What happened?</label>
+<textarea id="etext" rows="5" style="min-height:130px" required maxlength="6000" placeholder="What you needed, what happened, and what you would tell someone else…"></textarea>
+<div class="wishbox"><label for="ewish">What I wish I had known before</label>
+<p id="ewishn">The mistake you didn’t see coming, so others can avoid it.</p>
+<textarea id="ewish" rows="3" maxlength="1500" aria-describedby="ewishn"></textarea></div>
+<label for="efiles">Attach a document or photo (optional)</label>
+<input id="efiles" type="file" accept="application/pdf,image/*" multiple class="xfile">
+<div class="small" style="margin-top:-6px">PDF or photos, up to 3 files, 8 MB each. Only Balager staff can see them; they are never published.</div>
+<label id="emodel">How you appear</label>
+<div class="qtopics" id="emode" role="group" aria-labelledby="emodel"><button type="button" aria-pressed="false">With my first name and city</button><button type="button" aria-pressed="false">Anonymously</button><button type="button" aria-pressed="false">Keep it private</button></div>
+<div id="enamed" hidden><div class="qrow"><div><label for="ename">First name</label><input id="ename" type="text" maxlength="60" autocomplete="given-name" placeholder="e.g. Meron"></div><div><label for="ecity">Where you live <span class="topt">(optional)</span></label><input id="ecity" type="text" maxlength="80" placeholder="e.g. Toronto"></div></div>
+<label id="ecircl">Pick your profile circle</label>
+<div class="tavs" id="ecirc" role="group" aria-labelledby="ecircl"><button type="button" class="tav" aria-label="Gold on black" aria-pressed="true" style="background:#141814;color:#f5c542;border-color:#141814">ባ</button><button type="button" class="tav" aria-label="Black on gold" aria-pressed="false" style="background:#f5c542;color:#141814;border-color:#f5c542">ባ</button><button type="button" class="tav" aria-label="Green" aria-pressed="false" style="background:#34d399;color:#141814;border-color:#34d399">ባ</button><button type="button" class="tav" aria-label="Clay" aria-pressed="false" style="background:#e07a5f;color:#141814;border-color:#e07a5f">ባ</button><button type="button" class="tav" aria-label="Blue" aria-pressed="false" style="background:#6b9bf2;color:#141814;border-color:#6b9bf2">ባ</button><button type="button" class="tav" aria-label="Cream" aria-pressed="false" style="background:#f2f1ec;color:#141814;border-color:#b9bcb6">ባ</button></div></div>
+<p class="small" id="eanon" hidden>Your name is not shown. Your story appears with a plain grey circle.</p>
+<p class="small" id="epriv" hidden>Only the Balagerhub team reads it. Nothing is published.</p>
+<label for="econtact">Email or WhatsApp <span class="topt">(optional, never published)</span></label>
+<input id="econtact" type="text" maxlength="160" autocomplete="email" placeholder="So we can tell you when it’s live">
+<label class="qconsent"><input id="eok" type="checkbox"><span id="eoktext">You may publish my story on Balagerhub in the way I chose. I can ask to remove it at any time.</span></label>
+<input type="text" id="ehp" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
+<button class="btn" type="submit">Share my story</button>
+<div class="small" id="emsg" role="status"></div>
+</form>
+</div>
+<div id="trip" hidden>
 <form class="qform" id="tform">
-<h2 class="v-h3">Share your time back home</h2>
+<h3 class="v-h3">Your time back home</h3>
 <p class="v-sub">A weekend in Arba Minch with the kids, a night of music at Fendika, the best coffee you had. Tell the community what you loved.</p>
 <label id="tkindl">What was it?</label>
 <div class="qtopics" id="tkind" role="group" aria-labelledby="tkindl"><button type="button" aria-pressed="true">Travel in Ethiopia</button><button type="button" aria-pressed="false">Food &amp; coffee</button><button type="button" aria-pressed="false">Music &amp; culture</button><button type="button" aria-pressed="false">Family &amp; holidays</button><button type="button" aria-pressed="false">Nature &amp; hiking</button><button type="button" aria-pressed="false">Getting around</button><button type="button" aria-pressed="false">Something else</button></div>
-<div class="qrow"><div><label for="tplace">Where?</label><input id="tplace" type="text" maxlength="100" placeholder="e.g. Arba Minch"></div><div><label for="twhen">When?</label><input id="twhen" type="month"></div></div>
+<div class="qrow"><div><label for="tplace">Where?</label><input id="tplace" type="text" maxlength="100" placeholder="e.g. Arba Minch"></div><div><label for="twhen">When?</label><input id="twhen" type="month" placeholder="YYYY-MM, e.g. 2026-10" pattern="[0-9]{4}-[0-9]{2}" title="Year and month, like 2026-10"></div></div>
 <label for="ttitle">Give it a title</label>
 <input id="ttitle" type="text" maxlength="120" required placeholder="e.g. A weekend in Arba Minch with my kids">
 <label for="tstory">Your story</label>
@@ -19,26 +64,38 @@
 <div class="small" id="tfnote" style="margin-top:-6px">Places, food, family moments</div>
 <label id="trecl">Would you recommend it?</label>
 <div class="qtopics" id="trec" role="group" aria-labelledby="trecl"><button type="button" aria-pressed="true">Yes, go!</button><button type="button" aria-pressed="false">Maybe</button><button type="button" aria-pressed="false">Not really</button></div>
-<label id="tmodel">How do you want to appear?</label>
-<div class="qtopics" id="tmode" role="group" aria-labelledby="tmodel"><button type="button" aria-pressed="true">With my name</button><button type="button" aria-pressed="false">Anonymous</button></div>
+<label id="tmodel">How you appear</label>
+<div class="qtopics" id="tmode" role="group" aria-labelledby="tmodel"><button type="button" aria-pressed="true">With my first name</button><button type="button" aria-pressed="false">Anonymously</button></div>
 <div id="tnamed"><div class="qrow"><div><label for="tname">First name</label><input id="tname" type="text" maxlength="60" autocomplete="given-name" placeholder="e.g. Meron"></div><div><label for="tcity">Where you live <span class="topt">(optional)</span></label><input id="tcity" type="text" maxlength="80" placeholder="e.g. Toronto"></div></div>
 <label id="tcircl">Pick your profile circle</label>
 <div class="tavs" id="tcirc" role="group" aria-labelledby="tcircl"><button type="button" class="tav" aria-label="Gold on black" aria-pressed="true" style="background:#141814;color:#f5c542;border-color:#141814">ባ</button><button type="button" class="tav" aria-label="Black on gold" aria-pressed="false" style="background:#f5c542;color:#141814;border-color:#f5c542">ባ</button><button type="button" class="tav" aria-label="Green" aria-pressed="false" style="background:#34d399;color:#141814;border-color:#34d399">ባ</button><button type="button" class="tav" aria-label="Clay" aria-pressed="false" style="background:#e07a5f;color:#141814;border-color:#e07a5f">ባ</button><button type="button" class="tav" aria-label="Blue" aria-pressed="false" style="background:#6b9bf2;color:#141814;border-color:#6b9bf2">ባ</button><button type="button" class="tav" aria-label="Cream" aria-pressed="false" style="background:#f2f1ec;color:#141814;border-color:#b9bcb6">ባ</button></div></div>
-<p class="small" id="tanon" hidden>Your name is not shown. Your story appears with a plain circle.</p>
+<p class="small" id="tanon" hidden>Your name is not shown. Your story appears with a plain grey circle.</p>
+<label for="tcontact">Email or WhatsApp <span class="topt">(optional, never published)</span></label>
+<input id="tcontact" type="text" maxlength="160" autocomplete="email" placeholder="So we can tell you when it’s live">
 <label class="qconsent"><input id="tok" type="checkbox"><span>You may publish my story and photos on Balagerhub. I can ask to remove them at any time.</span></label>
 <input type="text" id="thp" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
 <button class="btn" type="submit">Share my story</button>
 <div class="small" id="tmsg" role="status"></div>
 </form>
+</div>
+</div>
 <aside class="tripside">
 <h3>How your story will look</h3>
 <article class="tcard"><div class="tph" id="pph">Your first photo</div><div class="tcb">
 <div class="twho"><span class="tav" id="pav">ባ</span><div><b id="pname">Your name</b><small id="pmeta">Just now</small></div></div>
-<div class="ttags"><span id="pkind">Travel in Ethiopia</span><span id="prec">Recommends: Yes, go!</span></div>
-<h4 id="ptitle">Your title appears here</h4><p id="pstory" class="tempty">Start typing your story and it appears here…</p>
+<div class="ttags"><span id="pkind">Travel in Ethiopia</span><span id="prec" hidden>Recommends: Yes, go!</span></div>
+<h4 id="ptitle">Your title appears here</h4><p id="pstory" class="tempty">Start typing your story and it appears here…</p><div class="twish" id="pwish" hidden></div>
 </div></article>
-<p class="small">We read every story before it goes live. Phone numbers and addresses are removed.</p>
+<p class="small" id="ppriv" hidden>You chose to keep this private, so nothing appears on the site.</p>
+<div class="stnext"><h3>What happens next</h3>
+<div id="nexte" hidden><ol><li>Your story reaches a real person at Balagerhub, privately.</li><li>We check it before anything is published, and never publish a claim we can’t support.</li><li>Any person or company named has the right to reply.</li><li>We publish it only in the way you choose.</li></ol>
+<p class="small" style="margin-top:14px">Bought from a real estate developer? The <a href="/developers#share">developer form</a> asks a few more questions, so your story can count toward their score.</p>
+<p class="small" style="margin-top:14px">Ask us any time to delete what you sent: hello@balagerhub.com.</p>
+</div>
+<div id="nextt" hidden><ol><li>The Balagerhub team reads your story first.</li><li>We take out phone numbers and addresses.</li><li>We publish it here, in the way you chose.</li><li>If you left an email or WhatsApp, we tell you when it’s live.</li></ol></div>
+</div>
 </aside>
+</div>
 </div></section>
 <section class="v-band" id="ask"><div class="wrap v-two">
 <form class="qform" id="qform">
@@ -58,37 +115,6 @@
 <p class="small" style="margin:6px 0 0">The first advisor-checked answers will appear here. Until then:</p>
 <ol><li>Your question reaches a real person at hello@balagerhub.com.</li><li>People who have done it, and an advisor, answer it.</li><li>The checked answer is published here for everyone, and you get it by email.</li></ol>
 <p class="small" style="margin-top:14px">Need an answer now? Try <a href="/guides#how">How it works</a>, the <a href="/guides#roadmap">checklists</a>, or ask Selam.</p>
-</div>
-</div></section>
-<section class="v-band" id="experience"><div class="wrap v-two">
-<form class="qform" id="eform">
-<h2 class="v-h3">Share your experience</h2>
-<p class="v-sub">Don’t suffer in silence. Good or bad, your story saves others from the same mistake.</p>
-<label id="etopicl">What is it about?</label>
-<div class="qtopics" id="etopic" role="group" aria-labelledby="etopicl"><button type="button" aria-pressed="false">Real estate developer</button><button type="button" aria-pressed="false">Broker or seller</button><button type="button" aria-pressed="false">Lawyer or agent</button><button type="button" aria-pressed="false">Sending money or banks</button><button type="button" aria-pressed="false">Paperwork and offices</button><button type="button" aria-pressed="false">Customs and shipping</button><button type="button" aria-pressed="false">Renting or building</button><button type="button" aria-pressed="false">Something else</button></div>
-<label for="ewho">Person, company or office (optional)</label>
-<input id="ewho" type="text" maxlength="80" placeholder="Who was it with?">
-<label id="ehowl">How did it go?</label>
-<div class="qtopics" id="ehow" role="group" aria-labelledby="ehowl"><button type="button" aria-pressed="false">Good</button><button type="button" aria-pressed="false">Bad</button><button type="button" aria-pressed="false">Mixed</button><button type="button" aria-pressed="false">Not finished yet</button></div>
-<label for="etext">What happened?</label>
-<textarea id="etext" rows="5" style="min-height:130px" required maxlength="6000" placeholder="What you needed, what happened, and what you would tell someone else…"></textarea>
-<label for="efiles">Attach a document or photo (optional)</label>
-<input id="efiles" type="file" accept="application/pdf,image/*" multiple class="xfile">
-<div class="small" style="margin-top:-6px">PDF or photos, up to 3 files, 8 MB each. Only Balager staff can see them; they are never published.</div>
-<label for="econtact">Email or WhatsApp (optional, never published)</label>
-<input id="econtact" type="text" autocomplete="email" placeholder="So we can follow up">
-<input type="text" id="ehp" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
-<div class="qrow"><div><label for="ename">First name (optional)</label><input id="ename" type="text" autocomplete="given-name"></div><div><label for="ecity">City where you live (optional)</label><input id="ecity" type="text" placeholder="Toronto"></div></div>
-<label id="epubl">May we publish it?</label>
-<div class="qtopics" id="epub" role="group" aria-labelledby="epubl"><button type="button" aria-pressed="false">Yes, with my first name and city</button><button type="button" aria-pressed="false">Yes, anonymously</button><button type="button" aria-pressed="true">No, keep it private</button></div>
-<button class="btn" type="submit">Send my experience</button>
-<div class="small" id="emsg" role="status"></div>
-</form>
-<div class="qempty">
-<h3>What happens next</h3>
-<ol><li>Your story reaches a real person at Balager, privately.</li><li>We check it before anything is published, and never publish a claim we can’t support.</li><li>Any person or company named has the right to reply.</li><li>We publish it only in the way you choose.</li></ol>
-<p class="small" style="margin-top:14px">Bought from a real estate developer? The <a href="/developers#share">developer form</a> asks a few more questions, so your story can count toward their score.</p>
-<p class="small" style="margin-top:14px">Ask us any time to delete what you sent: hello@balagerhub.com.</p>
 </div>
 </div></section>
 <section class="v-band v-soft" id="memberband"><div class="wrap v-two">
