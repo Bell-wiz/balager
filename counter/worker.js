@@ -4,10 +4,10 @@
 // GET /hit?new=1   -> the same, and also counts a new unique visitor (first visit ever on that browser)
 // GET /hit?src=X   -> also tallies where the visit came from (Telegram, WhatsApp, Facebook, Google...)
 // GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe) by sender's country, cached for an hour
-// GET /trips       -> trip stories you approved on /inbox, for the Community page (/trip-photo?id=&n= gives their photos)
+// GET /trips       -> trip stories you approved on /inbox, for the Community page; ?all=1 adds approved experiences (/trip-photo?id=&n= gives the photos)
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2026-12-30 · approve trip stories"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2026-12-30 · approve experiences, tell the sender"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -256,6 +256,7 @@ async function db(env) {
     try { await env.DB.prepare("ALTER TABLE members ADD COLUMN services INTEGER DEFAULT 0").run(); } catch (e) {} // already there
     try { await env.DB.prepare("ALTER TABLE members ADD COLUMN wants TEXT DEFAULT ''").run(); } catch (e) {} // which services they asked for
     try { await env.DB.prepare("ALTER TABLE members ADD COLUMN confirmed INTEGER").run(); } catch (e) {} // 1 confirmed their email, 0 asked and waiting, empty = never asked
+    try { await env.DB.prepare("ALTER TABLE submissions ADD COLUMN told TEXT").run(); } catch (e) {} // "sent" or "failed": the email that says a story is live
     await env.DB.prepare(COUNTS_SCHEMA).run(); await env.DB.batch([PAYERS_SCHEMA, MPOSTS_SCHEMA, MMAIL_SCHEMA, MPREFS_SCHEMA, STORIES_SCHEMA].map(q => env.DB.prepare(q)));
     schemaReady = true; }
   return env.DB;
@@ -273,9 +274,12 @@ async function allSubs(env) {
   return out;
 }
 
-// ---------- Trip stories ("Share your time back home", /community#trip): approved on /inbox, shown to everyone by GET /trips ----------
+// ---------- Stories from home (/community): trips (#trip) and experiences (#experience), approved on /inbox, shown to everyone by GET /trips ----------
 const TRIP = "Time back home: ", CIRCLES = ["Gold on black", "Black on gold", "Green", "Clay", "Blue", "Cream"];
-const isTrip = r => String(r.dev || "").startsWith(TRIP), mayPublish = r => isTrip(r) && /^Yes/.test(r.publish || ""), isAnon = r => /anonym/i.test(r.publish || "");
+// An experience from the Community page: "topic" or "topic: who". Who it was with stays private. Buyer stories from /developers#share are not in this list.
+const EXPS = ["Real estate developer", "Broker or seller", "Lawyer or agent", "Sending money or banks", "Paperwork and offices", "Customs and shipping", "Renting or building", "Something else"];
+const isTrip = r => String(r.dev || "").startsWith(TRIP), expTopic = r => EXPS.find(t => r.dev === t || String(r.dev || "").startsWith(t + ": ")) || "";
+const mayPublish = r => (isTrip(r) || !!expTopic(r)) && /^Yes/.test(r.publish || ""), isAnon = r => /anonym/i.test(r.publish || "");
 const okPhoto = f => f && f.type === "image/jpeg"; // the form turns photos into JPEG; anything else (HEIC, PDF) is not shown on the site
 async function stories(env) {
   const D = await db(env);
@@ -294,21 +298,47 @@ async function unpublish(env, id) {
 }
 // What the sender typed, split into the parts of the story card. It is only the starting text of the approve form.
 function tripDraft(r) {
-  const [title, ...rest] = String(r.story || "").replace(/\r\n?/g, "\n").split("\n\n"), body = rest.join("\n\n"), c = body.match(/\n*\(Profile circle: ([^)]+)\)\s*$/);
+  const text = String(r.story || "").replace(/\r\n?/g, "\n"), [first, ...rest] = text.split("\n\n"), trip = isTrip(r), title = trip ? first : "", body = trip ? rest.join("\n\n") : text, c = body.match(/\n*\(Profile circle: ([^)]+)\)\s*$/);
   return { title, story: (c ? body.slice(0, c.index) : body).trim(), circle: c && CIRCLES.includes(c[1]) ? c[1] : CIRCLES[0],
     when: ((r.status || "").match(/When: (\d{4}-\d{2})/) || [])[1] || "", rec: ((r.status || "").match(/Recommends: (.+)$/) || [])[1] || "",
-    place: r.site || "", name: isAnon(r) ? "" : r.name || "", city: isAnon(r) ? "" : r.city || "", photos: (r.files || []).map((f, n) => okPhoto(f) ? n : -1).filter(n => n >= 0) };
+    place: r.site || "", name: isAnon(r) ? "" : r.name || "", city: isAnon(r) ? "" : r.city || "", photos: trip ? (r.files || []).map((f, n) => okPhoto(f) ? n : -1).filter(n => n >= 0) : [] };
+}
+const mailOf = r => ((r.contact || "").match(/[^\s@<>,;:()"]+@[^\s@<>,;:()"]+\.[A-Za-z]{2,}/) || [""])[0];
+// Tells the sender, once, that their story is live. Marked first, so pressing the button twice can't send two emails; a failed one is tried again at the next save.
+async function tellSender(env, r, title) {
+  const to = mailOf(r); if (!to) return;
+  const D = await db(env), set = async v => { if (D) await D.prepare("UPDATE submissions SET told = ? WHERE id = ?").bind(v, r.id).run(); else { const { id, ...x } = r; await env.COUNTER.put("sub:" + id, JSON.stringify({ ...x, told: v })); } };
+  if (D) { const q = await D.prepare("UPDATE submissions SET told = 'sent' WHERE id = ? AND (told IS NULL OR told <> 'sent')").bind(r.id).run(); if (!q.meta.changes) return; } else await set("sent");
+  const text = `Selam${!isAnon(r) && r.name ? " " + r.name.split(/\s+/)[0] : ""},
+
+Thank you for sharing your story. It is now live on Balagerhub:
+"${title}"
+
+Read it here: https://balagerhub.com/community
+
+To change it or take it off the site, reply to this email.
+
+The Balagerhub team`;
+  try { if ((await sendMail(env, "Your story is live on Balagerhub", text, to, "Balagerhub")) !== "sent") throw new Error("email not set up"); }
+  catch (e) { console.log("story email failed:", e.message); await set("failed"); }
+}
+function toldNote(r, live) {
+  const to = mailOf(r), c = (r.contact || "").trim();
+  if (!live) return to ? `When you approve it, ${esc(to)} gets an email that it is live.` : c ? `No email address: once it is live, please tell them yourself at ${esc(c)}.` : "They left no email or WhatsApp, so they can't be told when it is live.";
+  if (to) return r.told === "sent" ? `✓ ${esc(to)} was told by email that it is live.` : r.told === "failed" ? `<b style="color:#ffb08a">The email to ${esc(to)} didn't go out.</b> Press "Save the changes" to try again.` : "";
+  return c ? `No email address: please tell them yourself at ${esc(c)} that it is live.` : "";
 }
 function approveForm(r, live) {
-  if (!isTrip(r)) return "";
+  const trip = isTrip(r);
+  if (!trip && !expTopic(r)) return "";
   if (!mayPublish(r)) return "<p><small>The sender did not allow publishing.</small></p>";
-  const v = live || tripDraft(r), i = (k, l, max) => `<label class="af">${l}<input name="${k}" maxlength="${max}" value="${esc(v[k])}"></label>`;
-  const pics = (r.files || []).map((f, n) => okPhoto(f) ? `<label class="ap"><img src="/inbox/file?id=${esc(r.id)}&n=${n}" alt="" loading="lazy"><input type="checkbox" name="photo" value="${n}"${v.photos.includes(n) ? " checked" : ""}> Show</label>` : "").join("");
-  const skipped = (r.files || []).filter(f => !okPhoto(f)).length;
+  const v = live || tripDraft(r), i = (k, l, max, req) => `<label class="af">${l}<input name="${k}" maxlength="${max}" value="${esc(v[k])}"${req ? " required" : ""}></label>`, told = toldNote(r, live);
+  const pics = (trip ? r.files || [] : []).map((f, n) => okPhoto(f) ? `<label class="ap"><img src="/inbox/file?id=${esc(r.id)}&n=${n}" alt="" loading="lazy"><input type="checkbox" name="photo" value="${n}"${v.photos.includes(n) ? " checked" : ""}> Show</label>` : "").join("");
+  const skipped = trip ? (r.files || []).filter(f => !okPhoto(f)).length : 0;
   return `<details class="appr"${live ? "" : " open"}><summary>${live ? '<b style="color:#34d399">✓ On the site</b> · change it or take it off' : "<b>Approve for the Community page</b>"}</summary>
 <form method="post" action="/inbox/story"><input type="hidden" name="id" value="${esc(r.id)}">
-<p><small>Check it first: take out phone numbers, addresses and other people's private details. ${isAnon(r) ? "The sender chose to stay anonymous, so no name is shown." : ""}</small></p>
-${i("title", "Title", 120)}<label class="af">Story<textarea name="story" rows="8" maxlength="6000">${esc(v.story)}</textarea></label>${i("place", "Place", 100)}${isAnon(r) ? "" : i("name", "First name", 60) + i("city", "Lives in", 80)}
+<p><small>Check it first: take out phone numbers, addresses and other people's private details. ${isAnon(r) ? "The sender chose to stay anonymous, so no name is shown." : ""}${trip ? "" : " Write a short title. Who it was with and the attached files are not shown on the site. Anyone named in the text has the right to reply first."}</small></p>${told ? `<p><small>${told}</small></p>` : ""}
+${i("title", "Title", 120, !trip)}<label class="af">Story<textarea name="story" rows="8" maxlength="6000">${esc(v.story)}</textarea></label>${trip ? i("place", "Place", 100) : ""}${isAnon(r) ? "" : i("name", "First name", 60) + i("city", "Lives in", 80)}
 ${pics ? `<div class="aps">${pics}</div>` : ""}${skipped ? `<p><small>${skipped} file${skipped > 1 ? "s" : ""} can't be shown on the site (only JPEG photos can).</small></p>` : ""}
 <button class="go" name="act" value="publish">${live ? "Save the changes" : "Approve and show on the site"}</button>${live ? ' <button class="del" name="act" value="remove">Take it off the site</button>' : ""}</form></details>`;
 }
@@ -317,16 +347,17 @@ async function storyAction(request, env) {
   if (f.get("act") === "remove") await unpublish(env, id);
   else if (f.get("act") === "publish" && r && mayPublish(r)) {
     const g = (k, n) => String(f.get(k) || "").replace(/\r\n?/g, "\n").trim().slice(0, n), d = tripDraft(r), had = await story(env, id);
-    const s = { id, at: had ? had.at : new Date().toISOString(), kind: r.dev.slice(TRIP.length), when: d.when, rec: d.rec, circle: d.circle, title: g("title", 120) || d.title.slice(0, 120), story: g("story", 6000), place: g("place", 100),
-      name: isAnon(r) ? "" : g("name", 60), city: isAnon(r) ? "" : g("city", 80), photos: [...new Set(f.getAll("photo").map(Number))].filter(n => okPhoto((r.files || [])[n])) };
+    const trip = isTrip(r), s = { id, type: trip ? "trip" : "exp", at: had ? had.at : new Date().toISOString(), kind: trip ? r.dev.slice(TRIP.length) : expTopic(r), when: d.when, rec: d.rec, circle: d.circle, title: g("title", 120) || d.title.slice(0, 120) || expTopic(r), story: g("story", 6000), place: g("place", 100),
+      name: isAnon(r) ? "" : g("name", 60), city: isAnon(r) ? "" : g("city", 80), photos: trip ? [...new Set(f.getAll("photo").map(Number))].filter(n => okPhoto((r.files || [])[n])) : [] };
     const D = await db(env);
     if (D) await D.prepare("INSERT OR REPLACE INTO stories (id, at, data) VALUES (?, ?, ?)").bind(id, s.at, JSON.stringify(s)).run(); else await env.COUNTER.put("pub:" + id, JSON.stringify(s));
+    if (!had || r.told === "failed") await tellSender(env, r, s.title);
   }
   return new Response(null, { status: 303, headers: { Location: "/inbox#s" + encodeURIComponent(id) } });
 }
-async function tripsPublic(env, cors) {
+async function tripsPublic(env, cors, all) { // without ?all=1 only trips, as the page before this version expects
   let trips = [];
-  try { trips = await stories(env); } catch (e) { return new Response('{"ok":false}', { status: 503, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": cors } }); }
+  try { trips = (await stories(env)).filter(s => all || s.type !== "exp"); } catch (e) { return new Response('{"ok":false}', { status: 503, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": cors } }); }
   return new Response(JSON.stringify({ ok: true, trips }), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=60", "Access-Control-Allow-Origin": cors } });
 }
 // Photo details such as the place and time it was taken sit in "APP1" and similar blocks of a JPEG: leave them out.
@@ -1369,7 +1400,7 @@ export default {
     if (url.pathname === "/tts" && request.method === "POST") return tts(request, env, ctx, cors);
     if (url.pathname === "/voice-token") return voiceToken(request, url, env, cors);
     if (url.pathname === "/news") return newsPublic(env, cors);
-    if (url.pathname === "/trips") return tripsPublic(env, cors);
+    if (url.pathname === "/trips") return tripsPublic(env, cors, url.searchParams.get("all") === "1");
     if (url.pathname === "/trip-photo") return tripPhoto(url, env);
     if (url.pathname.startsWith("/inbox")) return inbox(request, url, env, ctx);
     if (url.pathname === "/apps") {
