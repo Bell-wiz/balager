@@ -137,6 +137,12 @@ class TwoVoiceTTS(tts.TTS):
 
 
 # ---------- the call ----------
+def brain() -> anthropic.LLM:
+    # No temperature: current Claude models refuse it (HTTP 400), which left Selam silent after her greeting.
+    # Low effort keeps the pause before she answers short.
+    return anthropic.LLM(model=os.environ.get("SELAM_MODEL", "claude-haiku-5-5"), caching="ephemeral", max_tokens=400, effort="low")
+
+
 server = AgentServer()
 
 
@@ -161,7 +167,7 @@ async def selam_call(ctx: JobContext) -> None:
     session = AgentSession(
         vad=vad,
         stt=ears,
-        llm=anthropic.LLM(model=os.environ.get("SELAM_MODEL", "claude-haiku-5-5"), caching="ephemeral", max_tokens=300, temperature=0.3),
+        llm=brain(),
         tts=tts.StreamAdapter(tts=TwoVoiceTTS(), sentence_tokenizer=SentenceTokenizer()),
     )
 
