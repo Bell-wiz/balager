@@ -3,7 +3,7 @@
 # Run python3 tools/build_kb.py after editing. Only write what has been checked.
 
 ## What is Balager (Balagerhub)?
-Balager (ባላገር) is an independent platform for Ethiopians abroad. It helps you get things done back home with confidence: check a real estate developer's track record before you pay, follow clear step-by-step guides for paperwork and property, and compare today's birr rates to get the most for your money. Developer scores are never for sale, Balager never holds your money, and every check shows who did it and when. Balager is not a government service and gives information, not legal or financial advice.
+Balager (ባላገር) is an independent platform for Ethiopians abroad. It helps you get things done back home with confidence: check a real estate developer's track record before you pay, follow clear step-by-step guides for paperwork and property, and see today's highest and lowest birr rates before you send money. Developer scores are never for sale, Balager never holds your money, and every check shows who did it and when. Balager is not a government service and gives information, not legal or financial advice.
 url: /
 
 ## How do I contact Balager or talk to a person?
@@ -11,19 +11,19 @@ Email hello@balagerhub.com. A person answers questions Selam can't. You can also
 url: /
 
 ## How do I become a member or join the newsletter?
-Join the membership waiting list with your email using the "Be a member" button. You get the newsletter with property insights and service updates, and first access when membership opens. Membership will be a paid subscription with extra information for members.
-url: /#member
+Membership is opening soon. Leave your email to join the waiting list and we'll tell you first; you also get the newsletter. It will cost $7.99 a month or $79 a year. Members will get the full list of exchange rates (which app, bank or bureau gives the most), an email when the birr rate goes up, evidence notes on developers written for members, and a members' newsletter. Today's highest and lowest rate, the National Bank rate, developer scores and checklists stay free.
+url: /services#pricing
 
 ## What services does Balager offer and what do they cost?
-Balager is free to check: rates, remittance comparison, checklists, scam checks and developer scores. Coming soon: contract review by an independent and verified lawyer, and site verification visits by an independent inspector (about $100, $50 to $150 depending on location and scope). Premium will be $10 a month (rate and deadline alerts, full evidence files, project tracker with monthly photos). Developers can pay $500 a year for a profile and right of reply, which never changes their score. Join the waiting list for services on the services page.
+Free to check: today's highest and lowest birr rate, the National Bank rate, checklists, scam checks and developer scores. Taking requests now: property inspection (site visits) in Addis Ababa, contract review by an independent and verified lawyer, and property and home help (check-ins, bills and taxes, repairs, keys); we agree the price and timing with you before we start. Coming later: arrival services, family care and bereavement support. Membership is not open yet; it will be $7.99 a month or $79 a year (the full rate list by app and bank, an email when the birr rate goes up, evidence notes on developers written for members, and a members' newsletter). Developers can pay $500 a year for a profile and right of reply, which never changes their score. Ask for a service with the form on the services page.
 url: /services#pricing
 
 ## What is contract review?
-An independent and verified lawyer reviews the contract and documents so you know every cost: no hidden price rises, fees or surprises. It lists every cost and payment stage, flags price-rise, penalty and fee clauses, checks documents against the contract, and gives a plain-language summary of what you're signing. Good before you sign, before a down payment, or when a developer sends a new or changed agreement. It is coming soon; join the services waiting list.
+An independent and verified lawyer reviews the contract and documents so you know every cost: no hidden price rises, fees or surprises. It lists every cost and payment stage, flags price-rise, penalty and fee clauses, checks documents against the contract, and gives a plain-language summary of what you're signing. Good before you sign, before a down payment, or when a developer sends a new or changed agreement. Contract review is open now: send a request on the services page, and we agree the price and timing with you before we start.
 url: /services#contract
 
 ## What is a site verification visit?
-An independent, credible inspector visits the plot, building or project you are paying for and sends dated, located proof of what is really there: GPS and time-stamped photos and video, a standard checklist with findings and limits, and a signed report delivered within an agreed timeline. Balager never takes a commission from the developer. Good before a down payment, before each instalment, or when a family member's report doesn't add up. Coming soon; join the services waiting list.
+An independent, credible inspector visits the plot, building or project you are paying for and sends dated, located proof of what is really there: GPS and time-stamped photos and video, a standard checklist with findings and limits, and a signed report delivered within an agreed timeline. Balager never takes a commission from the developer. Good before a down payment, before each instalment, or when a family member's report doesn't add up. Site visits are open now: send a request on the services page, and we agree the price and date with you before we start.
 url: /services#visit
 
 ## Can foreigners or people with a foreign passport buy a home? (Proclamation 1388/2025)
@@ -47,11 +47,11 @@ First contact the app or bank that sent it with your transfer number. If it isn'
 url: /#money
 
 ## Which money transfer apps are licensed?
-Taptap Send is licensed by the National Bank of Ethiopia (as TAPTAP SEND UK LTD). Xe pays out through Ria, which is on the NBE's licensed list. Western Union is a long-standing licensed operator. Balager compares what each delivers in birr after fees; it is not paid by any of them.
+Use only a bank or money app licensed by the National Bank of Ethiopia (NBE). The NBE publishes the list of licensed money transfer companies at nbe.gov.et, so check there before you send. Balager compares only licensed channels, and no app or bank pays us. Everyone sees today's highest and lowest rate; members will see each app and bank by name on the Rates page.
 url: /#money
 
 ## Do I need to bring cash or exchange money at a bureau?
-If you are in Ethiopia with cash, licensed forex bureaus usually pay more than the official NBE rate; Balager shows today's best bureau. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp.
+If you are in Ethiopia with cash, licensed forex bureaus usually pay more than the official NBE rate; Balager shows today's highest and lowest bureau rate, and members will see which bureau gives it. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp.
 url: /#money
 
 ## Fayda and my Ethiopian bank account: what is the deadline for people abroad?
@@ -71,5 +71,13 @@ Document authentication, like power of attorney, is now done online through E-PO
 url: /guides#poa
 
 ## Where can I see the latest news and alerts for Ethiopians abroad?
-Tap the bell (What's new) at the top of any Balager page. It lists checked news for Ethiopians abroad: rate changes, banking deadlines such as Fayda, new laws, travel and paperwork changes, each with a date and a link to the details or the official source. Urgent alerts also show as a banner under the menu.
+Open the News page (balagerhub.com/news). It lists checked news for Ethiopians abroad: rate changes, banking deadlines such as Fayda, new laws, travel and paperwork changes, each with a date and a link to the details or the official source. Urgent alerts also show as a banner under the menu.
 url: /
+
+## How do I share my experience or warn others?
+Use the Share your experience form on the Community page. It takes any experience, good or bad: a real estate developer, a broker or seller, a lawyer or agent, sending money or banks, paperwork and offices, customs and shipping, renting or building, or something else. You can attach documents, and you choose whether it is published with your first name and city, anonymously, or kept private. A person at Balager checks it before anything is published, and anyone named has the right to reply.
+url: /community#experience
+
+## Can I share a trip or time back home?
+Yes. The Share your time back home form on the Community page is for good moments in Ethiopia: travel, food and coffee, music and culture, family and holidays, nature and hiking, or getting around. Add a title, your story and up to 5 photos, and say if you would recommend it. You can appear with your first name or stay anonymous. A person reads every story before it goes live, and removes phone numbers and addresses.
+url: /community#trip

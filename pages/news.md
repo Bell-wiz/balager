@@ -4,21 +4,17 @@
 # Newest first. Only add news that has been checked against an official or reliable source.
 # Run python3 tools/build_pages.py after editing (it builds news.json and updates Selam).
 
+## 2026-12-16 | Rates
+New app EZRemit sends from the US to Dashen and other Ethiopian banks
+Fidel Post and Ethio Negari report that US-based EZRemit launched with Dashen Bank in Addis Ababa on 15 December, sending money from its app straight to Dashen and other Ethiopian bank accounts. A telebirr payout through Ethio Telecom is expected but not yet announced.
+source: Fidel Post
+link: https://fidelpost.com/dashen-bank-and-ezremit-launch-fast-digital-remittance-service-for-ethiopian-diaspora/
+
 ## 2026-12-06 | Property
 Homebuyers wait years as the real estate law still lacks its rules
 Capital reports buyers facing long delays, extra payment demands and missing title documents, while the rules that would put the 2024 real estate law (Proclamation 1357/2024) into practice are still being drafted. One buyer paid $260,000 seven years ago for a house due in 36 months and is still waiting. Check a developer's record and have the agreement reviewed before you pay.
 source: Capital
 link: https://capitalethiopia.com/2026/12/06/homebuyers-report-delays-as-real-estate-law-still-awaits-implementation-rules/
-
-## 2026-12-05 | Rates | expires 2026-12-13
-CBE Connect: 180 birr per dollar, no commission
-CBE Connect announced a rate of 1 US dollar = 180 birr with no commission for money sent through its app. Compare it with the other apps in today's table.
-link: /#money
-
-## 2026-12-03 | Banking | urgent | expires 2027-01-15
-Fayda deadline for diaspora bank accounts: about 30–31 December
-The National Bank's waiver letting people abroad bank without a Fayda ID ends around 30–31 December 2026; no extension has been announced. Unlinked accounts can be put on "No Debit". Fayda needs you in person in Ethiopia, so ask your bank now, and give someone you trust a power of attorney if you can't travel.
-link: /guides#fayda
 
 ## 2026-12-02 | Travel
 Fake e-visa sites: apply only at evisa.gov.et

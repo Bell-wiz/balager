@@ -1,7 +1,7 @@
 {
 const $=id=>document.getElementById(id)||document.createElement("div");
 /* ---------- pages: links to a section that lives on another page ---------- */
-const PAGEOF={how:"guides",roadmap:"guides",moving:"guides",poa:"guides",fayda:"guides",goods:"guides",buyhome:"guides",remains:"guides",links:"guides",ratings:"developers",stories:"developers",verify:"developers",share:"developers",contract:"services",visit:"services",pricing:"services",soon:"services"};
+const PAGEOF={how:"guides",roadmap:"guides",moving:"guides",poa:"guides",fayda:"guides",goods:"guides",buyhome:"guides",remains:"guides",links:"guides",ratings:"developers",stories:"developers",verify:"developers",share:"developers",contract:"services",visit:"services",pricing:"services",soon:"services",home:"services",request:"services"};
 const CUR=document.getElementById("gtop")?"guides":document.getElementById("dtop")?"developers":document.getElementById("stop")?"services":"";
 const pageOf=id=>PAGEOF[id]||"";
 if(!CUR&&pageOf(location.hash.slice(1)))location.replace("/"+pageOf(location.hash.slice(1))+location.hash);
@@ -50,6 +50,7 @@ const apps=[
 {n:"telebirr Remit",loc:1,ios:"https://apps.apple.com/app/id6642675033",play:"telebirr Remit",k:"Ethio Telecom",to:"telebirr wallet",rate:null,note:"In-app quote"},
 {n:"Abyssinia Remit",loc:1,ios:"https://apps.apple.com/app/id6756968384",play:"https://play.google.com/store/apps/details?id=com.bankofabyssinia.abyssiniaremit",web:"https://www.bankofabyssinia.com/abyssinia-remit/",k:"Bank of Abyssinia",to:"Bank account",rate:181,fee:0,asOf:"2026-12-08",note:"181.00, no fee (BoA app, 8 Dec)"},
 {n:"Awash Remit",loc:1,k:"Awash Bank",to:"Bank account",rate:null,note:"Collecting"},
+{n:"EZRemit",ios:"https://apps.apple.com/app/id6799782468",play:"https://play.google.com/store/apps/details?id=com.myezremit.app",web:"https://myezremit.com/",k:"US app, new with Dashen Bank (Dec 2026)",to:"Dashen and other banks; telebirr coming",rate:182,fee:0,asOf:"2026-12-20",note:"182.00, fee not shown (EZRemit app, 20 Dec)"},
 {n:"Western Union",url:"https://www.westernunion.com/",k:"International",to:"Bank, cash pickup",rate:161.455,fee:0.99,note:"161.46, $0.99 fee (28 Nov)"}];
 /* hand-entered rates (e.g. from a provider notice) drop back to "In-app quote" after 8 days */
 apps.forEach(a=>{if(a.asOf&&Date.now()-new Date(a.asOf)>8*864e5){a.rate=null;a.note="In-app quote"}a.by={US:{rate:a.rate,fee:a.fee||0,feePct:a.feePct||0,note:a.note}}});
@@ -214,8 +215,8 @@ if(chips&&chips.length){const c=document.createElement("div");c.className="chips
 const go=id=>`<a href="#${id}" data-go="${id}">`;
 slog.addEventListener("submit",async e=>{const f=e.target.closest(".sjoin");if(!f)return;e.preventDefault();const inp=f.querySelector("input"),msg=f.nextElementSibling,btn=f.querySelector("button");
 const fd=new FormData();fd.set("email",inp.value.trim());fd.set("newsletter","1");fd.set("waitlist","1");btn.disabled=true;msg.textContent="Joining…";
-try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){f.remove();msg.innerHTML="<b style='color:#34d399'>You’re in. Thank you!</b> You’re on the membership waiting list and will get our newsletter.";window.bev&&bev("join_member",1)}
+try{const r=await bhPost("join",fd);const j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){try{localStorage.setItem("bmpop","joined")}catch(x){}f.remove();msg.innerHTML=bhJoinMsg(j);window.bev&&bev("join_member",1)}
 else{msg.textContent=j.error||"Sorry, that didn’t work. Please try again.";btn.disabled=false}}catch(x){msg.textContent="No connection? Please try again.";btn.disabled=false}});
 function greet(){say("Selam! I’m Selam, Balager’s AI guide. Ask me anything about sending money, buying a home, developers, paperwork or moving home. I answer only from Balager’s own checked pages and show you where; if I’m not sure, a person answers.",["How does it work?","Cheapest way to send $500","Check a developer","Buying a home","Be a member","Talk to a person"])}
 function bestSend(a){return apps.filter(x=>x.rate!=null).map(x=>({n:x.n,v:(a*(1-(x.feePct||0)/100)-x.fee)*x.rate,note:x.note})).sort((x,y)=>y.v-x.v)}
@@ -389,7 +390,7 @@ fd.set("story",t);fd.set("name",$("xname").value);fd.set("city",$("xcity").value
 fd.set("publish",([...$("xpub").children].find(b=>b.getAttribute("aria-pressed")==="true")||{}).textContent||"");fd.set("website",$("xhp").value);
 files.forEach(f=>fd.append("files",f));
 btn.disabled=true;msg.textContent=files.length?"Sending your story and documents…":"Sending…";
-try{const r=await fetch("https://balager-counter.felleke.workers.dev/submit",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
+try{const r=await bhPost("submit",fd);const j=await r.json().catch(()=>({}));
 if(r.ok&&j.ok){$("xform").reset();$("xotherw").hidden=true;[...$("xstat").children].forEach(b=>b.setAttribute("aria-pressed","false"));bev("buyer_story",1);msg.innerHTML="<b style='color:#34d399'>Thank you. Your experience reached us.</b> We’ll check it, and contact you if we need anything.";}
 else msg.textContent=j.error||"Sorry, it didn’t go through. Please try again, or email hello@balagerhub.com.";}
 catch(x){msg.textContent="Sorry, it didn’t go through (no connection?). Please try again, or email hello@balagerhub.com."}
@@ -399,24 +400,40 @@ $("mform").addEventListener("submit",async e=>{e.preventDefault();const msg=$("m
 const fd=new FormData();fd.set("email",$("memail").value.trim());fd.set("name",$("mname").value);fd.set("city",$("mcity").value);
 fd.set("newsletter","1");fd.set("waitlist","1");fd.set("website",$("mhp").value);
 btn.disabled=true;msg.textContent="Joining…";
-try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){$("mform").reset();bev("join_member",1);msg.innerHTML="<b style='color:#34d399'>You’re in. Thank you!</b> You’re on the membership waiting list and will get our newsletter.";}
+try{const r=await bhPost("join",fd);const j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){$("mform").reset();bev("join_member",1);try{localStorage.setItem("bmpop","joined")}catch(x){}msg.innerHTML=bhJoinMsg(j);}
 else msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";}
 catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again."}
 btn.disabled=false});
 /* ---------- Selam nudge ---------- */
 {const nd=$("snudge");let seen=false;try{seen=!!sessionStorage.getItem("snudge")}catch(e){}
 const hide=()=>{nd.classList.remove("show");try{sessionStorage.setItem("snudge","1")}catch(e){}};
-if(!seen)setTimeout(()=>{if(!sp.classList.contains("open")&&!$("simple").classList.contains("open"))nd.classList.add("show")},8000);
+/* one pop-up per visit: no Selam nudge when the membership pop-up has shown */
+if(!seen)setTimeout(()=>{let mp=false;try{mp=!!sessionStorage.getItem("mpop")}catch(e){}if(!mp&&!sp.classList.contains("open")&&!$("simple").classList.contains("open"))nd.classList.add("show")},8000);
 $("snyes").addEventListener("click",()=>{hide();openS(true)});$("snno").addEventListener("click",hide);$("snmem").addEventListener("click",()=>{hide();if(!document.getElementById("member")){location.href="/#member";return}const m=$("member");m.scrollIntoView({behavior:"smooth",block:"start"});history.replaceState(null,"","#member");setTimeout(()=>{try{$("memail").focus({preventScroll:true})}catch(x){}},700)});sb.addEventListener("click",hide)}
-/* ---------- waiting list ---------- */
-[["wl","wlem","wlmsg"]].forEach(([F,E,M])=>$(F).addEventListener("submit",async e=>{e.preventDefault();const em=$(E).value.trim(),msg=$(M),btn=$(F).querySelector("button");
-const fd=new FormData();fd.set("email",em);fd.set("services","1");btn.disabled=true;msg.textContent="Joining…";
-try{const r=await fetch("https://balager-counter.felleke.workers.dev/join",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){$(F).reset();bev("join_services",1);msg.innerHTML="<b style='color:#34d399'>You’re on the list.</b> We’ll email you when our services open.";}
+/* ---------- request a service (services page): name, email, one or more services ---------- */
+{const F=document.getElementById("wl");if(F){const box=$("svcsel"),mb=$("svcbtn"),ml=$("svclist"),mv=$("svcval"),msg=$("wlmsg"),cbs=[...F.querySelectorAll('input[name="want"]')];
+const show=()=>{const on=cbs.filter(c=>c.checked).map(c=>c.parentNode.textContent.trim());mv.textContent=on.length?on.join(", "):"Choose one or more";box.classList.toggle("has",on.length>0)};
+const open=o=>{ml.hidden=!o;mb.setAttribute("aria-expanded",o?"true":"false")};
+mb.addEventListener("click",()=>open(ml.hidden));cbs.forEach(c=>c.addEventListener("change",()=>{show();box.classList.remove("bad");$("svcerr").hidden=true}));
+document.addEventListener("click",e=>{if(!box.contains(e.target))open(false)});box.addEventListener("keydown",e=>{if(e.key==="Escape"){open(false);mb.focus()}});
+/* "Request this" buttons tick their service and bring the form into view */
+document.querySelectorAll("[data-want]").forEach(b=>b.addEventListener("click",()=>{const c=cbs.find(x=>x.value===b.dataset.want);if(c){c.checked=true;show()}
+$("request").scrollIntoView({behavior:"smooth",block:"start"});history.replaceState(null,"","#request");setTimeout(()=>{try{($("wlname").value?$("wlem"):$("wlname")).focus({preventScroll:true})}catch(x){}},700)}));
+const pre=new URLSearchParams(location.search).get("want");if(pre)pre.split(",").forEach(v=>{const c=cbs.find(x=>x.value===v);if(c)c.checked=true});show();
+/* arriving from another page with ?want= or #request: land on the form once the page has settled (banners and fonts shift it after the first jump) */
+if(pre||location.hash==="#request")addEventListener("load",()=>setTimeout(()=>{$("request").scrollIntoView({block:"start"});try{$("wlname").focus({preventScroll:true})}catch(x){}},250));
+F.addEventListener("submit",async e=>{e.preventDefault();const nm=$("wlname").value.trim(),em=$("wlem").value.trim(),want=cbs.filter(c=>c.checked).map(c=>c.value),btn=F.querySelector('button[type="submit"]');
+if(!nm){msg.textContent="Please write your name.";$("wlname").focus();msg.scrollIntoView({block:"nearest"});return}
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){msg.textContent="Please enter a valid email address.";$("wlem").focus();return}
+if(!want.length){msg.textContent="";box.classList.add("bad");$("svcerr").hidden=false;open(true);box.scrollIntoView({behavior:"smooth",block:"center"});return}
+const fd=new FormData();fd.set("name",nm);fd.set("email",em);fd.set("services","1");want.forEach(w=>fd.append("want",w));fd.set("website",$("svchp").value);
+btn.disabled=true;msg.textContent="Sending…";open(false);msg.scrollIntoView({behavior:"smooth",block:"nearest"});
+try{const r=await bhPost("join",fd);const j=await r.json().catch(()=>({}));
+if(r.ok&&j.ok){F.reset();show();bev("join_services",1);msg.innerHTML="<b class='okmsg'>Thank you, we have your request.</b> We’ll email you soon to talk it through.";msg.scrollIntoView({behavior:"smooth",block:"nearest"});}
 else msg.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";}
 catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Please try again."}
-btn.disabled=false}));
+btn.disabled=false})}}
 }
 
 /* App: installable from the site (PWA) */
@@ -450,6 +467,8 @@ document.querySelectorAll(".dd a").forEach(a=>a.addEventListener("click",()=>{do
 window.bev=function(name,always){try{if(localStorage.getItem("bowner"))return;const k="be:"+name;if(!always&&sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");
 const u="https://balager-counter.felleke.workers.dev/ev?e="+encodeURIComponent(name)+"&src="+encodeURIComponent(sessionStorage.getItem("bsrc")||"");
 if(navigator.sendBeacon)navigator.sendBeacon(u);else fetch(u,{method:"POST",keepalive:true,mode:"no-cors"})}catch(e){}};
+/* which page was opened (once per visit per page) */
+{const pg=(location.pathname.replace(/^\/|\.html$|\/$/g,"")||"home").split("/")[0];if(/^(home|index|rates|developers|guides|services|community|calendar|privacy)$/.test(pg))bev("page:"+(pg==="index"?"home":pg))}
 (function(){
 if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){bev("sec:"+e.target.id);io.unobserve(e.target)}}),{threshold:.33});
 ["money","problem","ratings","how","roadmap","verify","moving","ask","member","pricing","stories"].forEach(id=>{const el=document.getElementById(id);if(el&&!el.hidden)io.observe(el)})}
@@ -472,17 +491,22 @@ const href=u=>u.startsWith("/")?(u.includes("#")&&location.pathname.replace(/\.h
 function badge(){const n=items.filter(x=>!seen().includes(x.id)).length,b=document.getElementById("nbadge");if(!b)return;b.textContent=n;b.hidden=!n;if(n&&NB)NB.classList.add("ring")}
 function draw(){const tags=["All",...new Set(items.map(x=>x.tag))];document.getElementById("ntags").innerHTML=tags.map(t=>`<button type="button" class="${t===tag?"on":""}" data-t="${nesc(t)}">${nesc(t)}</button>`).join("");
 const s=seen(),list=items.filter(x=>tag==="All"||x.tag===tag);
-document.getElementById("nlist").innerHTML=list.map(x=>{const ext=!x.u.startsWith("/");return `<div class="nitem"><div class="nm">${x.urgent?'<span class="ntag nurg">Urgent</span>':""}<span class="ntag">${nesc(x.tag)}</span><span>${fmt(x.d)}${x.src?" · "+nesc(x.src):""}</span>${s.includes(x.id)?"":'<span class="nnew">● New</span>'}</div><h4>${nesc(x.t)}</h4><p>${nesc(x.b)}</p><a href="${nesc(href(x.u))}"${ext?' target="_blank" rel="noopener"':""} data-nclose>${x.src?"Read in "+nesc(x.src)+" ↗":ext?"Official source ↗":"Read more →"}</a></div>`}).join("")||'<p class="small">Nothing new yet.</p>'}
+document.getElementById("nlist").innerHTML=list.map(x=>{const ext=!x.u.startsWith("/");return `<div class="nitem"><div class="nm">${x.urgent?'<span class="ntag nurg">Alert</span>':""}<span class="ntag">${nesc(x.tag)}</span><span>${fmt(x.d)}${x.src?" · "+nesc(x.src):""}</span>${s.includes(x.id)?"":'<span class="nnew">● New</span>'}</div><h4>${nesc(x.t)}</h4><p>${nesc(x.b)}</p><a href="${nesc(href(x.u))}"${ext?' target="_blank" rel="noopener"':""} data-nclose>${x.src?"Read in "+nesc(x.src)+" ↗":ext?"Official source ↗":"Read more →"}</a></div>`}).join("")||'<p class="small">Nothing new yet.</p>'}
 function open_(){if(!NP)return;draw();NP.classList.add("open");NP.setAttribute("aria-hidden","false");NS.hidden=false;NB.setAttribute("aria-expanded","true");NB.classList.remove("ring");
 setTimeout(()=>{store("bnews_seen",[...new Set([...seen(),...items.map(x=>x.id)])]);badge()},1500);window.bev&&bev("news_open")}
 function close_(){if(!NP)return;NP.classList.remove("open");NP.setAttribute("aria-hidden","true");NS.hidden=true;NB.setAttribute("aria-expanded","false");draw()}
 if(NB&&NP){NB.addEventListener("click",()=>NP.classList.contains("open")?close_():open_());document.getElementById("nclose").addEventListener("click",close_);NS.addEventListener("click",close_);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&NP.classList.contains("open"))close_()});
 NP.addEventListener("click",e=>{const t=e.target.closest("[data-t]");if(t){tag=t.dataset.t;draw();return}if(e.target.closest("[data-nclose]"))close_()});
-Promise.all([fetch("/news.json",{cache:"no-cache"}).then(r=>r.json()).catch(()=>({items:[]})),fetch("https://balager-counter.felleke.workers.dev/news").then(r=>r.json()).catch(()=>({items:[]}))]).then(([a,b])=>{const all=[...(a.items||[]),...(b.items||[])],su=new Set();items=all.filter(x=>!x.x||x.x>=today).filter(x=>!su.has(x.u)&&su.add(x.u)).sort((p,q)=>p.d<q.d?1:p.d>q.d?-1:0);badge();
-const u=items.find(x=>x.urgent&&!(store("bnews_hide")||[]).includes(x.id)),R_=document.getElementById("nribbon");
-if(u&&R_){R_.innerHTML=`<span>⚠ <b>${nesc(u.t)}</b></span> <a href="#" id="nrmore">What to do →</a><button type="button" aria-label="Hide this alert" id="nrx">×</button>`;R_.hidden=false;
-document.getElementById("nrmore").addEventListener("click",e=>{e.preventDefault();open_()});document.getElementById("nrx").addEventListener("click",()=>{store("bnews_hide",[...(store("bnews_hide")||[]),u.id]);R_.hidden=true})}}).catch(()=>{})}}
+Promise.all([fetch("/news.json",{cache:"no-cache"}).then(r=>r.json()).catch(()=>({items:[]})),fetch("https://balager-counter.felleke.workers.dev/news").then(r=>r.json()).catch(()=>({items:[]}))]).then(([a,b])=>{const all=[...(a.items||[]),...(b.items||[])],su=new Map();/* the same story can be in news.json and in the news watch: keep one, and keep it urgent if either copy is */items=all.filter(x=>!x.x||x.x>=today).filter(x=>{if(su.has(x.u)){if(x.urgent)su.get(x.u).urgent=true;return false}su.set(x.u,x);return true}).sort((p,q)=>p.d<q.d?1:p.d>q.d?-1:0);badge();
+/* urgent banner: a ticker that scrolls every urgent story this visitor hasn't hidden, newest first, each linking to its story; it stops while hovered, focused or touched */
+const R_=document.getElementById("nribbon"),urg=items.filter(x=>x.urgent&&!(store("bnews_hide")||[]).includes(x.id));
+if(R_&&urg.length){const one=urg.map(x=>{const ext=!x.u.startsWith("/");return `<a href="${nesc(x.u)}"${ext?' target="_blank" rel="noopener"':""}>${nesc(x.t)}${x.src?` <small>· ${nesc(x.src)}</small>`:""}</a>`}).join('<span class="nrsep" aria-hidden="true">•</span>');
+R_.innerHTML=`<b class="nrlab">⚠ Alert</b><div class="nrtrack"><div class="nrmove">${one}<span class="nrsep" aria-hidden="true">•</span><span aria-hidden="true" class="nrcopy">${one.replace(/<a /g,'<a tabindex="-1" ')}<span class="nrsep">•</span></span></div></div><button type="button" aria-label="Hide these alerts" id="nrx">×</button>`;
+const mv=R_.querySelector(".nrmove");mv.style.animationDuration=Math.max(18,Math.round(urg.reduce((n,x)=>n+x.t.length+12,0)/7))+"s";R_.hidden=false;
+const hold=v=>()=>R_.classList.toggle("held",v);R_.addEventListener("mouseenter",hold(true));R_.addEventListener("mouseleave",hold(false));R_.addEventListener("focusin",hold(true));R_.addEventListener("focusout",hold(false));
+R_.addEventListener("touchstart",e=>{if(e.target.closest("a,button"))return;R_.classList.toggle("held")},{passive:true});
+document.getElementById("nrx").addEventListener("click",()=>{store("bnews_hide",[...(store("bnews_hide")||[]),...urg.map(x=>x.id)]);R_.hidden=true})}}).catch(()=>{})}}
 
 /* rental income tax calculator (guides#renttax) */
 (()=>{const F=document.getElementById("rtform");if(!F)return;const $=id=>document.getElementById(id);

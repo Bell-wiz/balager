@@ -4,8 +4,10 @@
 // GET /hit?new=1   -> the same, and also counts a new unique visitor (first visit ever on that browser)
 // GET /hit?src=X   -> also tallies where the visit came from (Telegram, WhatsApp, Facebook, Google...)
 // GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe) by sender's country, cached for an hour
+// GET /trips       -> trip stories you approved on /inbox, for the Community page (/trip-photo?id=&n= gives their photos)
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
+const WORKER_VERSION = "2026-12-30 · approve trip stories"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -93,9 +95,10 @@ async function appRates(env) {
 }
 
 // ---------- analytics in D1 ----------
-const SECTIONS = { money: "Exchange rates", problem: "The problem", ratings: "Developer ratings", how: "How it works", roadmap: "Checklist", verify: "How we check", moving: "Moving home", ask: "Community", member: "Be a member", pricing: "Our services", stories: "Real stories", buyhome: "Buying a home guide", poa: "Power of attorney guide", contract: "Contract review", visit: "Site visits" };
-const ACTIONS = { get_app: "Clicked “Get the app” (money apps)", mofa: "Opened Digital MoFA", member_btn: "Clicked “Be a member”", selam_open: "Opened Selam", selam_ai: "Got an AI answer from Selam", news_open: "Opened What’s new", install: "Installed / install button", simple_mode: "Opened Simple mode", tab_ethiopia: "Switched to “In Ethiopia” rates" };
-const CONVERSIONS = { join_member: "Joined membership waiting list", join_services: "Joined services waiting list", buyer_story: "Sent a buyer experience", ask_question: "Asked a community question" };
+const SECTIONS = { money: "Exchange rates", problem: "The problem", ratings: "Developer ratings", how: "How it works", roadmap: "Checklist", verify: "How we check", moving: "Moving home", ask: "Community", member: "Be a member", pricing: "Our services", stories: "Real stories", buyhome: "Buying a home guide", poa: "Power of attorney guide", contract: "Contract review", visit: "Site visits", home: "Home & family services", request: "Request a service", silence: "Don’t suffer in silence", experience: "Share your experience (any)", share: "Share your experience (developers)", trip: "Share your time back home" };
+const ACTIONS = { get_app: "Clicked “Get the app” (money apps)", mofa: "Opened Digital MoFA", member_btn: "Clicked “Be a member”", selam_open: "Opened Selam", selam_ai: "Got an AI answer from Selam", news_open: "Opened What’s new", install: "Installed / install button", simple_mode: "Opened Simple mode", tab_ethiopia: "Switched to “In Ethiopia” rates", member_popup: "Saw the membership pop-up", member_popup_join: "Joined from the membership pop-up", pay_month: "Clicked “$7.99 a month”", pay_year: "Clicked “$79 a year”", member_signin: "Asked for a member sign-in link" };
+const PAGES = { home: "Home", rates: "Rates", developers: "Developers", guides: "Guides", services: "Services", community: "Community", calendar: "Calendar", members: "Members’ page", news: "News", about: "About", terms: "Terms", privacy: "Privacy" }; // page opened, counted once per visit
+const CONVERSIONS = { join_member: "Joined membership waiting list", join_services: "Requested a service", buyer_story: "Sent an experience", ask_question: "Asked a community question" };
 const today = () => new Date().toISOString().slice(0, 10);
 async function bump(env, rows) { // rows: [kind, key]
   const D = await db(env), d = today();
@@ -117,7 +120,7 @@ function merge(d, rows) {
 }
 async function recent(env, days = 30) {
   const D = await db(env), from = new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10);
-  return (await D.prepare("SELECT day, kind, k, n FROM counts WHERE day >= ? AND kind IN ('visit','unique','sec','act','conv','convsrc','source','device')").bind(from).all()).results || [];
+  return (await D.prepare("SELECT day, kind, k, n FROM counts WHERE day >= ? AND kind IN ('visit','unique','sec','act','conv','convsrc','source','device','page')").bind(from).all()).results || [];
 }
 function chartSvg(rows, days = 30) {
   const map = {}; for (const r of rows) if (r.kind === "visit" || r.kind === "unique") (map[r.day] || (map[r.day] = { v: 0, u: 0 }))[r.kind === "visit" ? "v" : "u"] += r.n;
@@ -132,7 +135,7 @@ function chartSvg(rows, days = 30) {
 function insightTables(rows, visits30) {
   const fmt = n => n.toLocaleString("en-US"), pct = (a, b) => (b ? ((a / b) * 100).toFixed(0) + "%" : "–");
   const sum = (kind) => { const m = {}; for (const r of rows) if (r.kind === kind) m[r.k] = (m[r.k] || 0) + r.n; return m; };
-  const sec = sum("sec"), act = sum("act"), conv = sum("conv"), cs = sum("convsrc"), src = sum("source"), dev = sum("device");
+  const pg = sum("page"), sec = sum("sec"), act = sum("act"), conv = sum("conv"), cs = sum("convsrc"), src = sum("source"), dev = sum("device");
   const t = (title, head, body, note = "") => `<h2 style="font-size:18px;margin:26px 0 10px">${title}</h2>${note ? `<p>${note}</p>` : ""}<table><thead><tr>${head}</tr></thead><tbody>${body || '<tr><td colspan="4">Nothing yet</td></tr>'}</tbody></table>`;
   const secRows = Object.entries(SECTIONS).map(([k, l]) => [l, sec[k] || 0]).sort((a, b) => b[1] - a[1])
     .map(([l, n]) => `<tr><td>${l}</td><td class="n">${fmt(n)}</td><td class="n">${pct(n, visits30)}</td><td><i style="width:${visits30 ? Math.min(100, (n / visits30) * 100) : 0}%"></i></td></tr>`).join("");
@@ -143,7 +146,10 @@ function insightTables(rows, visits30) {
     .map(([s, v, c]) => `<tr><td>${esc(s)}</td><td class="n">${fmt(v)}</td><td class="n">${fmt(c)}</td><td class="n">${pct(c, v)}</td></tr>`).join("");
   const devRows = Object.entries({ m: "Phone", d: "Computer", a: "Installed app" }).map(([k, l]) => [l, dev[k] || 0]).filter(x => x[1])
     .map(([l, n]) => `<tr><td>${l}</td><td class="n">${fmt(n)}</td><td class="n">${pct(n, visits30)}</td><td></td></tr>`).join("");
-  return t("How far people get · last 30 days", '<th>Section reached</th><th class="n">Visits</th><th class="n">Of all visits</th><th></th>', secRows, "Counted once per visit, when at least a third of the section is on screen.")
+  const pageRows = Object.entries(PAGES).map(([k, l]) => [l, pg[k] || 0]).sort((a, b) => b[1] - a[1])
+    .map(([l, n]) => `<tr><td>${l}</td><td class="n">${fmt(n)}</td><td class="n">${pct(n, visits30)}</td><td><i style="width:${visits30 ? Math.min(100, (n / visits30) * 100) : 0}%"></i></td></tr>`).join("");
+  return t("Pages opened · last 30 days", '<th>Page</th><th class="n">Visits</th><th class="n">Of all visits</th><th></th>', pageRows, "Each page counted once per visit. Counting started on 20 Dec 2026, so earlier days show none.")
+    + t("How far people get · last 30 days", '<th>Section reached</th><th class="n">Visits</th><th class="n">Of all visits</th><th></th>', secRows, "Counted once per visit, when at least a third of the section is on screen.")
     + t("What people do · last 30 days", '<th>Action</th><th class="n">Times</th><th class="n">Per 100 visits</th><th></th>', actRows, "★ = a sign-up or submission.")
     + t("Sign-ups by source · last 30 days", '<th>Source</th><th class="n">Visits</th><th class="n">Sign-ups ★</th><th class="n">Rate</th>', srcRows)
     + t("Devices · last 30 days", '<th>Device</th><th class="n">Visits</th><th class="n">Share</th><th></th>', devRows);
@@ -178,17 +184,17 @@ function srcTable(d) {
 }
 
 // ---------- admin navigation (same bar on every admin page) ----------
-const LISTS = { membership: ["Membership waiting list", "waitlist"], services: ["Services waiting list", "services"], newsletter: ["Newsletter", "newsletter"] };
+const LISTS = { membership: ["Membership waiting list", "waitlist"], services: ["Service requests", "services"], newsletter: ["Newsletter", "newsletter"] };
 const NAV_CSS = ".anav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 22px}.anav a{color:#f2f1ec;text-decoration:none;background:#121813;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:8px 14px;font-size:14px}.anav a.on{background:#f5c542;color:#141814;border-color:#f5c542;font-weight:600}.anav a b{font-weight:600;opacity:.75;margin-left:4px}.anav .out{margin-left:auto;background:none;border:0;color:#a9b2aa}.dl{display:inline-block;background:#f5c542;color:#141814!important;text-decoration:none;border-radius:999px;padding:9px 16px;font-weight:600;font-size:14px;margin:4px 0 16px}.lt{width:100%;border-collapse:collapse;background:#121813;border-radius:12px;overflow:hidden}.lt td,.lt th{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;font-size:14px}.lt th{color:#a9b2aa;font-weight:500}";
 function adminNav(active, c = {}) {
   const n = k => (c[k] != null ? `<b>${c[k]}</b>` : "");
   const a = (k, href, label) => `<a href="${href}" class="${active === k ? "on" : ""}">${label}${n(k)}</a>`;
-  return `<style>${NAV_CSS}</style><nav class="anav">${a("visits", "/stats", "Visits")}${a("membership", "/inbox/list?l=membership", "Membership waiting list")}${a("services", "/inbox/list?l=services", "Services waiting list")}${a("buyers", "/inbox", "Buyer experiences")}${a("selam", "/inbox/selam", "Selam questions")}${a("news", "/inbox/news", "News watch")}<a class="out" href="/inbox/logout">Sign out</a></nav>`;
+  return `<style>${NAV_CSS}</style><nav class="anav">${a("visits", "/stats", "Visits")}${a("membership", "/inbox/list?l=membership", "Membership waiting list")}${a("paid", "/inbox/paid", "Paying members")}${a("mposts", "/inbox/mposts", "Members’ page")}${a("services", "/inbox/list?l=services", "Service requests")}${a("buyers", "/inbox", "Experiences")}${a("selam", "/inbox/selam", "Selam questions")}${a("news", "/inbox/news", "News watch")}<a class="out" href="/inbox/logout">Sign out</a></nav>`;
 }
 async function navCounts(env) {
   try {
-    const ms = await allMembers(env), subs = await allSubs(env);
-    return { membership: ms.filter(m => m.waitlist).length, services: ms.filter(m => m.services).length, newsletter: ms.filter(m => m.newsletter).length, buyers: subs.length };
+    const ms = await allMembers(env), subs = await allSubs(env), pay = await allPayers(env);
+    return { paid: pay.filter(p => p.live && payerOn(p)).length, membership: ms.filter(m => m.waitlist).length, services: ms.filter(m => m.services).length, newsletter: ms.filter(m => m.newsletter).length, buyers: subs.length };
   } catch (e) { return {}; }
 }
 
@@ -210,10 +216,10 @@ ${extra}${srcTable(d).replace("Where visitors came from", "Where visitors came f
 }
 
 
-// ---------- Buyer experience submissions (form on balagerhub.com) ----------
+// ---------- Shared experiences (forms at /developers#share and /community#experience; "dev" holds the developer, or the topic and a name) ----------
 // Stored in the same KV namespace: "sub:<id>" (JSON) and "file:<id>:<n>" (the uploaded contract or photo).
 // Read them at /inbox?key=YOUR_ADMIN_KEY  (ADMIN_KEY is a secret set in the Cloudflare dashboard).
-const MAX_FILES = 3, MAX_FILE = 8 * 1024 * 1024;
+const MAX_FILES = 5, MAX_FILE = 8 * 1024 * 1024;
 const OK_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -232,12 +238,25 @@ const MEMBERS_SCHEMA = `CREATE TABLE IF NOT EXISTS members (
   email TEXT PRIMARY KEY, name TEXT, city TEXT, newsletter INTEGER, waitlist INTEGER, country TEXT, at TEXT NOT NULL, updated TEXT)`;
 // Daily tallies: visits, unique visitors, countries, sources, devices, sections reached and actions.
 const COUNTS_SCHEMA = "CREATE TABLE IF NOT EXISTS counts (day TEXT NOT NULL, kind TEXT NOT NULL, k TEXT NOT NULL DEFAULT '', n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, k))";
+// Paying members: one row per Stripe subscription, filled in only by Stripe's own messages to /stripe.
+const PAYERS_SCHEMA = `CREATE TABLE IF NOT EXISTS payers (
+  sub TEXT PRIMARY KEY, live INTEGER NOT NULL, email TEXT, name TEXT, customer TEXT, paid INTEGER NOT NULL DEFAULT 0,
+  status TEXT, plan TEXT, amount INTEGER, currency TEXT, until TEXT, ends TEXT, sub_at INTEGER NOT NULL DEFAULT 0, welcomed INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL, updated TEXT)`;
+// What members read on balagerhub.com/members, written on the admin page "Members' page". It lives only here, never in the public GitHub repository.
+const MPOSTS_SCHEMA = "CREATE TABLE IF NOT EXISTS mposts (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL)";
+// Emails waiting to go to members, and for each member: the last one they were sent (last) and whether they want rate alerts.
+const MMAIL_SCHEMA = "CREATE TABLE IF NOT EXISTS mmail (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, kind TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL)";
+const MPREFS_SCHEMA = "CREATE TABLE IF NOT EXISTS mprefs (email TEXT PRIMARY KEY, alerts INTEGER NOT NULL DEFAULT 1, last INTEGER NOT NULL DEFAULT 0)";
+// Trip stories you approved: the checked copy that everyone can see. The submission itself stays private in "submissions".
+const STORIES_SCHEMA = "CREATE TABLE IF NOT EXISTS stories (id TEXT PRIMARY KEY, at TEXT NOT NULL, data TEXT NOT NULL)";
 let schemaReady = false;
 async function db(env) {
   if (!env.DB) return null;
   if (!schemaReady) { await env.DB.prepare(SCHEMA).run(); await env.DB.prepare(MEMBERS_SCHEMA).run();
     try { await env.DB.prepare("ALTER TABLE members ADD COLUMN services INTEGER DEFAULT 0").run(); } catch (e) {} // already there
-    await env.DB.prepare(COUNTS_SCHEMA).run();
+    try { await env.DB.prepare("ALTER TABLE members ADD COLUMN wants TEXT DEFAULT ''").run(); } catch (e) {} // which services they asked for
+    try { await env.DB.prepare("ALTER TABLE members ADD COLUMN confirmed INTEGER").run(); } catch (e) {} // 1 confirmed their email, 0 asked and waiting, empty = never asked
+    await env.DB.prepare(COUNTS_SCHEMA).run(); await env.DB.batch([PAYERS_SCHEMA, MPOSTS_SCHEMA, MMAIL_SCHEMA, MPREFS_SCHEMA, STORIES_SCHEMA].map(q => env.DB.prepare(q)));
     schemaReady = true; }
   return env.DB;
 }
@@ -252,6 +271,82 @@ async function allSubs(env) {
   const out = [];
   for (const it of list.keys) { const r = JSON.parse((await env.COUNTER.get(it.name)) || "null"); if (r) out.push({ id: it.name.slice(4), ...r }); }
   return out;
+}
+
+// ---------- Trip stories ("Share your time back home", /community#trip): approved on /inbox, shown to everyone by GET /trips ----------
+const TRIP = "Time back home: ", CIRCLES = ["Gold on black", "Black on gold", "Green", "Clay", "Blue", "Cream"];
+const isTrip = r => String(r.dev || "").startsWith(TRIP), mayPublish = r => isTrip(r) && /^Yes/.test(r.publish || ""), isAnon = r => /anonym/i.test(r.publish || "");
+const okPhoto = f => f && f.type === "image/jpeg"; // the form turns photos into JPEG; anything else (HEIC, PDF) is not shown on the site
+async function stories(env) {
+  const D = await db(env);
+  if (D) return ((await D.prepare("SELECT data FROM stories ORDER BY at DESC LIMIT 200").all()).results || []).map(x => JSON.parse(x.data));
+  const out = [], list = await env.COUNTER.list({ prefix: "pub:", limit: 200 });
+  for (const k of list.keys) { const r = JSON.parse((await env.COUNTER.get(k.name)) || "null"); if (r) out.push(r); }
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+async function story(env, id) {
+  const D = await db(env), raw = D ? ((await D.prepare("SELECT data FROM stories WHERE id = ?").bind(id).first()) || {}).data : await env.COUNTER.get("pub:" + id);
+  return raw ? JSON.parse(raw) : null;
+}
+async function unpublish(env, id) {
+  const D = await db(env);
+  if (D) await D.prepare("DELETE FROM stories WHERE id = ?").bind(id).run(); else await env.COUNTER.delete("pub:" + id);
+}
+// What the sender typed, split into the parts of the story card. It is only the starting text of the approve form.
+function tripDraft(r) {
+  const [title, ...rest] = String(r.story || "").replace(/\r\n?/g, "\n").split("\n\n"), body = rest.join("\n\n"), c = body.match(/\n*\(Profile circle: ([^)]+)\)\s*$/);
+  return { title, story: (c ? body.slice(0, c.index) : body).trim(), circle: c && CIRCLES.includes(c[1]) ? c[1] : CIRCLES[0],
+    when: ((r.status || "").match(/When: (\d{4}-\d{2})/) || [])[1] || "", rec: ((r.status || "").match(/Recommends: (.+)$/) || [])[1] || "",
+    place: r.site || "", name: isAnon(r) ? "" : r.name || "", city: isAnon(r) ? "" : r.city || "", photos: (r.files || []).map((f, n) => okPhoto(f) ? n : -1).filter(n => n >= 0) };
+}
+function approveForm(r, live) {
+  if (!isTrip(r)) return "";
+  if (!mayPublish(r)) return "<p><small>The sender did not allow publishing.</small></p>";
+  const v = live || tripDraft(r), i = (k, l, max) => `<label class="af">${l}<input name="${k}" maxlength="${max}" value="${esc(v[k])}"></label>`;
+  const pics = (r.files || []).map((f, n) => okPhoto(f) ? `<label class="ap"><img src="/inbox/file?id=${esc(r.id)}&n=${n}" alt="" loading="lazy"><input type="checkbox" name="photo" value="${n}"${v.photos.includes(n) ? " checked" : ""}> Show</label>` : "").join("");
+  const skipped = (r.files || []).filter(f => !okPhoto(f)).length;
+  return `<details class="appr"${live ? "" : " open"}><summary>${live ? '<b style="color:#34d399">✓ On the site</b> · change it or take it off' : "<b>Approve for the Community page</b>"}</summary>
+<form method="post" action="/inbox/story"><input type="hidden" name="id" value="${esc(r.id)}">
+<p><small>Check it first: take out phone numbers, addresses and other people's private details. ${isAnon(r) ? "The sender chose to stay anonymous, so no name is shown." : ""}</small></p>
+${i("title", "Title", 120)}<label class="af">Story<textarea name="story" rows="8" maxlength="6000">${esc(v.story)}</textarea></label>${i("place", "Place", 100)}${isAnon(r) ? "" : i("name", "First name", 60) + i("city", "Lives in", 80)}
+${pics ? `<div class="aps">${pics}</div>` : ""}${skipped ? `<p><small>${skipped} file${skipped > 1 ? "s" : ""} can't be shown on the site (only JPEG photos can).</small></p>` : ""}
+<button class="go" name="act" value="publish">${live ? "Save the changes" : "Approve and show on the site"}</button>${live ? ' <button class="del" name="act" value="remove">Take it off the site</button>' : ""}</form></details>`;
+}
+async function storyAction(request, env) {
+  const f = await request.formData().catch(() => new FormData()), id = String(f.get("id") || ""), r = (await allSubs(env)).find(x => x.id === id);
+  if (f.get("act") === "remove") await unpublish(env, id);
+  else if (f.get("act") === "publish" && r && mayPublish(r)) {
+    const g = (k, n) => String(f.get(k) || "").replace(/\r\n?/g, "\n").trim().slice(0, n), d = tripDraft(r), had = await story(env, id);
+    const s = { id, at: had ? had.at : new Date().toISOString(), kind: r.dev.slice(TRIP.length), when: d.when, rec: d.rec, circle: d.circle, title: g("title", 120) || d.title.slice(0, 120), story: g("story", 6000), place: g("place", 100),
+      name: isAnon(r) ? "" : g("name", 60), city: isAnon(r) ? "" : g("city", 80), photos: [...new Set(f.getAll("photo").map(Number))].filter(n => okPhoto((r.files || [])[n])) };
+    const D = await db(env);
+    if (D) await D.prepare("INSERT OR REPLACE INTO stories (id, at, data) VALUES (?, ?, ?)").bind(id, s.at, JSON.stringify(s)).run(); else await env.COUNTER.put("pub:" + id, JSON.stringify(s));
+  }
+  return new Response(null, { status: 303, headers: { Location: "/inbox#s" + encodeURIComponent(id) } });
+}
+async function tripsPublic(env, cors) {
+  let trips = [];
+  try { trips = await stories(env); } catch (e) { return new Response('{"ok":false}', { status: 503, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": cors } }); }
+  return new Response(JSON.stringify({ ok: true, trips }), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=60", "Access-Control-Allow-Origin": cors } });
+}
+// Photo details such as the place and time it was taken sit in "APP1" and similar blocks of a JPEG: leave them out.
+function cleanJpeg(buf) {
+  const b = new Uint8Array(buf); if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  const parts = [b.subarray(0, 2)]; let i = 2;
+  while (i + 4 <= b.length && b[i] === 0xff && b[i + 1] !== 0xda) {
+    const m = b[i + 1], end = i + 2 + (b[i + 2] << 8 | b[i + 3]);
+    if (end <= i + 3 || end > b.length) return null;
+    if (!((m >= 0xe1 && m <= 0xef && m !== 0xe2 && m !== 0xee) || m === 0xfe)) parts.push(b.subarray(i, end)); // keep colour information (APP2, APP14)
+    i = end;
+  }
+  parts.push(b.subarray(i));
+  return new Blob(parts);
+}
+async function tripPhoto(url, env) { // only photos of approved stories, and only the ticked ones
+  const id = url.searchParams.get("id") || "", n = Number(url.searchParams.get("n")), s = await story(env, id);
+  const v = s && s.photos.includes(n) ? await env.COUNTER.get(`file:${id}:${n}`, { type: "arrayBuffer" }) : null, img = v && cleanJpeg(v);
+  if (!img) return new Response("Not found", { status: 404 });
+  return new Response(img, { headers: { "Content-Type": "image/jpeg", "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=600" } });
 }
 
 // Sign-in for /inbox: password typed once into a form, then a signed, HttpOnly cookie for 8 hours.
@@ -269,17 +364,27 @@ async function sessionOk(request, env) {
   const a = new TextEncoder().encode(c[2]), b = new TextEncoder().encode(want);
   return a.length === b.length && crypto.subtle.timingSafeEqual(a, b);
 }
-const PAGE_CSS = "body{margin:0;background:#0b0f0c;color:#f2f1ec;font:15px/1.5 system-ui,sans-serif}main{max-width:860px;margin:auto;padding:28px 18px}h1{font-size:24px}article{background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:16px 18px;margin:0 0 14px}header span{color:#a9b2aa}small{color:#a9b2aa}.tags{color:#f5c542;margin:6px 0}.story{background:#0b0f0c;border-radius:10px;padding:10px 12px}a{color:#f5c542}.files{margin:8px 0}.del{background:none;border:0;color:#f0954a;font-size:13px;cursor:pointer;padding:0}form.login{max-width:360px;margin:12vh auto;background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:26px}input{width:100%;box-sizing:border-box;font:16px system-ui;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#0b0f0c;color:#f2f1ec;margin:10px 0 14px}button.go{width:100%;background:#f5c542;color:#141814;border:0;border-radius:999px;padding:12px;font:600 15px system-ui;cursor:pointer}.err{color:#f0954a}";
+const PAGE_CSS = ".appr{border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 14px;margin:12px 0}.appr summary{cursor:pointer}.af{display:block;margin:0 0 10px}.af input,.af textarea{display:block;width:100%;box-sizing:border-box;margin:4px 0 0;background:#0b0f0c;color:#f2f1ec;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:9px 11px;font:15px/1.5 system-ui,sans-serif}.aps{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 12px}.ap img{display:block;width:130px;height:95px;object-fit:cover;border-radius:8px}.ap input{width:auto;margin:6px 4px 0 0}" + "body{margin:0;background:#0b0f0c;color:#f2f1ec;font:15px/1.5 system-ui,sans-serif}main{max-width:860px;margin:auto;padding:28px 18px}h1{font-size:24px}article{background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:16px 18px;margin:0 0 14px}header span{color:#a9b2aa}small{color:#a9b2aa}.tags{color:#f5c542;margin:6px 0}.story{background:#0b0f0c;border-radius:10px;padding:10px 12px}a{color:#f5c542}.files{margin:8px 0}.del{background:none;border:0;color:#f0954a;font-size:13px;cursor:pointer;padding:0}form.login{max-width:360px;margin:12vh auto;background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:26px}input{width:100%;box-sizing:border-box;font:16px system-ui;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#0b0f0c;color:#f2f1ec;margin:10px 0 14px}button.go{width:100%;background:#f5c542;color:#141814;border:0;border-radius:999px;padding:12px;font:600 15px system-ui;cursor:pointer}.err{color:#f0954a}";
 const html = (body, extra = {}) => new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Balager inbox</title><style>${PAGE_CSS}</style></head><body>${body}</body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "X-Frame-Options": "DENY", ...extra } });
-const loginPage = (err, next = "/inbox") => html(`<form class="login" method="post" action="/inbox/login"><input type="hidden" name="next" value="${esc(next)}"><h1 style="margin:0">Balager admin</h1><small>Visits and buyer experiences · private</small>${err ? `<p class="err">${err}</p>` : ""}<input type="password" name="key" autocomplete="current-password" placeholder="Admin password" required autofocus><button class="go">Sign in</button></form>`);
+const loginPage = (err, next = "/inbox") => html(`<form class="login" method="post" action="/inbox/login"><input type="hidden" name="next" value="${esc(next)}"><h1 style="margin:0">Balager admin</h1><small>Visits and shared experiences · private</small>${err ? `<p class="err">${err}</p>` : ""}<input type="password" name="key" autocomplete="current-password" placeholder="Admin password" required autofocus><button class="go">Sign in</button></form>`);
 
 // ---------- Email alert through the Hostinger mailbox (SMTP over TLS, port 465) ----------
 // Secrets/variables: SMTP_PASS (mailbox password, required), SMTP_USER (default hello@balagerhub.com),
 // NOTIFY_TO (default: same address). Without SMTP_PASS no email is sent; submissions are still saved.
 const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
-async function sendMail(env, subject, text) {
+// Preferred: the Hostinger Mail API over HTTPS (secret MAIL_API_TOKEN, made in hPanel → Emails → Agentic Mail → API access),
+// because Hostinger's SMTP server cuts connections from Cloudflare ("Stream was cancelled"). SMTP stays as a fallback.
+const MAILBOX_ID = "ACa1ced4ccfef1ddabadaf1630615e"; // hello@balagerhub.com in Hostinger (not a secret)
+async function sendMail(env, subject, text, toAddr, fromName) {
+  const user = env.SMTP_USER || "hello@balagerhub.com", to = toAddr || env.NOTIFY_TO || user;
+  if (env.MAIL_API_TOKEN) {
+    const r = await fetch(`https://api.mail.hostinger.com/api/v1/mailboxes/${env.MAIL_MAILBOX_ID || MAILBOX_ID}/send`, {
+      method: "POST", headers: { "Authorization": "Bearer " + env.MAIL_API_TOKEN, "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ to: [to], displayName: fromName || "Balager", subject, text }) });
+    if (!r.ok) throw new Error(`Mail API ${r.status}: ${(await r.text().catch(() => "")).slice(0, 300)}`);
+    return "sent";
+  }
   if (!env.SMTP_PASS) return "skipped";
-  const user = env.SMTP_USER || "hello@balagerhub.com", to = env.NOTIFY_TO || user;
   const connect = env._connect || (await import("cloudflare:sockets")).connect;
   const sock = connect({ hostname: env.SMTP_HOST || "smtp.hostinger.com", port: 465 }, { secureTransport: "on" });
   const wr = sock.writable.getWriter(), rd = sock.readable.getReader(), dec = new TextDecoder();
@@ -297,7 +402,7 @@ async function sendMail(env, subject, text) {
     await cmd("AUTH LOGIN", "334"); await cmd(b64(user), "334"); await cmd(b64(env.SMTP_PASS), "235");
     await cmd(`MAIL FROM:<${user}>`, "250"); await cmd(`RCPT TO:<${to}>`, "250"); await cmd("DATA", "354");
     const body = b64(text).replace(/.{1,76}/g, "$&\r\n");
-    const msg = [`From: "Balager" <${user}>`, `To: <${to}>`, `Subject: =?UTF-8?B?${b64(subject)}?=`, `Date: ${new Date().toUTCString().replace("GMT", "+0000")}`,
+    const msg = [`From: "${fromName || "Balager"}" <${user}>`, `To: <${to}>`, `Subject: =?UTF-8?B?${b64(subject)}?=`, `Date: ${new Date().toUTCString().replace("GMT", "+0000")}`,
       `Message-ID: <${crypto.randomUUID()}@balagerhub.com>`, "MIME-Version: 1.0", "Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: base64", "", body].join("\r\n");
     await cmd(msg + "\r\n.", "250"); await cmd("QUIT", "221").catch(() => {});
     return "sent";
@@ -305,30 +410,177 @@ async function sendMail(env, subject, text) {
 }
 
 // ---------- "Be a member": newsletter and membership waiting list ----------
-async function join(request, env, cors) {
+async function join(request, env, cors, ctx) {
   const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": cors } });
   const f = await request.formData().catch(() => null);
   if (!f) return j({ ok: false, error: "bad form" }, 400);
   if (f.get("website")) return j({ ok: true });
-  const email = String(f.get("email") || "").trim().toLowerCase().slice(0, 160);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return j({ ok: false, error: "Please enter a valid email address." }, 400);
+  if (!(await human(env, f, request))) return j({ ok: false, error: "We couldn't check that you're a person. Please reload the page and try again." }, 400);
+  let email = String(f.get("email") || "").trim().toLowerCase().slice(0, 160);
+  const wa = String(f.get("whatsapp") || "").replace(/[\s\-().]/g, "");
+  if (!email && /^\+?\d{7,15}$/.test(wa)) email = wa; // a WhatsApp number is kept in the same list, in the email column (no welcome email)
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return j({ ok: false, error: "Please enter a valid email address or WhatsApp number." }, 400);
+  if (email.includes("@") && (await throwaway(email))) return j({ ok: false, error: "That email address looks temporary or can't receive mail. Please use your everyday email address." }, 400);
   const nl = f.get("newsletter") === "1" ? 1 : 0, wl = f.get("waitlist") === "1" ? 1 : 0, sv = f.get("services") === "1" ? 1 : 0;
   if (!nl && !wl && !sv) return j({ ok: false, error: "Choose the newsletter, the waiting list, or both." }, 400);
   const name = String(f.get("name") || "").trim().slice(0, 80), city = String(f.get("city") || "").trim().slice(0, 80);
+  const want = [...new Set(f.getAll("want").map(String).filter(w => SERVICES[w]))]; // "Request a service" form: one or more services
+  if (sv && f.getAll("want").length && !want.length) return j({ ok: false, error: "Please choose at least one service." }, 400);
   const now = new Date().toISOString(), country = (request.cf && request.cf.country) || "";
+  const isMail = email.includes("@"), askConfirm = isMail && (nl || wl); // email sign-ups to the lists must confirm their address first
+  // Someone already on a list from before the confirm step stays "never asked" when they join again: they get the confirm email, but are never marked as waiting.
+  const earlier = m => !!m && m.confirmed == null && !!(m.newsletter || m.waitlist);
+  let before = null, conf = null; // the person's row before this join, and their confirmed state after it
   try {
     const D = await db(env);
     if (D) {
-      await D.prepare(`INSERT INTO members (email,name,city,newsletter,waitlist,services,country,at,updated) VALUES (?,?,?,?,?,?,?,?,?)
+      before = await D.prepare("SELECT newsletter, waitlist, wants, confirmed FROM members WHERE email=?").bind(email).first().catch(() => null);
+      conf = !isMail ? 1 : before && before.confirmed === 1 ? 1 : askConfirm && !earlier(before) ? 0 : before ? before.confirmed : null;
+      const wants = mergeWants(before && before.wants, want);
+      await D.prepare(`INSERT INTO members (email,name,city,newsletter,waitlist,services,wants,confirmed,country,at,updated) VALUES (?,?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(email) DO UPDATE SET name=COALESCE(NULLIF(excluded.name,''),name), city=COALESCE(NULLIF(excluded.city,''),city),
-        newsletter=MAX(newsletter,excluded.newsletter), waitlist=MAX(waitlist,excluded.waitlist), services=MAX(COALESCE(services,0),excluded.services), updated=excluded.updated`)
-        .bind(email, name, city, nl, wl, sv, country, now, now).run();
+        newsletter=MAX(newsletter,excluded.newsletter), waitlist=MAX(waitlist,excluded.waitlist), services=MAX(COALESCE(services,0),excluded.services), wants=excluded.wants, confirmed=excluded.confirmed, updated=excluded.updated`)
+        .bind(email, name, city, nl, wl, sv, wants, conf, country, now, now).run();
     } else {
-      const old = JSON.parse((await env.COUNTER.get("mem:" + email)) || "null") || { at: now };
-      await env.COUNTER.put("mem:" + email, JSON.stringify({ ...old, name: name || old.name || "", city: city || old.city || "", newsletter: nl || old.newsletter || 0, waitlist: wl || old.waitlist || 0, services: sv || old.services || 0, country, updated: now }));
+      before = JSON.parse((await env.COUNTER.get("mem:" + email)) || "null");
+      const old = before || { at: now };
+      conf = !isMail ? 1 : old.confirmed === 1 ? 1 : askConfirm && !earlier(old) ? 0 : old.confirmed ?? null;
+      await env.COUNTER.put("mem:" + email, JSON.stringify({ ...old, name: name || old.name || "", city: city || old.city || "", newsletter: nl || old.newsletter || 0, waitlist: wl || old.waitlist || 0, services: sv || old.services || 0, wants: mergeWants(old.wants, want), confirmed: conf, country, updated: now }));
     }
   } catch (e) { return j({ ok: false, error: "We couldn't save it right now. Please email hello@balagerhub.com." }, 503); }
-  return j({ ok: true });
+  let confirm = false;
+  if (askConfirm && conf !== 1) { // ask them to confirm (at most one email per address every 10 minutes); the welcome email follows their click
+    confirm = true;
+    if (!(await env.COUNTER.get("confsent:" + email))) {
+      await env.COUNTER.put("confsent:" + email, "1", { expirationTtl: 600 });
+      const job = sendConfirm(env, email, name).catch(e => console.log("confirm email failed:", e.message));
+      if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+    }
+  } else if (wl && isMail && conf === 1 && !(before && before.waitlist)) {
+    const job = sendWelcome(env, email, name).catch(e => console.log("welcome email failed:", e.message));
+    if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+  }
+  if (want.length) { // tell hello@balagerhub.com about the new request
+    const job = sendMail(env, `Service request: ${want.map(w => SERVICES[w]).join(", ")}`,
+      `New service request on balagerhub.com\n\nName: ${name || "(not given)"}\nEmail: ${email}\nServices: ${want.map(w => SERVICES[w]).join(", ")}\nCountry: ${country || "unknown"}\n\nReply to them at ${email}.\nAll requests: https://balager-counter.felleke.workers.dev/inbox/list?l=services`)
+      .catch(e => console.log("request email failed:", e.message));
+    if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+  }
+  return j({ ok: true, confirm });
+}
+
+// ---------- Spam protection: Cloudflare Turnstile, and "confirm your email" ----------
+// Turnstile: only checked once the TURNSTILE_SECRET secret is set in Cloudflare (balager-counter → Settings → Variables and Secrets).
+async function human(env, f, request) {
+  if (!env.TURNSTILE_SECRET) return true;
+  const t = String(f.get("cf-turnstile-response") || "");
+  if (!t) return false;
+  const body = new FormData(); body.set("secret", env.TURNSTILE_SECRET); body.set("response", t);
+  const ip = request.headers.get("CF-Connecting-IP"); if (ip) body.set("remoteip", ip);
+  const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body }).then(x => x.json()).catch(() => ({ success: false }));
+  return !!r.success;
+}
+// Throwaway inboxes (10-minute mail and the like): bots can open those, so a confirm link alone does not stop them.
+// Refused when the domain, or the mail server behind it, belongs to a known throwaway service, or when the domain cannot receive mail at all.
+// Only the part after the @ is looked up. If the lookup fails, the person is let through. Add new domains to the list as they turn up.
+const THROWAWAY = new Set(`mailinator.com guerrillamail.com guerrillamail.net guerrillamail.org guerrillamail.biz guerrillamail.de guerrillamailblock.com sharklasers.com grr.la spam4.me pokemail.net
+10minutemail.com 10minutemail.net 20minutemail.com temp-mail.org temp-mail.io tempmail.com tempmail.net tempmail.plus tempmailo.com tempmail.dev tempail.com tempr.email discard.email discardmail.com discardmail.de
+yopmail.com yopmail.fr yopmail.net throwawaymail.com trashmail.com trashmail.net trashmail.de trashmail.me trash-mail.com wegwerfmail.de wegwerfmail.net maildrop.cc mailnesia.com mailcatch.com mailsac.com mailnull.com
+getnada.com nada.email inboxkitten.com dispostable.com fakeinbox.com fakemail.net emailondeck.com mohmal.com mintemail.com mytemp.email moakt.com moakt.cc tmpmail.org tmpmail.net minuteinbox.com
+spamgourmet.com mail-temp.com burnermail.io 33mail.com mailpoof.com emailfake.com generator.email mail.tm mail.gw 1secmail.com 1secmail.net 1secmail.org harakirimail.com incognitomail.org jetable.org spambox.us
+armyspy.com cuvox.de dayrep.com einrot.com fleckens.hu gustr.com jourrapide.com rhyta.com superrito.com teleworm.us`.split(/\s+/));
+const inThrowaway = host => { const p = host.toLowerCase().replace(/\.$/, "").split("."); for (let i = 0; i < p.length - 1; i++) if (THROWAWAY.has(p.slice(i).join("."))) return true; return false; };
+async function dns(name, type) {
+  const r = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`, { headers: { Accept: "application/dns-json" }, signal: AbortSignal.timeout(3000) });
+  if (!r.ok) throw new Error("dns " + r.status);
+  return r.json();
+}
+async function throwaway(email) {
+  const domain = email.split("@").pop();
+  if (inThrowaway(domain)) return true;
+  try {
+    const mx = await dns(domain, "MX");
+    if (mx.Status === 3) return true; // the domain does not exist
+    if (mx.Status !== 0) return false;
+    const hosts = (mx.Answer || []).filter(a => a.type === 15).map(a => String(a.data).trim().split(/\s+/).pop());
+    if (hosts.length) return hosts.every(h => h === "." || h === "") || hosts.some(inThrowaway); // "." means "this domain takes no mail"
+    for (const t of ["A", "AAAA"]) { const a = await dns(domain, t); if (a.Status !== 0 || (a.Answer || []).some(x => x.type === 1 || x.type === 28)) return false; } // no MX: mail goes to the domain's own address
+    return true;
+  } catch (e) { return false; }
+}
+const CONFIRM_SINCE = "2026-12-25"; // the day the confirm step started: the "didn't confirm" clean-up never removes anyone who joined before it, or who asked for a service
+const confirmToken = async (env, email) => (await hmac(env, "confirm:" + email)).slice(0, 32);
+async function confirmLink(env, email) { return `https://balagerhub.com/?confirm=${encodeURIComponent(email)}&t=${await confirmToken(env, email)}`; }
+async function sendConfirm(env, email, name) { // wording can be edited here
+  return sendMail(env, "Please confirm your email for Balagerhub", `Selam${name ? " " + name : ""},
+
+Thank you for joining Balagerhub. Please confirm this is your email address by opening this link:
+
+${await confirmLink(env, email)}
+
+Once you confirm, you're on the membership waiting list and we'll send you our welcome email.
+
+If you didn't sign up, ignore this email and you won't hear from us again.
+
+Balagerhub · Know the facts before you act.
+hello@balagerhub.com · https://balagerhub.com`, email, "Balagerhub");
+}
+// The link in the email opens balagerhub.com, which calls this (?json=1); opening it directly shows a small page instead.
+async function confirmEmail(url, env, cors, ctx) {
+  const email = String(url.searchParams.get("e") || "").trim().toLowerCase(), t = String(url.searchParams.get("t") || "");
+  let ok = false, row = null;
+  if (email && env.ADMIN_KEY && t === (await confirmToken(env, email))) {
+    const D = await db(env);
+    if (D) { row = await D.prepare("SELECT * FROM members WHERE email=?").bind(email).first().catch(() => null); if (row) await D.prepare("UPDATE members SET confirmed=1, updated=? WHERE email=?").bind(new Date().toISOString(), email).run(); }
+    else { row = JSON.parse((await env.COUNTER.get("mem:" + email)) || "null"); if (row) await env.COUNTER.put("mem:" + email, JSON.stringify({ ...row, confirmed: 1 })); }
+    ok = !!row;
+    if (row && row.waitlist && !(await env.COUNTER.get("welcomed:" + email))) {
+      const job = sendWelcome(env, email, row.name).catch(e => console.log("welcome email failed:", e.message));
+      if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+    }
+  }
+  if (url.searchParams.get("json")) return new Response(JSON.stringify({ ok }), { status: ok ? 200 : 400, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": cors } });
+  return html(`<main><h1>${ok ? "You're confirmed. Welcome to the Balagerhub family!" : "This link didn't work"}</h1><p>${ok ? "Our welcome email is on its way." : "It may be cut short. Copy the whole link from the email, or join again at balagerhub.com."}</p><p><a href="https://balagerhub.com">Go to balagerhub.com →</a></p></main>`);
+}
+// Services people can ask for on the "Request a service" form (value on the form → name shown in the admin and emails)
+const SERVICES = { home: "Property & home", arrival: "Arrival services", contract: "Contract review", visit: "Site visit", family: "Family care", bereavement: "Bereavement support" };
+const mergeWants = (old, add) => [...new Set(String(old || "").split(",").filter(Boolean).concat(add))].join(",");
+const wantNames = w => String(w || "").split(",").filter(Boolean).map(x => SERVICES[x] || x).join(", ");
+async function sendWelcome(env, email, name) { // sends, then remembers it so the "send to everyone" button skips them
+  const r = await sendMail(env, "Welcome to the Balagerhub family", welcomeText(name), email, "Balagerhub");
+  if (r === "sent") await env.COUNTER.put("welcomed:" + email, new Date().toISOString());
+  return r;
+}
+// Welcome email to someone who has just joined the membership waiting list (plain text, from hello@balagerhub.com; replies come to that mailbox).
+// Edit the wording here. Membership will become a paid subscription later: don't call it free.
+function welcomeText(name) { // wording from Bell, 20 Dec 2026
+  return `Selam${name ? " " + name : ""}, እንኳን ደህና መጡ።
+
+Thank you for joining us. You're now part of a growing family of Ethiopians abroad looking out for each other.
+
+WHY WE STARTED BALAGERHUB
+Many of us abroad are building homes and futures in Ethiopia from far away. Too often we rely only on what developers and agents tell us, lose money to unclear rates and fees, and have little control once we've paid. Balagerhub helps you navigate the process clearly, with the facts you need before you act.
+
+SOME OF OUR SERVICES
+• Developer ratings: check a developer's track record before you pay
+  https://balagerhub.com/developers
+• Live birr rates: compare banks and apps to get the best rate
+  https://balagerhub.com/rates
+• Step-by-step guides: Fayda, Yellow Card, power of attorney and customs
+  https://balagerhub.com/guides
+• Contract checks: spot hidden costs before you sign
+• Site visits: verified local experts check, visit and handle things for you
+  https://balagerhub.com/services
+
+WE'D LOVE TO HEAR FROM YOU
+Balagerhub is built by us, for us. Tell us what you're dealing with, what's missing, or what we could do better. Just reply to this email. Every message is read by our team, and your feedback shapes what we build next. Your experience can also protect another family from making the same mistake.
+
+With love from the Balagerhub family,
+Know the facts before you act.
+
+balagerhub.com · WhatsApp +1 (332) 248-7854 · X @balagerhub
+
+Unsubscribe any time: just reply "unsubscribe".`;
 }
 async function allMembers(env) {
   const D = await db(env);
@@ -343,13 +595,14 @@ async function submit(request, env, cors, ctx) {
   let f;
   try { f = await request.formData(); } catch (e) { return j({ ok: false, error: "bad form" }, 400); }
   if (f.get("website")) return j({ ok: true }); // honeypot: bots fill hidden fields
+  if (!(await human(env, f, request))) return j({ ok: false, error: "We couldn't check that you're a person. Please reload the page and try again." }, 400);
   const g = (k, n = 300) => String(f.get(k) || "").trim().slice(0, n);
   const rec = {
     at: new Date().toISOString(), country: (request.cf && request.cf.country) || "",
     dev: g("dev", 120), site: g("site"), year: g("year", 20), status: g("status"), story: g("story", 6000),
     name: g("name", 80), city: g("city", 80), contact: g("contact", 160), publish: g("publish", 80), files: [],
   };
-  if (!rec.dev || rec.story.length < 10) return j({ ok: false, error: "Please choose the developer and write a few words." }, 400);
+  if (!rec.dev || rec.story.length < 10) return j({ ok: false, error: "Please choose what it is about and write a few words." }, 400);
   const files = f.getAll("files").filter(x => x && typeof x === "object" && x.size > 0).slice(0, MAX_FILES);
   for (const x of files) {
     if (x.size > MAX_FILE) return j({ ok: false, error: `${x.name} is larger than 8 MB.` }, 400);
@@ -372,11 +625,11 @@ async function submit(request, env, cors, ctx) {
   } catch (e) {
     return j({ ok: false, error: "We couldn't save it right now. Please email hello@balagerhub.com." }, 503);
   }
-  const alert = `New buyer experience on Balager
+  const alert = `New experience shared on Balager
 
-Developer: ${rec.dev}${rec.site ? " · " + rec.site : ""}
-Year bought: ${rec.year || "—"}
-What happened: ${rec.status || "—"}
+About: ${rec.dev}${rec.site ? " · " + rec.site : ""}
+${rec.year ? `Year bought: ${rec.year}
+` : ""}How it went: ${rec.status || "—"}
 From: ${rec.name || "—"}, ${rec.city || "—"} (${rec.country || "?"})
 Publish: ${rec.publish || "—"}
 Files attached: ${rec.files.length}
@@ -386,16 +639,16 @@ ${rec.story.slice(0, 600)}${rec.story.length > 600 ? "…" : ""}
 Read it, with any contract, after signing in:
 https://balager-counter.felleke.workers.dev/inbox
 `;
-  const job = sendMail(env, `New buyer experience: ${rec.dev}`, alert).catch(e => console.log("email failed:", e.message));
+  const job = sendMail(env, `New experience: ${rec.dev}`, alert).catch(e => console.log("email failed:", e.message));
   if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
-  return j({ ok: true });
+  return j({ ok: true, files: rec.files.length });
 }
 
 async function inbox(request, url, env, ctx) {
   if (!env.ADMIN_KEY) return new Response("Inbox is not set up yet: add the ADMIN_KEY secret.", { status: 503 });
   if (url.pathname === "/inbox/login" && request.method === "POST") {
     const f = await request.formData().catch(() => null);
-    const nx = String((f && f.get("next")) || ""), next = /^\/(stats|inbox(\/list\?l=(membership|services|newsletter)|\/news|\/selam)?)$/.test(nx) ? nx : "/inbox";
+    const nx = String((f && f.get("next")) || ""), next = /^\/(stats|inbox(\/list\?l=(membership|services|newsletter)|\/news|\/paid|\/mposts|\/selam|\/email-test|\/welcome-all)?)$/.test(nx) ? nx : "/inbox";
     if (!(await keyOk(env, String((f && f.get("key")) || "")))) { await new Promise(r => setTimeout(r, 1200)); return loginPage("Wrong password.", next); }
     const exp = Date.now() + SESSION_HOURS * 3600e3;
     return new Response(null, { status: 303, headers: { Location: next, "Set-Cookie": `bsess=${exp}.${await hmac(env, "inbox:" + exp)}; Path=/; Max-Age=${SESSION_HOURS * 3600}; HttpOnly; Secure; SameSite=Strict`, "Cache-Control": "no-store" } });
@@ -403,6 +656,8 @@ async function inbox(request, url, env, ctx) {
   if (url.pathname === "/inbox/logout") return new Response(null, { status: 303, headers: { Location: "/inbox", "Set-Cookie": "bsess=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict" } });
   if (!(await sessionOk(request, env))) return loginPage("", url.pathname + url.search);
   if (url.pathname === "/inbox/selam") return asksPage(env);
+  if (url.pathname === "/inbox/paid") return payersPage(env);
+  if (url.pathname === "/inbox/mposts") return mpostsAdmin(request, env);
   if (url.pathname === "/inbox/news") return newsAdmin(request, url, env, ctx);
   if (url.pathname === "/inbox/file") {
     const v = await env.COUNTER.getWithMetadata(`file:${url.searchParams.get("id")}:${url.searchParams.get("n")}`, { type: "arrayBuffer" });
@@ -410,6 +665,7 @@ async function inbox(request, url, env, ctx) {
     const m = v.metadata || {};
     return new Response(v.value, { headers: { "Content-Type": m.type || "application/octet-stream", "Content-Disposition": `inline; filename="${String(m.name || "file").replace(/"/g, "")}"`, "Cache-Control": "no-store" } });
   }
+  if (url.pathname === "/inbox/story" && request.method === "POST") return storyAction(request, env);
   if (url.pathname === "/inbox/delete" && request.method === "POST") {
     const id = String((await request.formData().catch(() => new FormData())).get("id") || "");
     const D = await db(env);
@@ -417,6 +673,7 @@ async function inbox(request, url, env, ctx) {
     if (D) { r = await D.prepare("SELECT files FROM submissions WHERE id = ?").bind(id).first(); if (r) r.files = JSON.parse(r.files || "[]"); }
     else { const raw = await env.COUNTER.get(`sub:${id}`); r = raw ? JSON.parse(raw) : null; }
     if (r) {
+      await unpublish(env, id);
       for (let n = 0; n < (r.files || []).length; n++) await env.COUNTER.delete(`file:${id}:${n}`);
       if (D) await D.prepare("DELETE FROM submissions WHERE id = ?").bind(id).run(); else await env.COUNTER.delete(`sub:${id}`);
     }
@@ -427,34 +684,91 @@ async function inbox(request, url, env, ctx) {
     const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
     const L = LISTS[url.searchParams.get("l")];
     const ms = (await allMembers(env)).filter(m => !L || m[L[1]]);
-    const lines = [["email", "name", "city", "newsletter", "membership waiting list", "services waiting list", "country", "joined"].join(",")].concat(ms.map(m => [m.email, m.name, m.city, m.newsletter ? "yes" : "no", m.waitlist ? "yes" : "no", m.services ? "yes" : "no", m.country, m.at].map(q).join(",")));
+    const lines = [["email", "name", "city", "newsletter", "membership waiting list", "service request", "services requested", "confirmed", "country", "joined"].join(",")].concat(ms.map(m => [m.email, m.name, m.city, m.newsletter ? "yes" : "no", m.waitlist ? "yes" : "no", m.services ? "yes" : "no", wantNames(m.wants), m.confirmed === 1 ? "yes" : m.confirmed === 0 ? "waiting" : "never asked", m.country, m.at].map(q).join(",")));
     return new Response("\ufeff" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="balager-${L ? url.searchParams.get("l") : "members"}.csv"`, "Cache-Control": "no-store" } });
+  }
+  if (url.pathname === "/inbox/welcome-all") { // send the welcome email to everyone on the membership waiting list who hasn't had it
+    const ms = (await allMembers(env)).filter(m => m.waitlist && m.confirmed !== 0); // never people still waiting to confirm
+    const todo = [];
+    for (const m of ms) if (m.email.includes("@") && !(await env.COUNTER.get("welcomed:" + m.email))) todo.push(m);
+    let note = "";
+    if (request.method === "POST") {
+      let ok = 0; const bad = [];
+      for (const m of todo.slice(0, 40)) { // at most 40 per press, one every 1.5 s, to stay inside the Mail API's limits
+        try { if ((await sendWelcome(env, m.email, m.name)) === "sent") ok++; else bad.push(m.email + " (email not set up)"); }
+        catch (e) { bad.push(m.email + ": " + e.message); }
+        await new Promise(r => setTimeout(r, 1500));
+      }
+      const left = todo.length - ok;
+      note = `<p style="color:#34d399">Sent to ${ok}.</p>${bad.length ? `<p class="err">Not sent: ${bad.map(esc).join("<br>")}</p>` : ""}${left > 0 ? `<p>${left} still to send: press the button again.</p>` : ""}`;
+      todo.splice(0, todo.length, ...(await Promise.all(todo.map(async m => (await env.COUNTER.get("welcomed:" + m.email)) ? null : m))).filter(Boolean));
+    }
+    const rows = todo.map(m => `<tr><td>${esc(m.email)}</td><td>${esc(m.name) || "—"}</td><td>${esc((m.at || "").slice(0, 10))}</td></tr>`).join("");
+    return html(`<main>${adminNav("membership", await navCounts(env))}<h1>Send the welcome email</h1>${note}
+<p>${todo.length ? `${todo.length} of the ${ms.length} people on the membership waiting list haven't had the welcome email yet. Remove any test addresses first (Membership waiting list → Remove).` : `Everyone on the membership waiting list (${ms.length}) has had the welcome email.`}</p>
+${todo.length ? `<form method="post" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Sending… keep this page open'"><button class="go" style="max-width:360px">Send the welcome email to these ${todo.length}</button></form>
+<table class="lt"><thead><tr><th>Email</th><th>Name</th><th>Joined</th></tr></thead><tbody>${rows}</tbody></table>` : ""}</main>`);
+  }
+  if (url.pathname === "/inbox/email-test") { // send the welcome email to one address and show what the mail server said
+    let note = "";
+    if (request.method === "POST") {
+      const tf = await request.formData().catch(() => new FormData()), to = String(tf.get("to") || "").trim(), kind = tf.get("kind") === "confirm" ? "confirm" : "welcome";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) note = '<p class="err">Please enter a valid email address.</p>';
+      else if (!env.SMTP_PASS && !env.MAIL_API_TOKEN) note = '<p class="err">Not sent: the SMTP_PASS secret is missing in Cloudflare (balager-counter → Settings → Variables and Secrets). Add the password of the ' + esc(env.SMTP_USER || "hello@balagerhub.com") + ' mailbox, then deploy.</p>';
+      else {
+        try { if (kind === "confirm") await sendConfirm(env, to.toLowerCase(), ""); else await sendMail(env, "Welcome to the Balagerhub family", welcomeText(""), to, "Balagerhub"); note = `<p style="color:#34d399">${kind === "confirm" ? "Confirm email" : "Welcome email"} sent to ${esc(to)}. The mail server accepted it. If it doesn't arrive in a few minutes, look in Spam.</p>`; }
+        catch (e) { note = `<p class="err">Not sent. The mail server said: <b>${esc(e.message)}</b></p><p><small>"Mail API 401" means the MAIL_API_TOKEN is wrong or revoked. "535" means the mailbox password (SMTP_PASS) or address (SMTP_USER, now ${esc(env.SMTP_USER || "hello@balagerhub.com")}) is wrong. "SMTP closed" or a timeout means the server couldn't be reached.</small></p>`; }
+      }
+    }
+    return html(`<main>${adminNav("", await navCounts(env))}<h1>Test the emails</h1>
+<p><small>Sending from: ${esc(env.SMTP_USER || "hello@balagerhub.com")} · method: ${env.MAIL_API_TOKEN ? "Hostinger Mail API (MAIL_API_TOKEN set)" : "SMTP (no MAIL_API_TOKEN), password SMTP_PASS: " + (env.SMTP_PASS ? "set" : "<b class=err>missing</b>")}</small></p>${note}
+<form method="post"><input name="to" type="email" required placeholder="Send a test email to…"><label style="display:block;margin:0 0 12px"><input type="radio" name="kind" value="welcome" checked style="width:auto;margin:0 6px 0 0">Welcome email</label><label style="display:block;margin:0 0 14px"><input type="radio" name="kind" value="confirm" style="width:auto;margin:0 6px 0 0">“Please confirm your email” email (its link really confirms that address)</label><button class="go">Send a test</button></form></main>`);
+  }
+  if (url.pathname === "/inbox/member-delete" && request.method === "POST") { // remove people from every list: one, the ticked ones, or everyone who never confirmed
+    const f = await request.formData().catch(() => new FormData());
+    const l = LISTS[f.get("l")] ? f.get("l") : "membership";
+    let emails = f.get("one") ? [f.get("one")] : f.getAll("email");
+    if (f.get("act") === "unconfirmed") { const cut = new Date(Date.now() - 2 * 864e5).toISOString(); emails = (await allMembers(env)).filter(m => m.confirmed === 0 && !m.services && (m.at || "") >= CONFIRM_SINCE && (m.updated || m.at || "") < cut).map(m => m.email); }
+    const D = await db(env);
+    for (const e of emails.map(x => String(x).trim().toLowerCase()).filter(Boolean).slice(0, 500)) {
+      if (D) await D.prepare("DELETE FROM members WHERE email = ?").bind(e).run(); else await env.COUNTER.delete("mem:" + e);
+      await env.COUNTER.delete("welcomed:" + e);
+    }
+    return new Response(null, { status: 303, headers: { Location: "/inbox/list?l=" + l } });
   }
   if (url.pathname === "/inbox/list") {
     const l = url.searchParams.get("l"), L = LISTS[l];
     if (!L) return new Response(null, { status: 303, headers: { Location: "/inbox/list?l=membership" } });
     const ms = (await allMembers(env)).filter(m => m[L[1]]);
-    const trs = ms.map(m => `<tr><td>${esc(m.email)}</td><td>${esc(m.name) || "—"}</td><td>${esc(m.city) || "—"}</td><td>${esc(m.country) || "—"}</td><td>${esc((m.at || "").slice(0, 10))}</td></tr>`).join("");
+    const sv = l === "services";
+    const st = m => !m.email.includes("@") ? "<small>WhatsApp</small>" : m.confirmed === 1 ? '<b style="color:#34d399">✓ Confirmed</b>' : m.confirmed === 0 ? '<span style="color:#f5c542">Waiting</span>' : '<small title="Joined before the confirm step (25 Dec 2026)">Never asked</small>';
+    const nConf = ms.filter(m => m.confirmed === 1 || !m.email.includes("@")).length, nWait = ms.filter(m => m.confirmed === 0).length;
+    const trs = ms.map(m => `<tr data-c="${m.confirmed === 0 && m.email.includes("@") ? 0 : 1}"><td><input type="checkbox" name="email" value="${esc(m.email)}" style="width:auto;margin:0"></td><td>${esc(m.email)}</td><td>${esc(m.name) || "—"}</td>${sv ? `<td>${esc(wantNames(m.wants)) || "<small>(older sign-up, no service chosen)</small>"}</td>` : `<td>${st(m)}</td>`}<td>${esc(m.country) || "—"}</td><td>${esc((m.at || "").slice(0, 10))}</td><td><button class="del" name="one" value="${esc(m.email)}" onclick="return confirm('Remove this person from every list (newsletter and waiting lists)?')">Remove</button></td></tr>`).join("");
     return html(`<main>${adminNav(l, await navCounts(env))}<h1>${L[0]} · ${ms.length}</h1>
-<a class="dl" href="/inbox/members.csv?l=${l}">⬇ Download the list (CSV)</a>
-<table class="lt"><thead><tr><th>Email</th><th>Name</th><th>City</th><th>Country</th><th>Joined</th></tr></thead><tbody>${trs || '<tr><td colspan="5">No one yet.</td></tr>'}</tbody></table></main>`);
+${sv ? "" : `<p><small>${nConf} confirmed · ${nWait} waiting to confirm · ${ms.length - nConf - nWait} joined before the confirm step. New email sign-ups get a “please confirm” email; only people who confirm get the welcome email. Bots never confirm.</small></p>`}
+<a class="dl" href="/inbox/members.csv?l=${l}">⬇ Download the list (CSV)</a>${l === "membership" ? ' · <a class="dl" href="/inbox/welcome-all">✉ Send the welcome email to those who haven’t had it</a>' : ""}
+<form method="post" action="/inbox/member-delete" id="mdel"><input type="hidden" name="l" value="${l}">
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px">${sv ? "" : '<button type="button" class="dl" style="border:0;cursor:pointer" onclick="document.querySelectorAll(\'#mdel tr[data-c=&quot;0&quot;] input\').forEach(c=>c.checked=true)">Tick everyone still waiting</button>'}
+<button class="dl" style="border:0;cursor:pointer;background:#f0954a" onclick="const n=document.querySelectorAll('#mdel input[name=email]:checked').length;if(!n){alert('Tick the people to remove first.');return false}return confirm('Remove the '+n+' ticked people from every list?')">Remove ticked</button>
+${sv ? "" : `<button class="dl" style="border:0;cursor:pointer;background:none;color:#f0954a!important;border:1px solid #f0954a" name="act" value="unconfirmed" onclick="return confirm('Remove everyone who was asked to confirm more than 2 days ago and never did?')">Remove all who didn’t confirm within 2 days</button>`}</div>
+<table class="lt"><thead><tr><th></th><th>Email or WhatsApp</th><th>Name</th><th>${sv ? "Services requested" : "Confirmed?"}</th><th>Country</th><th>Joined</th><th></th></tr></thead><tbody>${trs || '<tr><td colspan="7">No one yet.</td></tr>'}</tbody></table></form></main>`);
   }
   if (url.pathname === "/inbox/export.csv") {
     const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-    const head = ["id", "at", "country", "developer", "site", "year", "status", "story", "name", "city", "contact", "publish", "files"];
+    const head = ["id", "at", "country", "about", "site", "year", "status", "story", "name", "city", "contact", "publish", "files"];
     const lines = [head.join(",")].concat(subs.map(r => [r.id, r.at, r.country, r.dev, r.site, r.year, r.status, r.story, r.name, r.city, r.contact, r.publish, (r.files || []).map(f => f.name).join("; ")].map(q).join(",")));
-    return new Response("\ufeff" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="balager-buyer-experiences.csv"', "Cache-Control": "no-store" } });
+    return new Response("\ufeff" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="balager-experiences.csv"', "Cache-Control": "no-store" } });
   }
-  const rows = [];
+  const rows = [], live = Object.fromEntries((await stories(env)).map(s => [s.id, s]));
   for (const r of subs) {
     const id = r.id;
     const files = (r.files || []).map((x, n) => `<a href="/inbox/file?id=${id}&n=${n}" target="_blank">📎 ${esc(x.name)}</a> <small>${Math.round(x.size / 1024)} KB</small>`).join("<br>") || "<small>No files</small>";
-    rows.push(`<article><header><b>${esc(r.dev)}</b> <span>${esc(r.site)}</span> <small>${esc(r.at.slice(0, 16).replace("T", " "))} UTC · ${esc(r.country)}</small></header>
-<p class="tags">${esc(r.status) || "—"} · bought ${esc(r.year) || "—"}</p><p class="story">${esc(r.story).replace(/\n/g, "<br>")}</p>
-<p><b>From:</b> ${esc(r.name) || "—"}, ${esc(r.city) || "—"} · <b>Contact:</b> ${esc(r.contact) || "—"}<br><b>Publish:</b> ${esc(r.publish) || "—"}</p><div class="files">${files}</div>
-<form method="post" action="/inbox/delete" onsubmit="return confirm('Delete this submission and its files for good?')"><input type="hidden" name="id" value="${esc(id)}"><button class="del">Delete</button></form></article>`);
+    rows.push(`<article id="s${esc(id)}"><header><b>${esc(r.dev)}</b> <span>${esc(r.site)}</span> <small>${esc(r.at.slice(0, 16).replace("T", " "))} UTC · ${esc(r.country)}</small></header>
+<p class="tags">${esc(r.status) || "—"}${r.year ? " · bought " + esc(r.year) : ""}</p><p class="story">${esc(r.story).replace(/\n/g, "<br>")}</p>
+<p><b>From:</b> ${esc(r.name) || "—"}, ${esc(r.city) || "—"} · <b>Contact:</b> ${esc(r.contact) || "—"}<br><b>Publish:</b> ${esc(r.publish) || "—"}</p><div class="files">${files}</div>${approveForm(r, live[id])}
+<form method="post" action="/inbox/delete" onsubmit="return confirm('Delete this submission and its files for good?${live[id] ? " It also comes off the site." : ""}')"><input type="hidden" name="id" value="${esc(id)}"><button class="del">Delete</button></form></article>`);
   }
-  return html(`<main>${adminNav("buyers", await navCounts(env))}<h1>Buyer experiences · ${rows.length}</h1><a class="dl" href="/inbox/export.csv">⬇ Download the list (CSV)</a><p><small>Newest first. Contact details are private: never publish them. Stored in ${env.DB ? "the D1 database" : "KV (no database bound yet)"}.</small></p>${rows.join("") || "<p>No submissions yet.</p>"}</main>`);
+  return html(`<main>${adminNav("buyers", await navCounts(env))}<h1>Shared experiences · ${rows.length}</h1><a class="dl" href="/inbox/export.csv">⬇ Download the list (CSV)</a><p><small>Newest first. Contact details are private: never publish them. Stored in ${env.DB ? "the D1 database" : "KV (no database bound yet)"}.</small></p>${rows.join("") || "<p>No submissions yet.</p>"}</main>`);
 }
 
 
@@ -547,11 +861,11 @@ async function asksPage(env) {
 }
 
 
-// ---------- News watch: check every few hours of The Reporter, Capital, Addis Fortune, Birr Metrics and Shega (Cron Trigger) ----------
+// ---------- News watch: check every few hours of The Reporter, Capital, Addis Fortune, Birr Metrics, Shega, Fidel Post and Ethio Negari (Cron Trigger) ----------
 // Reads the papers' public RSS feeds, keeps headlines about real estate, housing, the diaspora, banking and paperwork,
 // drafts a two-sentence summary with Workers AI, and waits for approval in /inbox/news. Nothing is published on its own.
 // Approved items are served at /news and shown in the site's "What's new" panel. A digest email goes out on Mondays.
-const FEEDS = [["The Reporter", "https://www.thereporterethiopia.com/feed/"], ["Capital", "https://capitalethiopia.com/feed/"], ["Addis Fortune", "https://addisfortune.news/feed/"], ["Birr Metrics", "https://birrmetrics.com/feed/"], ["Shega", "https://shega.co/rss"]];
+const FEEDS = [["The Reporter", "https://www.thereporterethiopia.com/feed/"], ["Capital", "https://capitalethiopia.com/feed/"], ["Addis Fortune", "https://addisfortune.news/feed/"], ["Birr Metrics", "https://birrmetrics.com/feed/"], ["Shega", "https://shega.co/rss"], ["Fidel Post", "https://fidelpost.com/feed/"], ["Ethio Negari", "https://ethionegari.com/feed/"]];
 // Feeds hold only the newest few stories (Capital: 4, about a day), so stories can drop off between checks.
 // Also read older pages of each WordPress feed, and Capital's search feeds, which keep older stories on our topics.
 const MORE_FEEDS = [
@@ -562,6 +876,14 @@ const AS_IS = new Set(["Shega"]); // its RSS terms: show the feed's own text unc
 const NEWS_KEYS = /real estate|developer|housing|condominium|apartment|\brent\b|rental|landlord|tenant|\bland\b|lease|property|title deed|mortgage|diaspora|remittance|yellow card|origin id|fayda|digital id|exchange rate|forex|birr|national bank|\bnbe\b|passport|visa|immigration|customs|duty.free|power of attorney|e-poa|mofa|returnee|expatriate|abroad/i;
 const NEWS_TAGS = ["Property", "Housing", "Banking", "Rates", "Investment", "Travel", "Paperwork", "Law"];
 const NEWS_SCHEMA = "CREATE TABLE IF NOT EXISTS news (link TEXT PRIMARY KEY, src TEXT, title TEXT, pub TEXT, excerpt TEXT, summary TEXT, tag TEXT, urgent INTEGER DEFAULT 0, status TEXT DEFAULT 'new', created TEXT, decided TEXT)";
+// news table extras: "until" ends a story's alert banner on that day; the Fayda alert, once written into the site, lives here so it can be managed like the rest
+const FAYDA = ["/guides#fayda", "Balagerhub", "Fayda deadline for diaspora bank accounts: about 30–31 December", "2026-12-03", "The National Bank's waiver letting people abroad bank without a Fayda ID ends around 30–31 December 2026; no extension has been announced. Unlinked accounts can be put on \"No Debit\". Fayda needs you in person in Ethiopia, so ask your bank now, and give someone you trust a power of attorney if you can't travel.", "Banking", "2027-01-15"];
+async function newsReady(D) {
+  await D.prepare(NEWS_SCHEMA).run();
+  try { await D.prepare("ALTER TABLE news ADD COLUMN until TEXT").run(); } catch (e) {} // already there
+  try { await D.prepare("INSERT OR IGNORE INTO news (link,src,title,pub,excerpt,summary,tag,urgent,until,status,created,decided) VALUES (?,?,?,?,'',?,?,1,?,'approved',?,?)").bind(...FAYDA, new Date().toISOString(), new Date().toISOString()).run(); } catch (e) {}
+}
+const alertOn = r => !!r.urgent && (!r.until || r.until >= today());
 const unx = s => String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, " ").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16))).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#039;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 function rssItems(xml) {
   return [...String(xml).matchAll(/<item\b[\s\S]*?<\/item>/gi)].map(m => { const g = t => { const x = m[0].match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)<\\/${t}>`, "i")); return x ? unx(x[1]) : ""; };
@@ -583,8 +905,14 @@ async function newsWatch(env) {
       const get = bust => fetch(url + (bust ? (url.includes("?") ? "&" : "?") + "t=" + Date.now() : ""), { cf: { cacheTtl: 0, cacheEverything: false }, headers: { "User-Agent": "BalagerNewsWatch/1.0 (+https://balagerhub.com; hello@balagerhub.com)", Accept: "application/rss+xml, application/xml, text/xml", "Cache-Control": "no-cache", Pragma: "no-cache" } });
       let r = await get(false);
       if (r.status === 304) r = await get(true); // a cached "not modified" with nothing to compare: ask again for a fresh copy
+      if (r.status === 404 && !FEEDS.some(f => f[1] === url)) continue; // an older page past the end of a short feed: nothing more to read, not an error
       if (!r.ok) { report.push(`${src}: HTTP ${r.status}`); continue; }
-      items = rssItems(await r.text());
+      const body = await r.text();
+      items = rssItems(body);
+      if (!items.length && FEEDS.some(f => f[1] === url)) { // the paper answered but sent no stories: say what came back, e.g. a "checking your browser" page
+        const ct = (r.headers.get("content-type") || "?").split(";")[0], peek = unx((body.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || body).slice(0, 70);
+        report.push(`${src}: no stories read (HTTP ${r.status}, ${ct}${peek ? `, “${peek}”` : ", empty"}${r.url && r.url !== url ? `, sent on to ${new URL(r.url).host}` : ""})`); continue;
+      }
     } catch (e) { report.push(`${src}: ${e.message}`); continue; }
     let added = 0;
     for (const it of items) {
@@ -635,47 +963,53 @@ async function newsDigest(env) {
 }
 async function newsPublic(env, cors) {
   const D = await db(env); let items = [];
-  if (D) { try { await D.prepare(NEWS_SCHEMA).run(); items = ((await D.prepare("SELECT * FROM news WHERE status='approved' ORDER BY pub DESC LIMIT 30").all()).results || [])
-    .map(r => ({ id: "w-" + r.link.replace(/[^a-z0-9]+/gi, "-").slice(-50), d: r.pub, tag: r.tag, t: r.title, b: r.summary, u: r.link, src: r.src, urgent: !!r.urgent, x: null })); } catch (e) {} }
+  if (D) { try { await newsReady(D); items = ((await D.prepare("SELECT * FROM news WHERE status='approved' ORDER BY pub DESC LIMIT 30").all()).results || [])
+    .map(r => ({ id: "w-" + r.link.replace(/[^a-z0-9]+/gi, "-").slice(-50), d: r.pub, tag: r.tag, t: r.title, b: r.summary, u: r.link, src: r.src, urgent: alertOn(r), x: null })); } catch (e) {} }
   return new Response(JSON.stringify({ items }), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=300", "Access-Control-Allow-Origin": cors } });
 }
 async function newsAdmin(request, url, env, ctx) {
   const D = await db(env); if (!D) return html("<main><p>D1 is not connected.</p></main>");
-  await D.prepare(NEWS_SCHEMA).run();
+  await newsReady(D);
   if (request.method === "POST") {
     const f = await request.formData().catch(() => new FormData()), link = String(f.get("link") || ""), act = String(f.get("act") || "");
     if (act === "check") { const job = newsWatch(env).catch(() => {}); if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job; return new Response(null, { status: 303, headers: { Location: "/inbox/news?checking=1" } }); }
     const tag = NEWS_TAGS.includes(String(f.get("tag"))) ? String(f.get("tag")) : "Property";
     const st = act === "approve" ? "approved" : act === "reject" ? "rejected" : act === "unpublish" ? "new" : null;
-    if (link && st) await D.prepare("UPDATE news SET status=?, summary=?, title=?, tag=?, urgent=?, decided=? WHERE link=?").bind(st, String(f.get("summary") || "").slice(0, 500), String(f.get("title") || "").slice(0, 300), tag, f.get("urgent") ? 1 : 0, new Date().toISOString(), link).run();
+    const until = /^\d{4}-\d{2}-\d{2}$/.test(String(f.get("until") || "")) ? String(f.get("until")) : null;
+    if (link && act === "unalert") await D.prepare("UPDATE news SET urgent=0, decided=? WHERE link=?").bind(new Date().toISOString(), link).run(); // off the banner, story stays as it is
+    if (link && act === "save") await D.prepare("UPDATE news SET summary=?, title=?, tag=?, urgent=?, until=?, decided=? WHERE link=?").bind(String(f.get("summary") || "").slice(0, 500), String(f.get("title") || "").slice(0, 300), tag, f.get("urgent") ? 1 : 0, until, new Date().toISOString(), link).run(); // published story: change urgent, title or summary in place
+    if (link && st) await D.prepare("UPDATE news SET status=?, summary=?, title=?, tag=?, urgent=?, until=?, decided=? WHERE link=?").bind(st, String(f.get("summary") || "").slice(0, 500), String(f.get("title") || "").slice(0, 300), tag, f.get("urgent") ? 1 : 0, until, new Date().toISOString(), link).run();
     return new Response(null, { status: 303, headers: { Location: "/inbox/news" + url.search } });
   }
   let lastRun = "<p><small>Not checked yet. Click the button above.</small></p>";
   try { await D.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)").run(); const m = await D.prepare("SELECT v FROM meta WHERE k='newsrun'").first();
     if (m) { const r = JSON.parse(m.v); lastRun = `<p><small><b>${r.done === false ? "Checking now (started" : "Last check:"}</b> ${esc(r.at.slice(0, 16).replace("T", " "))} UTC${r.done === false ? ") — refresh this page in a minute" : ""} · ${r.report.map(esc).join(" · ") || "…"}</small></p>`; } } catch (e) {}
-  const view = ["new", "approved", "rejected"].includes(url.searchParams.get("v")) ? url.searchParams.get("v") : "new";
+  const view = ["new", "approved", "rejected", "alerts"].includes(url.searchParams.get("v")) ? url.searchParams.get("v") : "new";
   const srcSel = FEEDS.map(f => f[0]).includes(url.searchParams.get("s")) ? url.searchParams.get("s") : "";
-  const all = (await D.prepare("SELECT * FROM news WHERE status=? ORDER BY pub DESC LIMIT 200").bind(view).all()).results || [];
+  const all = (await (view === "alerts" ? D.prepare("SELECT * FROM news WHERE urgent=1 ORDER BY pub DESC LIMIT 200") : D.prepare("SELECT * FROM news WHERE status=? ORDER BY pub DESC LIMIT 200").bind(view)).all()).results || []; // the Alerts tab lists every story marked as an alert, whatever its state
   const tagSel = NEWS_TAGS.includes(url.searchParams.get("t")) ? url.searchParams.get("t") : "";
   const rows = all.filter(r => (!srcSel || r.src === srcSel) && (!tagSel || r.tag === tagSel));
   const perTag = {}; for (const r of all) if (!srcSel || r.src === srcSel) perTag[r.tag] = (perTag[r.tag] || 0) + 1;
   const per = {}; for (const r of all) per[r.src] = (per[r.src] || 0) + 1;
   const cnt = Object.fromEntries((((await D.prepare("SELECT status, COUNT(*) n FROM news GROUP BY status").all()).results) || []).map(r => [r.status, r.n]));
+  try { cnt.alerts = ((await D.prepare("SELECT COUNT(*) n FROM news WHERE urgent=1").first()) || {}).n || 0; } catch (e) {}
   const qs = (sv, tv) => `/inbox/news?v=${view}${sv ? "&s=" + encodeURIComponent(sv) : ""}${tv ? "&t=" + encodeURIComponent(tv) : ""}`;
-  const pill = (label, href, on, n) => `<a href="${href}" style="display:inline-block;margin:0 6px 6px 0;padding:4px 11px;border-radius:999px;border:1px solid #ccc;text-decoration:none;${on ? "background:#111;color:#fff;border-color:#111" : "color:#333"}">${esc(label)} (${n})</a>`;
+  const pill = (label, href, on, n) => `<a href="${href}" style="display:inline-block;margin:0 6px 6px 0;padding:4px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.2);text-decoration:none;${on ? "background:#f5c542;color:#141814;border-color:#f5c542;font-weight:600" : "background:#121813;color:#f2f1ec"}">${esc(label)} (${n})</a>`;
   const chip = (label, sv, n) => pill(label, qs(sv, tagSel), sv === srcSel, n);
-  const srcBar = `<div style="margin:6px 0 4px"><small style="color:#888;margin-right:6px">Paper</small>${chip("All papers", "", all.length)}${FEEDS.map(f => chip(f[0], f[0], per[f[0]] || 0)).join("")}</div>`
-    + `<div style="margin:0 0 4px"><small style="color:#888;margin-right:6px">Topic</small>${pill("All topics", qs(srcSel, ""), !tagSel, Object.values(perTag).reduce((a, b) => a + b, 0))}${NEWS_TAGS.filter(t => perTag[t]).map(t => pill(t, qs(srcSel, t), t === tagSel, perTag[t])).join("")}</div>`;
-  const tabs = ["new", "approved", "rejected"].map(v => `<a href="/inbox/news?v=${v}" style="margin-right:14px;${v === view ? "font-weight:700" : ""}">${{ new: "To review", approved: "Published", rejected: "Skipped" }[v]} (${cnt[v] || 0})</a>`).join("");
-  const card = r => `<form method="post" style="border:1px solid #ddd;border-radius:10px;padding:14px;margin:12px 0"><input type="hidden" name="link" value="${esc(r.link)}">
-<div style="font-size:13px;color:#666"><b style="background:#f2e4b8;color:#5a4300;padding:2px 8px;border-radius:999px">${esc(r.src)}</b> · ${esc(r.pub)} · <a href="${esc(r.link)}" target="_blank" rel="noopener">read the article ↗</a></div>
+  const srcBar = `<div style="margin:6px 0 4px"><small style="color:#a9b2aa;margin-right:6px">Paper</small>${chip("All papers", "", all.length)}${FEEDS.map(f => chip(f[0], f[0], per[f[0]] || 0)).join("")}</div>`
+    + `<div style="margin:0 0 4px"><small style="color:#a9b2aa;margin-right:6px">Topic</small>${pill("All topics", qs(srcSel, ""), !tagSel, Object.values(perTag).reduce((a, b) => a + b, 0))}${NEWS_TAGS.filter(t => perTag[t]).map(t => pill(t, qs(srcSel, t), t === tagSel, perTag[t])).join("")}</div>`;
+  const tabs = ["new", "approved", "rejected", "alerts"].map(v => `<a href="/inbox/news?v=${v}" style="margin-right:14px;${v === view ? "font-weight:700" : ""}">${{ new: "To review", approved: "Published", rejected: "Skipped", alerts: "⚠ Alerts" }[v]} (${cnt[v] || 0})</a>`).join("");
+  const card = r => `<form method="post" style="background:#121813;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:14px;margin:12px 0"><input type="hidden" name="link" value="${esc(r.link)}">
+<div style="font-size:13px;color:#a9b2aa"><b style="background:#f5c542;color:#141814;padding:2px 8px;border-radius:999px">${esc(r.src)}</b>${r.urgent ? ` <b style="background:#b3261e;color:#fff;padding:2px 8px;border-radius:999px">⚠ Alert</b>` : ""}${view === "alerts" ? ` · ${{ new: "to review", approved: "published", rejected: "skipped" }[r.status] || esc(r.status)}` : ""} · ${esc(r.pub)} · <a href="${esc(r.link.startsWith("/") ? "https://balagerhub.com" + r.link : r.link)}" target="_blank" rel="noopener">read the article ↗</a></div>
 <input name="title" value="${esc(r.title)}" style="width:100%;font-weight:700;font-size:15px;margin:8px 0;padding:6px">
-<textarea name="summary" rows="3" style="width:100%;padding:6px">${esc(r.summary)}</textarea>${AS_IS.has(r.src) ? `<div style="font-size:12px;color:#a15c00">${esc(r.src)}’s feed terms: publish its title and summary unchanged, with the link.</div>` : ""}
+<textarea name="summary" rows="3" style="width:100%;box-sizing:border-box;padding:6px;background:#0b0f0c;color:#f2f1ec;border:1px solid rgba(255,255,255,.15);border-radius:6px">${esc(r.summary)}</textarea>${AS_IS.has(r.src) ? `<div style="font-size:12px;color:#f0954a">${esc(r.src)}’s feed terms: publish its title and summary unchanged, with the link.</div>` : ""}
 <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select name="tag">${NEWS_TAGS.map(t => `<option${t === r.tag ? " selected" : ""}>${t}</option>`).join("")}</select>
-<label><input type="checkbox" name="urgent"${r.urgent ? " checked" : ""}> Urgent banner</label>
-${view === "approved" ? `<button name="act" value="unpublish">Unpublish</button>` : `<button name="act" value="approve" style="background:#1a7f37;color:#fff;border:0;padding:7px 14px;border-radius:6px">Publish</button><button name="act" value="reject">Skip</button>`}</div></form>`;
-  return html(`<main>${adminNav("news", await navCounts(env))}<h1>News watch</h1><p><small>Headlines about real estate, housing, the diaspora, banking and paperwork from The Reporter, Capital, Addis Fortune, Birr Metrics and Shega, checked every day. Read the article, correct the summary in your own words, then Publish: it appears in “What’s new” on the site within minutes. Nothing is published without you.</small></p>
-<form method="post" style="margin:10px 0"><button name="act" value="check">Check the papers now</button></form>${lastRun}<p>${tabs}</p>${srcBar}${(srcSel || tagSel ? rows.map(card).join("") : FEEDS.map(f => { const g = rows.filter(r => r.src === f[0]); return g.length ? `<h2 style="margin:22px 0 4px;font-size:18px">${esc(f[0])} <small style="color:#888;font-weight:400">${g.length}</small></h2>` + g.map(card).join("") : ""; }).join("")) || "<p>Nothing here.</p>"}</main>`);
+<label><input type="checkbox" name="urgent"${r.urgent ? " checked" : ""} style="width:auto;margin:0 4px 0 0"> Alert banner</label>
+<label style="font-size:13px;color:#a9b2aa">until <input type="date" name="until" value="${esc(r.until || "")}" style="width:auto;margin:0;padding:5px 8px;font-size:14px"></label>${r.urgent && r.until && r.until < today() ? `<small style="color:#f0954a">ended</small>` : ""}
+${r.urgent ? `<button name="act" value="unalert" style="background:none;border:1px solid #f0954a;color:#f0954a;padding:6px 12px;border-radius:6px">Remove from banner</button>` : ""}
+${r.status === "approved" ? `<button name="act" value="save" style="background:#f5c542;color:#141814;border:0;padding:7px 14px;border-radius:6px">Save changes</button><button name="act" value="unpublish">Unpublish</button>` : `<button name="act" value="approve" style="background:#1a7f37;color:#fff;border:0;padding:7px 14px;border-radius:6px">Publish</button><button name="act" value="reject">Skip</button>`}</div></form>`;
+  return html(`<main>${adminNav("news", await navCounts(env))}<h1>News watch <small style="font-size:12px;font-weight:400;color:#a9b2aa">worker ${esc(WORKER_VERSION)}</small></h1><p><small>Headlines about real estate, housing, the diaspora, banking and paperwork from The Reporter, Capital, Addis Fortune, Birr Metrics, Shega, Fidel Post and Ethio Negari, checked every day. Read the article, correct the summary in your own words, then Publish: it appears in “What’s new” on the site within minutes. Nothing is published without you.</small></p>
+<form method="post" style="margin:10px 0"><button name="act" value="check">Check the papers now</button></form>${lastRun}<p>${tabs}</p>${srcBar}${(srcSel || tagSel || view === "alerts" ? rows.map(card).join("") : FEEDS.map(f => { const g = rows.filter(r => r.src === f[0]); return g.length ? `<h2 style="margin:22px 0 4px;font-size:18px">${esc(f[0])} <small style="color:#a9b2aa;font-weight:400">${g.length}</small></h2>` + g.map(card).join("") : ""; }).join("")) || "<p>Nothing here.</p>"}</main>`);
 }
 
 /* ---------- Selam voice (v2): speech to text and text to speech (Hasab first) ---------- */
@@ -765,18 +1099,278 @@ async function voiceToken(request, url, env, cors) {
   return j({ ok: true, url: env.LIVEKIT_URL, token: data + "." + b64url(sig) });
 }
 
+/* ---------- Paying members: Stripe tells us who paid (Stripe → Webhooks → https://balager-counter.felleke.workers.dev/stripe) ---------- */
+// Secrets: STRIPE_WEBHOOK_SECRET (real payments) and STRIPE_WEBHOOK_SECRET_TEST (sandbox), each the "whsec_…" of its own webhook.
+// Card details never come here. Events to send: checkout.session.completed, checkout.session.async_payment_succeeded,
+// customer.subscription.created / updated / deleted / paused / resumed.
+async function stripeSigned(secret, header, raw) {
+  if (!secret) return false;
+  const parts = String(header || "").split(",").map(x => x.trim().split("="));
+  const t = (parts.find(p => p[0] === "t") || [])[1];
+  if (!/^\d+$/.test(t || "") || Math.abs(Date.now() / 1000 - Number(t)) > 300) return false; // older than 5 minutes: a replay
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  for (const [n, v] of parts) {
+    if (n !== "v1" || !/^[0-9a-f]{64}$/.test(v || "")) continue;
+    if (await crypto.subtle.verify("HMAC", k, Uint8Array.from(v.match(/../g), h => parseInt(h, 16)), new TextEncoder().encode(t + "." + raw))) return true;
+  }
+  return false;
+}
+const idOf = x => (x && typeof x === "object" ? x.id : x) || "";
+const day = s => (s ? new Date(s * 1000).toISOString() : null);
+async function stripeHook(request, env, ctx) {
+  const welcome = sub => { const job = welcomePayer(env, sub).catch(e => console.log("member welcome failed:", e.message)); if (ctx && ctx.waitUntil) ctx.waitUntil(job); else return job; };
+  const say = (m, status = 200) => new Response(m, { status });
+  if (!env.STRIPE_WEBHOOK_SECRET && !env.STRIPE_WEBHOOK_SECRET_TEST) return say("not set up", 503);
+  const raw = await request.text(), sig = request.headers.get("Stripe-Signature");
+  const live = await stripeSigned(env.STRIPE_WEBHOOK_SECRET, sig, raw);
+  if (!live && !(await stripeSigned(env.STRIPE_WEBHOOK_SECRET_TEST, sig, raw))) return say("bad signature", 400);
+  let ev; try { ev = JSON.parse(raw); } catch (e) { return say("bad body", 400); }
+  if (!!ev.livemode !== live) return say("wrong mode for this secret", 400); // a sandbox payment can never count as a real one
+  const D = await db(env);
+  if (!D) return say("no database", 503); // Stripe tries again later
+  const o = (ev.data && ev.data.object) || {}, now = new Date().toISOString();
+  if (ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded") {
+    const sub = idOf(o.subscription);
+    if (o.mode !== "subscription" || !sub) return say("ignored");
+    const c = o.customer_details || {}, paid = ev.type.endsWith("succeeded") || o.payment_status === "paid" || o.payment_status === "no_payment_required" ? 1 : 0; // a bank payment can take days to clear
+    await D.prepare(`INSERT INTO payers (sub, live, email, name, customer, paid, at, updated) VALUES (?,?,?,?,?,?,?,?)
+      ON CONFLICT(sub) DO UPDATE SET email=excluded.email, name=excluded.name, customer=excluded.customer, paid=MAX(payers.paid, excluded.paid), updated=excluded.updated`)
+      .bind(sub, live ? 1 : 0, String(c.email || o.customer_email || "").trim().toLowerCase(), String(c.name || "").slice(0, 120), idOf(o.customer), paid, now, now).run();
+    await welcome(sub);
+    return say("ok");
+  }
+  if (/^customer\.subscription\.(created|updated|deleted|paused|resumed)$/.test(ev.type || "")) {
+    const it = (o.items && o.items.data && o.items.data[0]) || {}, pr = it.price || {}, rec = pr.recurring || {};
+    const st = ev.type.endsWith("deleted") ? "canceled" : String(o.status || "");
+    // Messages can arrive late, twice or out of order: an older one never replaces a newer one, one from the same second never undoes "active", and a cancelled subscription stays cancelled.
+    await D.prepare(`INSERT INTO payers (sub, live, customer, status, plan, amount, currency, until, ends, sub_at, at, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(sub) DO UPDATE SET customer=excluded.customer, status=excluded.status, plan=excluded.plan, amount=excluded.amount, currency=excluded.currency, until=excluded.until, ends=excluded.ends, sub_at=excluded.sub_at, updated=excluded.updated
+      WHERE COALESCE(payers.status,'') <> 'canceled' AND (excluded.status = 'canceled' OR excluded.sub_at > payers.sub_at OR (excluded.sub_at = payers.sub_at AND excluded.status <> 'incomplete'))`)
+      .bind(idOf(o), live ? 1 : 0, idOf(o.customer), st, rec.interval || "", pr.unit_amount ?? null, pr.currency || o.currency || "", day(it.current_period_end || o.current_period_end), day(o.cancel_at || (o.cancel_at_period_end ? it.current_period_end || o.current_period_end : 0)), Number(ev.created) || 0, now, now).run();
+    await welcome(idOf(o));
+    return say("ok");
+  }
+  return say("ignored");
+}
+async function allPayers(env) {
+  const D = await db(env);
+  return D ? (await D.prepare("SELECT * FROM payers ORDER BY at DESC LIMIT 5000").all()).results || [] : [];
+}
+// Has member access: the first payment cleared and Stripe still counts the subscription as running ("past_due" = the card failed and Stripe is retrying it).
+// The date is a safety net: if Stripe's "cancelled" message never reached us, access still closes 10 days after the paid period.
+const payerOn = p => p.paid === 1 && ["active", "trialing", "past_due"].includes(p.status) && (!p.until || Date.parse(p.until) > Date.now() - 10 * 864e5);
+async function payersPage(env) {
+  const all = await allPayers(env), money = p => (p.amount == null ? "—" : (p.amount / 100).toLocaleString("en-US", { style: "currency", currency: (p.currency || "usd").toUpperCase() }));
+  const st = p => p.status === "canceled" ? "Cancelled" : payerOn(p) ? (p.status === "past_due" ? '<span style="color:#f5c542">Card failed, Stripe is retrying</span>' : p.ends ? `<span style="color:#f5c542">Ends ${esc(p.ends.slice(0, 10))}</span>` : '<b style="color:#34d399">✓ Paying</b>') : p.status === "active" && !p.paid ? '<span style="color:#f5c542">Payment still clearing</span>' : `Not paid${p.status ? ` <small>(${esc(p.status)})</small>` : ""}`;
+  const plan = p => p.plan === "year" ? "Yearly" : p.plan === "month" ? "Monthly" : esc(p.plan) || "—";
+  const table = ps => `<table class="lt"><thead><tr><th>Email</th><th>Name</th><th>Plan</th><th>Price</th><th>Status</th><th>Paid until</th><th>Joined</th></tr></thead><tbody>${ps.map(p => `<tr><td>${esc(p.email) || "—"}</td><td>${esc(p.name) || "—"}</td><td>${plan(p)}</td><td>${money(p)}</td><td>${st(p)}</td><td>${esc((p.until || "").slice(0, 10)) || "—"}</td><td>${esc((p.at || "").slice(0, 10))}</td></tr>`).join("") || '<tr><td colspan="7">No one yet.</td></tr>'}</tbody></table>`;
+  const real = all.filter(p => p.live), test = all.filter(p => !p.live), on = real.filter(payerOn), n = k => on.filter(p => p.plan === k).length;
+  return html(`<main>${adminNav("paid", await navCounts(env))}<h1>Paying members · ${on.length}</h1>
+<p><small>${n("month")} monthly · ${n("year")} yearly. Stripe fills this list in by itself. Refunds, receipts and payouts are in your Stripe dashboard.</small></p>${table(real)}
+${test.length ? `<h2 style="font-size:18px;margin:28px 0 8px">Test payments · ${test.length}</h2><p><small>From the Stripe sandbox. No real money, and never counted above.</small></p>${table(test)}` : ""}</main>`);
+}
+
+/* ---------- The members' page (balagerhub.com/members): sign in with a link sent by email, no password ---------- */
+// Every request checks the payers table again, so access closes by itself when a subscription ends.
+// TEST_EMAILS (variable, comma separated): the only addresses whose Stripe sandbox payments open the page. Leave it empty once testing is over.
+const LINK_MINUTES = 30, SESSION_DAYS = 30;
+const mayEnter = (env, p) => payerOn(p) && (!!p.live || String(env.TEST_EMAILS || "").toLowerCase().split(/[\s,]+/).includes(p.email));
+async function memberFor(env, email) {
+  const D = await db(env); if (!D || !email) return null;
+  return ((await D.prepare("SELECT * FROM payers WHERE email=? ORDER BY live DESC, at DESC").bind(email).all()).results || []).find(p => mayEnter(env, p)) || null;
+}
+const same = (x, y) => { const a = new TextEncoder().encode(x), b = new TextEncoder().encode(y); return a.length === b.length && crypto.subtle.timingSafeEqual(a, b); };
+async function makePass(env, use, email, ms) { const exp = Date.now() + ms; return `${exp}.${await hmac(env, `${use}:${exp}:${email}`)}.${b64url(email)}`; }
+async function readPass(env, use, pass) { // the email address inside a valid, unexpired pass, or ""
+  const m = /^(\d{13})\.([0-9a-f]{64})\.([\w-]{4,300})$/.exec(String(pass || ""));
+  if (!m || !env.ADMIN_KEY || Date.now() > +m[1]) return "";
+  let email; try { email = new TextDecoder().decode(Uint8Array.from(atob(m[3].replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))); } catch (e) { return ""; }
+  return same(m[2], await hmac(env, `${use}:${m[1]}:${email}`)) ? email : "";
+}
+async function memberApi(what, request, env, cors, ctx) {
+  const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": cors } });
+  const f = await request.formData().catch(() => null);
+  if (!f) return j({ ok: false, error: "bad form" }, 400);
+  const D = await db(env);
+  if (!D || !env.ADMIN_KEY) return j({ ok: false, error: "Sign-in isn't available right now. Please email hello@balagerhub.com." }, 503);
+  if (what === "login") {
+    if (!(await human(env, f, request))) return j({ ok: false, error: "We couldn't check that you're a person. Please reload the page and try again." }, 400);
+    const email = String(f.get("email") || "").trim().toLowerCase().slice(0, 160);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return j({ ok: false, error: "Please enter a valid email address." }, 400);
+    const job = (async () => { // the answer below is the same either way, so nobody can use this form to find out who is a member
+      const p = await memberFor(env, email);
+      if (!p || (await env.COUNTER.get("signsent:" + email))) return;
+      await env.COUNTER.put("signsent:" + email, "1", { expirationTtl: 120 });
+      await sendMail(env, "Your Balagerhub sign-in link", signInText(p.name, await makePass(env, "link", email, LINK_MINUTES * 60e3)), email, "Balagerhub");
+    })().catch(e => console.log("sign-in email failed:", e.message));
+    if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+    return j({ ok: true });
+  }
+  if (what === "session") { // the link from the email is swapped for a longer pass that stays on this browser
+    const email = await readPass(env, "link", f.get("link"));
+    if (!email || !(await memberFor(env, email))) return j({ ok: false }, 401);
+    return j({ ok: true, pass: await makePass(env, "session", email, SESSION_DAYS * 864e5) });
+  }
+  const email = await readPass(env, "session", f.get("pass")), p = email && (await memberFor(env, email));
+  if (!p) return j({ ok: false }, 401);
+  if (what === "alerts") {
+    const on = f.get("on") === "1" ? 1 : 0;
+    await D.prepare("INSERT INTO mprefs (email, alerts, last) VALUES (?, ?, (SELECT COALESCE(MAX(id),0) FROM mmail)) ON CONFLICT(email) DO UPDATE SET alerts=excluded.alerts").bind(email, on).run();
+    return j({ ok: true, alerts: !!on });
+  }
+  if (what === "me") {
+    const pref = await D.prepare("SELECT alerts FROM mprefs WHERE email=?").bind(email).first();
+    const posts = (await D.prepare("SELECT id, at, kind, title, body FROM mposts ORDER BY id DESC LIMIT 100").all()).results || [];
+    return j({ ok: true, email, name: p.name || "", plan: p.plan || "", until: p.until || "", ends: p.ends || "", late: p.status === "past_due", test: !p.live, alerts: !pref || !!pref.alerts, posts });
+  }
+  return j({ ok: false }, 404);
+}
+const first = name => String(name || "").trim().split(/\s+/)[0];
+function signInText(name, pass) { // wording can be edited here
+  return `Selam${first(name) ? " " + first(name) : ""},
+
+Open this link to sign in to your Balagerhub members' page:
+
+https://balagerhub.com/members#in=${pass}
+
+It works for ${LINK_MINUTES} minutes. If you didn't ask for it, ignore this email.
+
+Balagerhub · Know the facts before you act.
+hello@balagerhub.com · https://balagerhub.com`;
+}
+function paidWelcomeText(p) { // sent once, when the first payment clears. Wording can be edited here
+  return `Selam${first(p.name) ? " " + first(p.name) : ""}, እንኳን ደህና መጡ።
+
+Thank you for becoming a Balagerhub member. Your ${p.plan === "year" ? "yearly" : p.plan === "month" ? "monthly" : ""} membership is now active.
+
+YOUR MEMBERS' PAGE
+https://balagerhub.com/members
+Enter this email address there and we'll send you a sign-in link. There is no password to remember.
+
+WHAT YOU GET
+• An email when the dollar to birr rate goes up
+• Evidence notes on developers, written for members
+• The members' newsletter
+
+CANCEL ANY TIME
+You can cancel from your members' page, and you keep access until the end of the time you've paid for. Changed your mind within 14 days? Email us for a full refund.${p.plan === "year" ? " After that, you can still stop early and get back the full months you haven't used." : ""} Terms: https://balagerhub.com/terms
+
+Questions? Just reply to this email.
+
+With love from the Balagerhub family,
+Know the facts before you act.
+balagerhub.com · WhatsApp +1 (332) 248-7854`.replace("Your  membership", "Your membership");
+}
+async function welcomePayer(env, sub) { // whichever Stripe message completes the payment sends it; the claim makes sure it goes out once
+  const D = await db(env), p = await D.prepare("SELECT * FROM payers WHERE sub=?").bind(sub).first();
+  if (!p || p.welcomed || !p.email || !mayEnter(env, p)) return;
+  const r = await D.prepare("UPDATE payers SET welcomed=1 WHERE sub=? AND welcomed=0").bind(sub).run();
+  if (!r.meta || !r.meta.changes) return;
+  await D.prepare("INSERT INTO mprefs (email, alerts, last) VALUES (?, 1, (SELECT COALESCE(MAX(id),0) FROM mmail)) ON CONFLICT(email) DO NOTHING").bind(p.email).run();
+  try { if ((await sendMail(env, "Welcome, Balagerhub member", paidWelcomeText(p), p.email, "Balagerhub")) !== "sent") throw new Error("email not set up"); }
+  catch (e) { await D.prepare("UPDATE payers SET welcomed=0 WHERE sub=?").bind(sub).run(); throw e; } // the hourly run tries again
+}
+
+/* ---------- Emails to members: rate alerts and members' newsletters, a few per run so the free Cloudflare plan's limits hold ---------- */
+const MEMBER_CRON = "30 * * * *", MAIL_BATCH = 10, ALERT_RISE = 0.01; // an alert goes out when the best rate is 1% or more above its low since the last alert
+const APP_NAMES = { taptap: "Taptap Send", westernunion: "Western Union", xe: "Xe" };
+const birrFor = (r, usd) => (usd * (1 - (r.feePct || 0) / 100) - (r.fee || 0)) * r.rate;
+async function rateAlert(env) {
+  let apps = null;
+  try { apps = JSON.parse((await env.COUNTER.get("apps")) || "null"); } catch (e) {}
+  const fresh = (a, h) => a && a.at && Date.now() - Date.parse(a.at) < h * 36e5;
+  if (!apps || !Object.values(apps).some(a => fresh(a, 3))) apps = await appRates(env);
+  const now = {};
+  for (const k of Object.keys(APP_NAMES)) if (fresh(apps[k], 12) && apps[k].rates && apps[k].rates.US) now[k] = birrFor(apps[k].rates.US, 200) / 200;
+  const best = Object.keys(now).sort((a, b) => now[b] - now[a])[0];
+  if (!best) return;
+  let low = {}; try { low = JSON.parse((await env.COUNTER.get("alertlow")) || "{}") || {}; } catch (e) {}
+  const was = low[best], up = was && now[best] >= was * (1 + ALERT_RISE);
+  if (up && (await firstToday(env, "ratealert"))) {
+    await (await db(env)).prepare("INSERT INTO mmail (at, kind, subject, body) VALUES (?, 'alert', ?, ?)").bind(new Date().toISOString(),
+      `The birr rate is up: ${now[best].toFixed(2)} birr per dollar with ${APP_NAMES[best]}`,
+      `${APP_NAMES[best]} now gives the most birr of the apps we check: ${now[best].toFixed(2)} birr per dollar after fees, up from ${was.toFixed(2)}.
+
+If you send $200, about ${Math.round(now[best] * 200).toLocaleString("en-US")} birr arrives.
+
+Compare every bank and app: https://balagerhub.com/rates
+
+Rates change during the day, so check the app before you send.`).run();
+    low = now;
+  } else for (const k in now) low[k] = Math.min(low[k] || Infinity, now[k]);
+  await env.COUNTER.put("alertlow", JSON.stringify(low));
+}
+async function sendMemberMail(env) {
+  const D = await db(env), old = new Date(Date.now() - 864e5).toISOString();
+  const mails = (await D.prepare("SELECT * FROM mmail ORDER BY id DESC LIMIT 20").all()).results || []; mails.reverse();
+  if (!mails.length) return 0;
+  const people = ((await D.prepare("SELECT p.*, m.alerts, m.last FROM payers p JOIN mprefs m ON m.email = p.email WHERE m.last < ? ORDER BY m.last, p.at").bind(mails[mails.length - 1].id).all()).results || []).filter(p => mayEnter(env, p));
+  const done = new Set(); let sent = 0;
+  for (const p of people) {
+    if (sent >= MAIL_BATCH) break;
+    if (done.has(p.email)) continue; done.add(p.email);
+    const m = mails.find(x => x.id > p.last && (x.kind !== "alert" || (p.alerts && x.at > old))); // a rate alert more than a day old is no longer useful
+    const to = m ? m.id : mails[mails.length - 1].id;
+    const r = await D.prepare("UPDATE mprefs SET last=? WHERE email=? AND last=?").bind(to, p.email, p.last).run();
+    if (!m || !r.meta || !r.meta.changes) continue;
+    sent++;
+    try {
+      if ((await sendMail(env, m.subject, `Selam${first(p.name) ? " " + first(p.name) : ""},\n\n${m.body}\n\nYou get this because you're a Balagerhub member. ${m.kind === "alert" ? "Turn rate alerts off at https://balagerhub.com/members" : 'To stop the members\' newsletter, reply "unsubscribe".'}`, p.email, "Balagerhub")) !== "sent") throw new Error("email not set up");
+    } catch (e) { console.log("member email failed:", e.message); await D.prepare("UPDATE mprefs SET last=? WHERE email=? AND last=?").bind(p.last, p.email, to).run(); }
+  }
+  return sent;
+}
+async function memberJobs(env) {
+  const D = await db(env); if (!D) return;
+  const step = async (n, fn) => { try { await fn(); } catch (e) { console.log(n + " failed:", e.message); } };
+  await step("member welcome", async () => { for (const p of ((await D.prepare("SELECT * FROM payers WHERE welcomed=0 AND paid=1 LIMIT 50").all()).results || []).filter(x => x.email && mayEnter(env, x)).slice(0, 3)) await welcomePayer(env, p.sub); });
+  await step("rate alert", () => rateAlert(env));
+  await step("member emails", () => sendMemberMail(env));
+}
+
+// Admin: write what members see on their page, and choose whether it is also emailed to them
+const POST_KINDS = { evidence: "Developer evidence", letter: "Members’ newsletter", note: "Note" };
+async function mpostsAdmin(request, env) {
+  const D = await db(env); if (!D) return html(`<main>${adminNav("mposts")}<p class="err">The D1 database isn't bound.</p></main>`);
+  let note = "";
+  if (request.method === "POST") {
+    const f = await request.formData().catch(() => new FormData());
+    if (f.get("del")) { await D.prepare("DELETE FROM mposts WHERE id=?").bind(Number(f.get("del")) || 0).run(); note = "Removed from the members' page."; }
+    else {
+      const kind = POST_KINDS[f.get("kind")] ? f.get("kind") : "note", title = String(f.get("title") || "").trim().slice(0, 160), body = String(f.get("body") || "").replace(/\r\n/g, "\n").trim().slice(0, 20000), now = new Date().toISOString();
+      if (!title || !body) note = "Please write a title and a text.";
+      else {
+        const jobs = [D.prepare("INSERT INTO mposts (at, kind, title, body) VALUES (?,?,?,?)").bind(now, kind, title, body)];
+        if (f.get("mail")) jobs.push(D.prepare("INSERT INTO mmail (at, kind, subject, body) VALUES (?, 'letter', ?, ?)").bind(now, title, body));
+        await D.batch(jobs); note = "Published on the members' page." + (f.get("mail") ? ` The emails go out over the next hours, up to ${MAIL_BATCH} an hour.` : "");
+      }
+    }
+  }
+  const posts = (await D.prepare("SELECT * FROM mposts ORDER BY id DESC LIMIT 100").all()).results || [];
+  return html(`<main>${adminNav("mposts", await navCounts(env))}<h1>Members' page</h1><p><small>Only paying members can read this, at balagerhub.com/members. It is never stored in GitHub.</small></p>${note ? `<p style="color:#f5c542">${esc(note)}</p>` : ""}
+<form method="post" style="margin:0 0 26px"><select name="kind" style="font:16px system-ui;padding:10px;border-radius:10px;background:#0b0f0c;color:#f2f1ec">${Object.entries(POST_KINDS).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select>
+<input name="title" required maxlength="160" placeholder="Title"><textarea name="body" required rows="10" placeholder="Text. Web links become clickable." style="width:100%;box-sizing:border-box;font:16px/1.5 system-ui;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#0b0f0c;color:#f2f1ec"></textarea>
+<label style="display:block;margin:12px 0"><input type="checkbox" name="mail" value="1" style="width:auto;margin:0 8px 0 0">Also email it to every paying member</label><button class="go" style="max-width:260px">Publish to members</button></form>
+${posts.map(p => `<article><header><b>${esc(p.title)}</b> <small>${esc(POST_KINDS[p.kind] || p.kind)} · ${esc(p.at.slice(0, 10))}</small></header><p class="story">${esc(p.body).replace(/\n/g, "<br>")}</p><form method="post" onsubmit="return confirm('Remove this from the members\\' page?')"><button class="del" name="del" value="${p.id}">Remove</button></form></article>`).join("") || "<p>Nothing published yet.</p>"}</main>`);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
     const url = new URL(request.url);
     const cors = ORIGINS.includes(origin) ? origin : ORIGINS[0];
     if (url.pathname === "/submit" && request.method === "POST") return submit(request, env, cors, ctx);
-    if (url.pathname === "/join" && request.method === "POST") return join(request, env, cors);
+    if (url.pathname === "/join" && request.method === "POST") return join(request, env, cors, ctx);
+    if (url.pathname === "/stripe" && request.method === "POST") return stripeHook(request, env, ctx);
+    if (url.pathname.startsWith("/member/") && request.method === "POST") return memberApi(url.pathname.slice(8), request, env, cors, ctx);
+    if (url.pathname === "/confirm") return confirmEmail(url, env, cors, ctx);
     if (url.pathname === "/ask" && request.method === "POST") return ask(request, env, cors);
     if (url.pathname === "/stt" && request.method === "POST") return stt(request, url, env, cors);
     if (url.pathname === "/tts" && request.method === "POST") return tts(request, env, ctx, cors);
     if (url.pathname === "/voice-token") return voiceToken(request, url, env, cors);
     if (url.pathname === "/news") return newsPublic(env, cors);
+    if (url.pathname === "/trips") return tripsPublic(env, cors);
+    if (url.pathname === "/trip-photo") return tripPhoto(url, env);
     if (url.pathname.startsWith("/inbox")) return inbox(request, url, env, ctx);
     if (url.pathname === "/apps") {
       return new Response(JSON.stringify(await appRates(env)), {
@@ -786,8 +1380,8 @@ export default {
     if (url.pathname === "/ev") { // section reached, action or sign-up, sent by the site with navigator.sendBeacon
       const e = (url.searchParams.get("e") || "").slice(0, 40), src = (url.searchParams.get("src") || "").slice(0, 40);
       if (env.DB) {
-        const s = e.startsWith("sec:") ? e.slice(4) : "";
-        const rows = s && SECTIONS[s] ? [["sec", s]] : ACTIONS[e] ? [["act", e]] : CONVERSIONS[e] ? [["conv", e], ["convsrc", e + "|" + src]] : [];
+        const s = e.startsWith("sec:") ? e.slice(4) : "", pg = e.startsWith("page:") ? e.slice(5) : "";
+        const rows = pg && PAGES[pg] ? [["page", pg]] : s && SECTIONS[s] ? [["sec", s]] : ACTIONS[e] ? [["act", e]] : CONVERSIONS[e] ? [["conv", e], ["convsrc", e + "|" + src]] : [];
         if (rows.length) { const job = bump(env, rows).catch(() => {}); if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job; }
       }
       return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": cors } });
@@ -826,7 +1420,8 @@ export default {
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": ORIGINS.includes(origin) ? origin : ORIGINS[0] },
     });
   },
-  async scheduled(event, env, ctx) { // Cron Trigger: news check every few hours (set "0 */3 * * *" in Cloudflare), digest email once on Mondays
+  async scheduled(event, env, ctx) { // Cron Triggers in Cloudflare: "0 */3 * * *" = news check, digest email once on Mondays; "30 * * * *" = member emails and rate alerts
+    if (event.cron === MEMBER_CRON) { ctx.waitUntil(memberJobs(env)); return; } // its own run, so member emails and the news check never use up each other's limits
     ctx.waitUntil((async () => { await newsWatch(env); if (new Date().getUTCDay() === 1 && await firstToday(env, "digest")) await newsDigest(env); })());
   },
 };
