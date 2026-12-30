@@ -1,0 +1,35 @@
+# One-off check that the Azure Speech key works for Amharic speaking and listening. Touches nothing live.
+name: Azure speech check
+on:
+  push:
+    branches: [claude/selam-azure-voice]
+    paths: [".github/workflows/azure-speech-check.yml"]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Speak, then listen back
+        env:
+          KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+          REGION: ${{ secrets.AZURE_SPEECH_REGION }}
+        run: |
+          set -u
+          [ -n "$KEY" ] || { echo "AZURE_SPEECH_KEY is empty"; exit 1; }
+          [ -n "$REGION" ] || { echo "AZURE_SPEECH_REGION is empty"; exit 1; }
+          R=$(echo "$REGION" | tr -d ' ' | tr 'A-Z' 'a-z')
+          echo "region looks like a code: $(echo "$R" | grep -qE '^[a-z0-9]+$' && echo yes || echo NO)"
+          speak() { # lang voice text out
+            printf '<speak version="1.0" xml:lang="%s"><voice name="%s">%s</voice></speak>' "$1" "$2" "$3" > s.xml
+            code=$(curl -s -o "$4" -w '%{http_code}' -X POST "https://$R.tts.speech.microsoft.com/cognitiveservices/v1" \
+              -H "Ocp-Apim-Subscription-Key: $KEY" -H "Content-Type: application/ssml+xml" \
+              -H "X-Microsoft-OutputFormat: riff-16khz-16bit-mono-pcm" -H "User-Agent: balager-check" --data-binary @s.xml)
+            echo "speak $1: HTTP $code, $(stat -c %s "$4") bytes"; [ "$code" = 200 ]
+          }
+          listen() { # lang file
+            curl -s -X POST "https://$R.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=$1&format=simple" \
+              -H "Ocp-Apim-Subscription-Key: $KEY" -H "Content-Type: audio/wav; codecs=audio/pcm; samplerate=16000" --data-binary @"$2" -w '\nHTTP %{http_code}\n'
+          }
+          ok=0
+          speak am-ET am-ET-MekdesNeural "ሰላም፣ እኔ ሰላም ነኝ። የብር ምንዛሬ ዋጋ ዛሬ ስንት ነው?" am.wav && listen am-ET am.wav || ok=1
+          speak en-US en-US-AvaMultilingualNeural "Hello, I am Selam. What is the birr exchange rate today?" en.wav && listen en-US en.wav || ok=1
+          exit $ok
