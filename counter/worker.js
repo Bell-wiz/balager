@@ -7,7 +7,7 @@
 // GET /trips       -> trip stories you approved on /inbox, for the Community page (/trip-photo?id=&n= gives their photos)
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2026-12-30 · approve trip stories"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2026-12-30 · Selam voice for members"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -1080,17 +1080,25 @@ async function tts(request, env, ctx, cors) {
   return keep(await r.arrayBuffer(), "audio/mpeg");
 }
 
-/* ---------- Selam live call (test page lab/selam-call.html): LiveKit call token ---------- */
+/* ---------- Selam live call (members only, page selam-call.html): LiveKit call token ---------- */
 // Secrets: LIVEKIT_URL (wss://…livekit.cloud), LIVEKIT_API_KEY, LIVEKIT_API_SECRET. The token also asks
-// LiveKit to send the "selam" agent (agent/selam_agent.py) into the call. 6 calls a day per visitor.
+// LiveKit to send the "selam" agent (agent/selam_agent.py) into the call.
+// Variable SELAM_VOICE switches it on: "on" = every member, or a comma list of member emails (for testing). Empty = off.
+// The caller sends their members' pass; 5 calls a day per member and 6 per connection.
 const b64url = b => btoa(typeof b === "string" ? unescape(encodeURIComponent(b)) : String.fromCharCode(...new Uint8Array(b))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+const voiceFor = (env, email) => { const v = String(env.SELAM_VOICE || "").trim().toLowerCase(); return !!(email && env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET && (v === "on" || v.split(/[\s,]+/).includes(email))); };
 async function voiceToken(request, url, env, cors) {
   const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": cors } });
-  if (!env.LIVEKIT_URL || !env.LIVEKIT_API_KEY || !env.LIVEKIT_API_SECRET) return j({ ok: false, error: "call-off" }, 503);
-  if (await overLimit(request, env, "callip", 6)) return j({ ok: false, error: "limit" }, 429);
-  const lang = url.searchParams.get("lang") === "en" ? "en" : "am", now = Math.floor(Date.now() / 1000);
-  const id = "caller-" + crypto.randomUUID().slice(0, 8), room = "selam-" + crypto.randomUUID().slice(0, 12);
-  const claims = { iss: env.LIVEKIT_API_KEY, sub: id, name: "Caller", nbf: now - 10, exp: now + 900, attributes: { lang },
+  if (request.method !== "POST") return j({ ok: false, error: "members" }, 401);
+  const f = await request.formData().catch(() => null);
+  const email = f && (await readPass(env, "session", f.get("pass"))), p = email && (await memberFor(env, email));
+  if (!p) return j({ ok: false, error: "members" }, 401);
+  if (!voiceFor(env, email)) return j({ ok: false, error: "call-off" }, 503);
+  if ((await overLimit(request, env, "callip", 6)) || (await env.COUNTER.get("calls:" + today() + ":" + email) || 0) >= 5) return j({ ok: false, error: "limit" }, 429);
+  await env.COUNTER.put("calls:" + today() + ":" + email, String(+(await env.COUNTER.get("calls:" + today() + ":" + email) || 0) + 1), { expirationTtl: 172800 });
+  const lang = (f.get("lang") || url.searchParams.get("lang")) === "en" ? "en" : "am", now = Math.floor(Date.now() / 1000);
+  const id = "member-" + crypto.randomUUID().slice(0, 8), room = "selam-" + crypto.randomUUID().slice(0, 12);
+  const claims = { iss: env.LIVEKIT_API_KEY, sub: id, name: first(p.name) || "Member", nbf: now - 10, exp: now + 900, attributes: { lang },
     video: { room, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true, canUpdateOwnMetadata: true },
     roomConfig: { emptyTimeout: 60, maxParticipants: 2, agents: [{ agentName: "selam" }] } };
   const data = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" })) + "." + b64url(JSON.stringify(claims));
@@ -1221,7 +1229,7 @@ async function memberApi(what, request, env, cors, ctx) {
   if (what === "me") {
     const pref = await D.prepare("SELECT alerts FROM mprefs WHERE email=?").bind(email).first();
     const posts = (await D.prepare("SELECT id, at, kind, title, body FROM mposts ORDER BY id DESC LIMIT 100").all()).results || [];
-    return j({ ok: true, email, name: p.name || "", plan: p.plan || "", until: p.until || "", ends: p.ends || "", late: p.status === "past_due", test: !p.live, alerts: !pref || !!pref.alerts, posts });
+    return j({ ok: true, email, name: p.name || "", plan: p.plan || "", until: p.until || "", ends: p.ends || "", late: p.status === "past_due", test: !p.live, voice: voiceFor(env, email), alerts: !pref || !!pref.alerts, posts });
   }
   return j({ ok: false }, 404);
 }

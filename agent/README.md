@@ -6,10 +6,12 @@ A live voice call with Selam, Balagerhub's guide, in Amharic or English.
   voices am-ET-MekdesNeural (Amharic) and en-US-AvaMultilingualNeural (English).
   The free tier gives 5 hours of listening and 500,000 characters of speech a month.
 - **Brain:** Claude (`claude-haiku-5-5`), answering only from balagerhub.com/kb.json.
-- **Call:** LiveKit Cloud hosts this agent. The test page `/lab/selam-call.html` gets a token from the
+- **Call:** LiveKit Cloud hosts this agent. The members-only page `/selam-call.html` (linked from /members) gets a token from the
   Cloudflare worker (`/voice-token`), which also sends this agent (named `selam`) into the call.
 
-The live site's Selam is not touched.
+Members only: the worker checks the members' pass, allows 5 calls a day per member, and stays off until
+the Cloudflare variable `SELAM_VOICE` is set (`on` for every member, or a comma list of member emails to test).
+The text Selam on the public site is not touched.
 
 ## Deploy
 

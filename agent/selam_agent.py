@@ -3,7 +3,7 @@
 Ears and voice: Microsoft Azure Speech (real-time Amharic and English listening; voices
 am-ET-MekdesNeural for Amharic and en-US-AvaMultilingualNeural for English).
 Brain: Claude, answering only from Balagerhub's own pages (kb.json, loaded at the start of each call).
-Runs on LiveKit Cloud. The test page (lab/selam-call.html) gets a call token from the Cloudflare worker
+Runs on LiveKit Cloud. The members-only page (selam-call.html) gets a call token from the Cloudflare worker
 (/voice-token), which also asks LiveKit to send this agent (named "selam") into the call.
 
 Secrets (LiveKit Cloud agent secrets): AZURE_SPEECH_KEY, AZURE_SPEECH_REGION, ANTHROPIC_API_KEY.
