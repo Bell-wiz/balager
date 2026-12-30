@@ -6,7 +6,9 @@ Balagerhub (ባላገር) is an independent site for Ethiopians abroad: birr rat
 
 - **Anything merged to `main` is on the live site within minutes.** There is no staging site.
 - Make each change on its own branch, starting from the latest `main`, and open a pull request. Say in plain words what a visitor will see, with a screenshot if the look changes.
-- Merge only when the person you are working with says so, and only the pull request made for their request.
+- **Bell and Hiwot can each publish website changes themselves. Hiwot does not need Bell's approval.** When the person you are working with says to publish, merge the pull request made for their request. Don't tell them to wait for the other person.
+- If they haven't said to publish yet, show them the change and ask them, not someone else.
+- Only two things wait for Bell: updating the worker (see below), which only Bell can do, and the pull request that opens paid membership.
 - Leave other open pull requests alone: don't merge, close or push to them. **Never merge the draft that opens paid membership (#77).** Bell merges it.
 - To undo a live change, open a pull request that reverts it.
 
@@ -40,7 +42,7 @@ If you rename a css or js file, or add one that every page loads, update `SHELL`
 
 ## Rules for the site
 
-These are the owner's decisions. If a request goes against one, say so and ask before doing it.
+These are the owner's decisions. If a request goes against one, say so and suggest checking with Bell first. Everything else can go ahead without asking Bell.
 
 **Rates**
 - Visitors see only the highest rate, the lowest rate, the difference and the National Bank rate. **Never show which app, bank or bureau gives a rate**, on any page, in the ticker, in news, in Selam's answers or in any file here. The full list is for members.
@@ -70,7 +72,7 @@ These are the owner's decisions. If a request goes against one, say so and ask b
 
 ## The worker (`counter/worker.js`)
 
-Sign-ups, forms, email, rates and Selam run on a separate Cloudflare worker. **Merging does not update it**: Bell pastes the file into Cloudflare by hand. If a request needs a worker change, say so in the pull request, and don't merge a page that depends on it until Bell has updated the worker.
+Sign-ups, forms, email, rates and Selam run on a separate Cloudflare worker. **Merging does not update it**: Bell pastes the file into Cloudflare by hand. If a request needs a worker change, say so in the pull request, and don't merge a page that depends on it until Bell has updated the worker. After that, the page can be published without any further approval. Where you can, put page changes that don't need the worker in their own pull request, so they can go live right away.
 
 ## Keep private things out
 
