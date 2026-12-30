@@ -290,3 +290,18 @@ html:root .v9 main .ticklist.dark,html:root .v9 main .ticklist.dark li{backgroun
 .v9 #simple .ssteps li{background:none;border:0;border-top:1px solid #d5dadc;border-radius:0}
 /* message after the confirm link in an email */
 .v9 .bhconf,.v9 .bhconf *{color:#fff}
+/* Community: share your time back home */
+.n-new{display:inline-block;margin-left:4px;padding:2px 8px;border-radius:99px;background:#e8b04a;color:#11181c;font:600 12px/1.4 "Hanken Grotesk",sans-serif;vertical-align:1px}
+.tripgrid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:40px 56px;align-items:start}
+.v9 .topt{font-weight:400;color:var(--mute)}.v9 #tform input[type=month]{width:100%;min-height:52px;font:400 17px "Hanken Grotesk",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--field);border-radius:4px;padding:10px 14px;color-scheme:inherit}
+.tavs{display:flex;flex-wrap:wrap;gap:12px;padding:4px}
+.tav{display:grid;place-items:center;flex:none;width:54px;height:54px;border-radius:50%;border:2px solid;padding:0;font:600 17px "Hanken Grotesk","Noto Sans Ethiopic",sans-serif}
+button.tav{cursor:pointer}button.tav[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+.tripside{border-top:1px solid var(--rule);padding-top:22px;position:sticky;top:20px}.tripside h3{font-size:20px;margin:0 0 16px}
+.tcard{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);box-shadow:0 12px 30px rgba(0,0,0,.06);margin:0 0 16px}
+.tph{aspect-ratio:16/10;background:var(--soft) center/cover no-repeat;color:var(--mute);display:grid;place-items:center;font-size:15px;border-bottom:1px solid var(--line)}
+.tcb{padding:18px;display:grid;gap:12px;overflow-wrap:anywhere}.twho{display:flex;gap:12px;align-items:center}.twho b,.twho small{display:block;font-weight:600}.twho small{font-weight:400;font-size:14px;color:var(--mute)}
+.ttags{display:flex;flex-wrap:wrap;gap:6px}.ttags span{padding:4px 10px;border-radius:99px;background:var(--soft);font-size:13px;font-weight:600;color:var(--ink)}.ttags span:first-child{background:var(--pale);color:var(--paleink)}
+.v9 .tcard h4{margin:0;font-size:20px;line-height:1.3;font-weight:600}.v9 .tcard p{margin:0;font-size:16px;line-height:1.6;white-space:pre-line}.v9 .tcard p.tempty{color:var(--mute)}
+@media(max-width:900px){.tripgrid{grid-template-columns:minmax(0,1fr)}.tripside{position:static}}
+.v9 #tcircl{display:block;margin-top:16px}
