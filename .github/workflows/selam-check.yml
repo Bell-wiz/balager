@@ -2,9 +2,6 @@
 name: Selam check
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/selam-azure-voice]
-    paths: ["agent/**", ".github/workflows/selam-check.yml"]
 jobs:
   check:
     runs-on: ubuntu-latest
