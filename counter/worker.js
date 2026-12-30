@@ -713,6 +713,63 @@ balagerhub.com · WhatsApp +1 (332) 248-7854 · X @balagerhub
 
 Unsubscribe any time: just reply "unsubscribe".`;
 }
+// "Membership is open" email to the waiting list: the starting text of /inbox/opening, where it can be changed before sending.
+const OPENING_SUBJECT = "Balagerhub membership is open, and you're the first to know";
+const OPENING_TEXT = `Selam, እንደምን አሉ?
+
+You joined our waiting list and we promised to tell you first. Balagerhub membership is now open.
+
+It costs $7.99 a month or $79 a year. Members get:
+• The full list of today's birr rates: which app, bank or bureau gives the most
+• An email when the dollar to birr rate goes up
+• Evidence notes on developers, written for members
+• The members' newsletter
+
+Become a member: https://balagerhub.com/services#pricing
+
+You pay on Stripe's secure page. You can cancel any time, and we refund you in full within 14 days of your first payment.
+
+Not ready? That's fine. Today's highest and lowest rate, the National Bank rate, developer scores and the checklists stay free, and you stay on our newsletter list.
+
+Any question? Just reply to this email.
+
+With love from the Balagerhub family,
+Know the facts before you act. ከመወሰንዎ በፊት እውነታውን ይወቁ።
+
+balagerhub.com · WhatsApp +1 (332) 248-7854
+
+Unsubscribe any time: just reply "unsubscribe".`;
+async function openingAdmin(request, env) { // each person gets it once; nobody who never confirmed, nobody who already pays
+  const D = await db(env), paying = new Set(D ? ((await D.prepare("SELECT * FROM payers").all()).results || []).filter(p => p.live && payerOn(p)).map(p => p.email) : []);
+  const ms = (await allMembers(env)).filter(m => m.waitlist && m.confirmed !== 0), had = m => env.COUNTER.get("opening:" + m.email);
+  const waiting = async list => (await Promise.all(list.map(async m => (await had(m)) ? null : m))).filter(Boolean);
+  let todo = await waiting(ms.filter(m => m.email.includes("@") && !paying.has(m.email))), note = "", subject = OPENING_SUBJECT, text = OPENING_TEXT;
+  if (request.method === "POST") {
+    const f = await request.formData().catch(() => new FormData()), act = f.get("act"), to = String(f.get("to") || "").trim().toLowerCase();
+    subject = String(f.get("subject") || "").replace(/[\r\n]+/g, " ").trim().slice(0, 160); text = String(f.get("text") || "").replace(/\r\n?/g, "\n").trim().slice(0, 10000);
+    if (!subject || text.length < 20) note = '<p class="err">Please write a subject and a text.</p>';
+    else if (act === "test") {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) note = '<p class="err">Please enter your email address for the test.</p>';
+      else try { note = (await sendMail(env, subject, text, to, "Balagerhub")) === "sent" ? `<p style="color:#34d399">Test sent to ${esc(to)}. Nobody else got it.</p>` : '<p class="err">Not sent: email is not set up.</p>'; } catch (e) { note = `<p class="err">Not sent: ${esc(e.message)}</p>`; }
+    } else if (act === "send" && f.get("sure") === "1") {
+      let ok = 0; const bad = [];
+      for (const m of todo.slice(0, 40)) { // at most 40 per press, one every 1.5 s, to stay inside the Mail API's limits
+        try { if ((await sendMail(env, subject, text, m.email, "Balagerhub")) === "sent") { ok++; await env.COUNTER.put("opening:" + m.email, new Date().toISOString()); } else bad.push(m.email + " (email not set up)"); }
+        catch (e) { bad.push(m.email + ": " + e.message); }
+        await new Promise(r => setTimeout(r, env.MAIL_GAP ?? 1500));
+      }
+      todo = await waiting(todo);
+      note = `<p style="color:#34d399">Sent to ${ok}.</p>${bad.length ? `<p class="err">Not sent: ${bad.map(esc).join("<br>")}</p>` : ""}${todo.length ? `<p>${todo.length} still to send: tick the box and press the button again.</p>` : ""}`;
+    } else note = '<p class="err">Nothing was sent: tick the box first.</p>';
+  }
+  const phones = ms.filter(m => !m.email.includes("@")).length;
+  return html(`<main>${adminNav("membership", await navCounts(env))}<h1>Tell the waiting list that membership is open</h1>${note}
+<p>${todo.length} people will get it. ${phones ? `${phones} left only a WhatsApp number: write to them on WhatsApp. ` : ""}<small>Everyone gets it once. People who never confirmed their email, or already pay, are left out.</small></p>
+<form method="post"><label class="af">Subject<input name="subject" required maxlength="160" value="${esc(subject)}"></label><label class="af">Text<textarea name="text" required rows="24" maxlength="10000">${esc(text)}</textarea></label>
+<label class="af">Send a test to<input name="to" type="email" placeholder="your own email"></label><button class="go" name="act" value="test" style="max-width:300px">Send only the test</button>
+${todo.length ? `<label style="display:block;margin:26px 0 12px"><input type="checkbox" name="sure" value="1" style="width:auto;margin:0 8px 0 0">Payments are open on the site, and Bell and Hiwot agree with this text</label><button class="go" name="act" value="send" style="max-width:300px">Send to ${todo.length > 40 ? "the next 40" : `these ${todo.length}`}</button><p><small>Keep the page open while it sends, about a minute.</small></p>` : ""}</form>
+<table class="lt"><tbody>${todo.map(m => `<tr><td>${esc(m.email)}</td><td>${esc(m.name) || "—"}</td></tr>`).join("")}</tbody></table></main>`);
+}
 async function allMembers(env) {
   const D = await db(env);
   if (D) return (await D.prepare("SELECT * FROM members ORDER BY at DESC LIMIT 5000").all()).results || [];
@@ -779,7 +836,7 @@ async function inbox(request, url, env, ctx) {
   if (!env.ADMIN_KEY) return new Response("Inbox is not set up yet: add the ADMIN_KEY secret.", { status: 503 });
   if (url.pathname === "/inbox/login" && request.method === "POST") {
     const f = await request.formData().catch(() => null);
-    const nx = String((f && f.get("next")) || ""), next = /^\/(stats|inbox(\/list\?l=(membership|services|newsletter)|\/news|\/paid|\/mposts|\/rates|\/selam|\/email-test|\/welcome-all)?)$/.test(nx) ? nx : "/inbox";
+    const nx = String((f && f.get("next")) || ""), next = /^\/(stats|inbox(\/list\?l=(membership|services|newsletter)|\/news|\/paid|\/mposts|\/rates|\/selam|\/email-test|\/welcome-all|\/opening)?)$/.test(nx) ? nx : "/inbox";
     if (!(await keyOk(env, String((f && f.get("key")) || "")))) { await new Promise(r => setTimeout(r, 1200)); return loginPage("Wrong password.", next); }
     const exp = Date.now() + SESSION_HOURS * 3600e3;
     return new Response(null, { status: 303, headers: { Location: next, "Set-Cookie": `bsess=${exp}.${await hmac(env, "inbox:" + exp)}; Path=/; Max-Age=${SESSION_HOURS * 3600}; HttpOnly; Secure; SameSite=Strict`, "Cache-Control": "no-store" } });
@@ -819,6 +876,7 @@ async function inbox(request, url, env, ctx) {
     const lines = [["email", "name", "city", "newsletter", "membership waiting list", "service request", "services requested", "confirmed", "country", "joined"].join(",")].concat(ms.map(m => [m.email, m.name, m.city, m.newsletter ? "yes" : "no", m.waitlist ? "yes" : "no", m.services ? "yes" : "no", wantNames(m.wants), m.confirmed === 1 ? "yes" : m.confirmed === 0 ? "waiting" : "never asked", m.country, m.at].map(q).join(",")));
     return new Response("\ufeff" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="balager-${L ? url.searchParams.get("l") : "members"}.csv"`, "Cache-Control": "no-store" } });
   }
+  if (url.pathname === "/inbox/opening") return openingAdmin(request, env);
   if (url.pathname === "/inbox/welcome-all") { // send the welcome email to everyone on the membership waiting list who hasn't had it
     const ms = (await allMembers(env)).filter(m => m.waitlist && m.confirmed !== 0); // never people still waiting to confirm
     const todo = [];
@@ -878,7 +936,7 @@ ${todo.length ? `<form method="post" onsubmit="this.querySelector('button').disa
     const trs = ms.map(m => `<tr data-c="${m.confirmed === 0 && m.email.includes("@") ? 0 : 1}"><td><input type="checkbox" name="email" value="${esc(m.email)}" style="width:auto;margin:0"></td><td>${esc(m.email)}</td><td>${esc(m.name) || "—"}</td>${sv ? `<td>${esc(wantNames(m.wants)) || "<small>(older sign-up, no service chosen)</small>"}</td>` : `<td>${st(m)}</td>`}<td>${esc(m.country) || "—"}</td><td>${esc((m.at || "").slice(0, 10))}</td><td><button class="del" name="one" value="${esc(m.email)}" onclick="return confirm('Remove this person from every list (newsletter and waiting lists)?')">Remove</button></td></tr>`).join("");
     return html(`<main>${adminNav(l, await navCounts(env))}<h1>${L[0]} · ${ms.length}</h1>
 ${sv ? "" : `<p><small>${nConf} confirmed · ${nWait} waiting to confirm · ${ms.length - nConf - nWait} joined before the confirm step. New email sign-ups get a “please confirm” email; only people who confirm get the welcome email. Bots never confirm.</small></p>`}
-<a class="dl" href="/inbox/members.csv?l=${l}">⬇ Download the list (CSV)</a>${l === "membership" ? ' · <a class="dl" href="/inbox/welcome-all">✉ Send the welcome email to those who haven’t had it</a>' : ""}
+<a class="dl" href="/inbox/members.csv?l=${l}">⬇ Download the list (CSV)</a>${l === "membership" ? ' · <a class="dl" href="/inbox/welcome-all">✉ Send the welcome email to those who haven’t had it</a> · <a class="dl" href="/inbox/opening">✉ Tell them membership is open</a>' : ""}
 <form method="post" action="/inbox/member-delete" id="mdel"><input type="hidden" name="l" value="${l}">
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px">${sv ? "" : '<button type="button" class="dl" style="border:0;cursor:pointer" onclick="document.querySelectorAll(\'#mdel tr[data-c=&quot;0&quot;] input\').forEach(c=>c.checked=true)">Tick everyone still waiting</button>'}
 <button class="dl" style="border:0;cursor:pointer;background:#f0954a" onclick="const n=document.querySelectorAll('#mdel input[name=email]:checked').length;if(!n){alert('Tick the people to remove first.');return false}return confirm('Remove the '+n+' ticked people from every list?')">Remove ticked</button>
