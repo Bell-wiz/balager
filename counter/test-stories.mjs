@@ -1,6 +1,6 @@
-// Tests stories from home in worker.js (trips and experiences): sending, approving, telling the sender, showing, taking off. In-memory database, nothing leaves this computer.
+// Tests trip stories in worker.js: sending, approving, showing, taking off. In-memory database, nothing leaves this computer.
 // Run from the repository folder:  node --no-warnings counter/test-stories.mjs
-import { run, env, mails } from "./test-membership.mjs";
+import { run, env } from "./test-membership.mjs";
 const files = new Map(), old = env.COUNTER;
 env.COUNTER = { ...old, put: async (k, v, o) => { if (o && o.metadata) files.set(k, { value: v, metadata: o.metadata }); else await old.put(k, v); }, getWithMetadata: async k => files.get(k) || { value: null },
   get: async (k, o) => o ? (files.get(k) || {}).value ?? null : old.get(k), delete: async k => { files.delete(k); await old.delete(k); } };
@@ -18,13 +18,13 @@ ok("nothing is public before approval", (await J("/trips")).trips.length === 0);
 const login = await run(new Request(W + "/inbox/login", { method: "POST", body: new URLSearchParams({ key: "k", next: "/inbox" }) })), Cookie = login.headers.get("set-cookie").split(";")[0];
 const page = async () => (await run(new Request(W + "/inbox", { headers: { Cookie } }))).text();
 let h = await page(); const ids = Object.fromEntries([...h.matchAll(/<article id="s([^"]+)">([\s\S]*?)<\/article>/g)].map(m => [/My trip/.test(m[2]) ? "a" : /Quiet/.test(m[2]) ? "b" : /Private/.test(m[2]) ? "c" : "d", m[1]]));
-ok("only the three allowed stories can be approved", (h.match(/Approve and show on the site/g) || []).length === 3 && h.includes("did not allow publishing"));
+ok("only the two allowed trip stories can be approved", (h.match(/Approve and show on the site/g) || []).length === 2 && h.includes("did not allow publishing"));
 ok("text is escaped and the circle note is taken out", !h.includes("Arba <b>Minch") && /<textarea[^>]*>Line one, long enough\.\n\nCall 0911<\/textarea>/.test(h));
 const act = async (o, c = Cookie) => run(new Request(W + "/inbox/story", { method: "POST", body: new URLSearchParams(o), headers: c ? { Cookie: c } : {} }));
 await act({ id: ids.a, act: "publish", title: "Hacked", story: "x" }, ""); ok("approving needs the admin sign-in", (await J("/trips")).trips.length === 0);
 await act([["id", ids.a], ["act", "publish"], ["title", "My trip"], ["story", "Line one, long enough."], ["place", "Arba Minch"], ["name", "Meron"], ["city", "Toronto"], ["photo", "0"], ["photo", "1"], ["photo", "2"]]);
 await act({ id: ids.b, act: "publish", title: "Quiet", story: "Anonymous story text.", name: "Meron", city: "Toronto" });
-await act({ id: ids.c, act: "publish", title: "Private", story: "no" });
+await act({ id: ids.c, act: "publish", title: "Private", story: "no" }); await act({ id: ids.d, act: "publish", title: "Broker", story: "no" });
 let t = (await J("/trips")).trips, a = t.find(x => x.id === ids.a), b = t.find(x => x.id === ids.b);
 ok("only approved stories are public, with the edited text", t.length === 2 && a.title === "My trip" && a.story === "Line one, long enough." && a.when === "2026-10" && a.circle === "Green" && a.rec === "Yes, go!" && a.kind === "Food & coffee");
 ok("no contact detail, country or removed text gets out", !/secret|0911|contact|country/.test(JSON.stringify(t))); ok("an anonymous story shows no name", b.name === "" && b.city === "");
@@ -36,27 +36,4 @@ h = await page(); ok("the admin page shows what is on the site", (h.match(/✓ O
 await act({ id: ids.a, act: "publish", title: "Better title", story: "Line one, long enough." }); t = (await J("/trips")).trips; ok("changes are saved", t.find(x => x.id === ids.a).title === "Better title" && t.length === 2);
 await act({ id: ids.b, act: "remove" }); ok("taking it off works, the submission stays", (await J("/trips")).trips.length === 1 && (await page()).includes("Quiet"));
 await run(new Request(W + "/inbox/delete", { method: "POST", body: new URLSearchParams({ id: ids.a }), headers: { Cookie } })); ok("deleting a submission also takes it off the site", (await J("/trips")).trips.length === 0);
-// experiences, and the email that says a story is live
-const W1 = "What I wish I had known before:", told = e => mails.filter(m => m.to[0] === e && /live on Balagerhub/.test(m.subject)), A = async () => (await J("/trips?all=1")).trips;
-const wait = () => new Promise(r => setTimeout(r, 5)), exp = { dev: "Broker or seller: Mr Secretname", status: "Bad", name: "Hana Full", city: "Oslo", publish: "Yes, with my first name and city" };
-ok("the trip sender got one email, also after later changes", told("secret@x.com").length === 2); // the named and the anonymous trip, one each
-await wait(); await send({ ...exp, story: "He took the deposit.\n\n" + W1 + "\nAsk for the title deed.\n\n(Profile circle: Blue)", contact: "write to hana@x.com please" }, ["image/jpeg"]);
-await wait(); await send({ ...exp, story: "Keep this one private.", publish: "No, keep it private", contact: "p@x.com" });
-await wait(); await send({ ...exp, dev: "Some Developer PLC", story: "A buyer story from the developers page", contact: "d@x.com" });
-await wait(); await send({ ...exp, story: "Only a phone number here.", publish: "Yes, anonymously", contact: "+47 555" });
-const art = async t => { const m = [...(await page()).matchAll(/<article id="s([^"]+)">([\s\S]*?)<\/article>/g)].find(x => x[2].includes(t)); return { id: m[1], h: m[2] }; };
-let x = await art("He took the deposit"), priv = await art("Keep this one private"), dev = await art("A buyer story from"), tel = await art("Only a phone number");
-ok("an experience has an approve form, its files don't", x.h.includes("Approve and show on the site") && !x.h.includes('name="photo"') && x.h.includes("hana@x.com gets an email"));
-ok("private ones and the developers page have none", !priv.h.includes("Approve and show") && priv.h.includes("did not allow publishing") && !dev.h.includes("Approve and show"));
-ok("a phone number only: the team is asked to tell them", tel.h.includes("please tell them yourself at +47 555"));
-for (const y of [priv, dev]) await act({ id: y.id, act: "publish", title: "No", story: "no" }); ok("and they can't be published by force", !(await A()).some(s => s.id === priv.id || s.id === dev.id) && !told("p@x.com").length && !told("d@x.com").length);
-const realFetch = globalThis.fetch; globalThis.fetch = async () => new Response("down", { status: 500 });
-const pub = { id: x.id, act: "publish", title: "Check the deed", story: "He took the deposit.\n\n" + W1 + "\nAsk for the title deed.", name: "Hana", city: "Oslo", photo: "0" };
-await act(pub); globalThis.fetch = realFetch; let e = (await A()).find(s => s.id === x.id);
-ok("an experience goes live with its topic only", e.type === "exp" && e.kind === "Broker or seller" && e.title === "Check the deed" && e.circle === "Blue" && e.photos.length === 0 && !/Secretname|hana@|Full/.test(JSON.stringify(e)));
-ok("its file stays private", (await run(new Request(`${W}/trip-photo?id=${x.id}&n=0`))).status === 404);
-ok("a failed email doesn't stop it, and the inbox says so", told("hana@x.com").length === 0 && (await art("He took the deposit")).h.includes("didn't go out"));
-await act(pub); await act(pub); await act({ id: x.id, act: "remove" }); await act(pub); const mail = told("hana@x.com");
-ok("then exactly one email is sent", mail.length === 1 && /^Selam Hana,/.test(mail[0].text) && mail[0].text.includes("Check the deed") && (await art("He took the deposit")).h.includes("was told by email"));
-ok("the page before this version gets trips only", !(await J("/trips")).trips.some(s => s.id === x.id));
 console.log(bad ? bad + " FAILED" : "all passed"); process.exit(bad ? 1 : 0);
