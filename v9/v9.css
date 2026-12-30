@@ -31,7 +31,7 @@ html:root:not([data-theme=dark]) main{--night:var(--soft);--night2:#fff;--nink:v
 .v9 .n-theme{display:grid;place-items:center;width:44px;height:44px;margin-right:-12px;padding:0;background:none;border:0;color:#fff;cursor:pointer;flex:none}
 html[data-lock] .n-theme{display:none}
 .v9 .nribbon{position:static!important;background:var(--pale);color:var(--paleink);border:0}
-.v9 .nribbon a,.v9 .nribbon b,.v9 .nribbon button{color:inherit}
+.v9 .nribbon :is(a,b,button,span,small,em){color:inherit}.v9 .nribbon button{color:var(--paleink)!important}
 /* home top */
 .n-hero{position:relative;background:#0d1418;color:#fff;min-height:min(820px,92svh);display:flex;align-items:flex-end;padding-block:150px 56px;isolation:isolate}
 .n-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
