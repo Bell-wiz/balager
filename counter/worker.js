@@ -4,9 +4,10 @@
 // GET /hit?new=1   -> the same, and also counts a new unique visitor (first visit ever on that browser)
 // GET /hit?src=X   -> also tallies where the visit came from (Telegram, WhatsApp, Facebook, Google...)
 // GET /apps        -> today's money-app rates to Ethiopia (Taptap Send, Western Union, Xe) by sender's country, cached for an hour
+// GET /trips       -> trip stories you approved on /inbox, for the Community page (/trip-photo?id=&n= gives their photos)
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2026-12-30 · trip stories, up to 5 photos"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2026-12-30 · approve trip stories"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -246,6 +247,8 @@ const MPOSTS_SCHEMA = "CREATE TABLE IF NOT EXISTS mposts (id INTEGER PRIMARY KEY
 // Emails waiting to go to members, and for each member: the last one they were sent (last) and whether they want rate alerts.
 const MMAIL_SCHEMA = "CREATE TABLE IF NOT EXISTS mmail (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, kind TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL)";
 const MPREFS_SCHEMA = "CREATE TABLE IF NOT EXISTS mprefs (email TEXT PRIMARY KEY, alerts INTEGER NOT NULL DEFAULT 1, last INTEGER NOT NULL DEFAULT 0)";
+// Trip stories you approved: the checked copy that everyone can see. The submission itself stays private in "submissions".
+const STORIES_SCHEMA = "CREATE TABLE IF NOT EXISTS stories (id TEXT PRIMARY KEY, at TEXT NOT NULL, data TEXT NOT NULL)";
 let schemaReady = false;
 async function db(env) {
   if (!env.DB) return null;
@@ -253,7 +256,7 @@ async function db(env) {
     try { await env.DB.prepare("ALTER TABLE members ADD COLUMN services INTEGER DEFAULT 0").run(); } catch (e) {} // already there
     try { await env.DB.prepare("ALTER TABLE members ADD COLUMN wants TEXT DEFAULT ''").run(); } catch (e) {} // which services they asked for
     try { await env.DB.prepare("ALTER TABLE members ADD COLUMN confirmed INTEGER").run(); } catch (e) {} // 1 confirmed their email, 0 asked and waiting, empty = never asked
-    await env.DB.prepare(COUNTS_SCHEMA).run(); await env.DB.batch([PAYERS_SCHEMA, MPOSTS_SCHEMA, MMAIL_SCHEMA, MPREFS_SCHEMA].map(q => env.DB.prepare(q)));
+    await env.DB.prepare(COUNTS_SCHEMA).run(); await env.DB.batch([PAYERS_SCHEMA, MPOSTS_SCHEMA, MMAIL_SCHEMA, MPREFS_SCHEMA, STORIES_SCHEMA].map(q => env.DB.prepare(q)));
     schemaReady = true; }
   return env.DB;
 }
@@ -268,6 +271,82 @@ async function allSubs(env) {
   const out = [];
   for (const it of list.keys) { const r = JSON.parse((await env.COUNTER.get(it.name)) || "null"); if (r) out.push({ id: it.name.slice(4), ...r }); }
   return out;
+}
+
+// ---------- Trip stories ("Share your time back home", /community#trip): approved on /inbox, shown to everyone by GET /trips ----------
+const TRIP = "Time back home: ", CIRCLES = ["Gold on black", "Black on gold", "Green", "Clay", "Blue", "Cream"];
+const isTrip = r => String(r.dev || "").startsWith(TRIP), mayPublish = r => isTrip(r) && /^Yes/.test(r.publish || ""), isAnon = r => /anonym/i.test(r.publish || "");
+const okPhoto = f => f && f.type === "image/jpeg"; // the form turns photos into JPEG; anything else (HEIC, PDF) is not shown on the site
+async function stories(env) {
+  const D = await db(env);
+  if (D) return ((await D.prepare("SELECT data FROM stories ORDER BY at DESC LIMIT 200").all()).results || []).map(x => JSON.parse(x.data));
+  const out = [], list = await env.COUNTER.list({ prefix: "pub:", limit: 200 });
+  for (const k of list.keys) { const r = JSON.parse((await env.COUNTER.get(k.name)) || "null"); if (r) out.push(r); }
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+async function story(env, id) {
+  const D = await db(env), raw = D ? ((await D.prepare("SELECT data FROM stories WHERE id = ?").bind(id).first()) || {}).data : await env.COUNTER.get("pub:" + id);
+  return raw ? JSON.parse(raw) : null;
+}
+async function unpublish(env, id) {
+  const D = await db(env);
+  if (D) await D.prepare("DELETE FROM stories WHERE id = ?").bind(id).run(); else await env.COUNTER.delete("pub:" + id);
+}
+// What the sender typed, split into the parts of the story card. It is only the starting text of the approve form.
+function tripDraft(r) {
+  const [title, ...rest] = String(r.story || "").replace(/\r\n?/g, "\n").split("\n\n"), body = rest.join("\n\n"), c = body.match(/\n*\(Profile circle: ([^)]+)\)\s*$/);
+  return { title, story: (c ? body.slice(0, c.index) : body).trim(), circle: c && CIRCLES.includes(c[1]) ? c[1] : CIRCLES[0],
+    when: ((r.status || "").match(/When: (\d{4}-\d{2})/) || [])[1] || "", rec: ((r.status || "").match(/Recommends: (.+)$/) || [])[1] || "",
+    place: r.site || "", name: isAnon(r) ? "" : r.name || "", city: isAnon(r) ? "" : r.city || "", photos: (r.files || []).map((f, n) => okPhoto(f) ? n : -1).filter(n => n >= 0) };
+}
+function approveForm(r, live) {
+  if (!isTrip(r)) return "";
+  if (!mayPublish(r)) return "<p><small>The sender did not allow publishing.</small></p>";
+  const v = live || tripDraft(r), i = (k, l, max) => `<label class="af">${l}<input name="${k}" maxlength="${max}" value="${esc(v[k])}"></label>`;
+  const pics = (r.files || []).map((f, n) => okPhoto(f) ? `<label class="ap"><img src="/inbox/file?id=${esc(r.id)}&n=${n}" alt="" loading="lazy"><input type="checkbox" name="photo" value="${n}"${v.photos.includes(n) ? " checked" : ""}> Show</label>` : "").join("");
+  const skipped = (r.files || []).filter(f => !okPhoto(f)).length;
+  return `<details class="appr"${live ? "" : " open"}><summary>${live ? '<b style="color:#34d399">✓ On the site</b> · change it or take it off' : "<b>Approve for the Community page</b>"}</summary>
+<form method="post" action="/inbox/story"><input type="hidden" name="id" value="${esc(r.id)}">
+<p><small>Check it first: take out phone numbers, addresses and other people's private details. ${isAnon(r) ? "The sender chose to stay anonymous, so no name is shown." : ""}</small></p>
+${i("title", "Title", 120)}<label class="af">Story<textarea name="story" rows="8" maxlength="6000">${esc(v.story)}</textarea></label>${i("place", "Place", 100)}${isAnon(r) ? "" : i("name", "First name", 60) + i("city", "Lives in", 80)}
+${pics ? `<div class="aps">${pics}</div>` : ""}${skipped ? `<p><small>${skipped} file${skipped > 1 ? "s" : ""} can't be shown on the site (only JPEG photos can).</small></p>` : ""}
+<button class="go" name="act" value="publish">${live ? "Save the changes" : "Approve and show on the site"}</button>${live ? ' <button class="del" name="act" value="remove">Take it off the site</button>' : ""}</form></details>`;
+}
+async function storyAction(request, env) {
+  const f = await request.formData().catch(() => new FormData()), id = String(f.get("id") || ""), r = (await allSubs(env)).find(x => x.id === id);
+  if (f.get("act") === "remove") await unpublish(env, id);
+  else if (f.get("act") === "publish" && r && mayPublish(r)) {
+    const g = (k, n) => String(f.get(k) || "").replace(/\r\n?/g, "\n").trim().slice(0, n), d = tripDraft(r), had = await story(env, id);
+    const s = { id, at: had ? had.at : new Date().toISOString(), kind: r.dev.slice(TRIP.length), when: d.when, rec: d.rec, circle: d.circle, title: g("title", 120) || d.title.slice(0, 120), story: g("story", 6000), place: g("place", 100),
+      name: isAnon(r) ? "" : g("name", 60), city: isAnon(r) ? "" : g("city", 80), photos: [...new Set(f.getAll("photo").map(Number))].filter(n => okPhoto((r.files || [])[n])) };
+    const D = await db(env);
+    if (D) await D.prepare("INSERT OR REPLACE INTO stories (id, at, data) VALUES (?, ?, ?)").bind(id, s.at, JSON.stringify(s)).run(); else await env.COUNTER.put("pub:" + id, JSON.stringify(s));
+  }
+  return new Response(null, { status: 303, headers: { Location: "/inbox#s" + encodeURIComponent(id) } });
+}
+async function tripsPublic(env, cors) {
+  let trips = [];
+  try { trips = await stories(env); } catch (e) { return new Response('{"ok":false}', { status: 503, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": cors } }); }
+  return new Response(JSON.stringify({ ok: true, trips }), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=60", "Access-Control-Allow-Origin": cors } });
+}
+// Photo details such as the place and time it was taken sit in "APP1" and similar blocks of a JPEG: leave them out.
+function cleanJpeg(buf) {
+  const b = new Uint8Array(buf); if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  const parts = [b.subarray(0, 2)]; let i = 2;
+  while (i + 4 <= b.length && b[i] === 0xff && b[i + 1] !== 0xda) {
+    const m = b[i + 1], end = i + 2 + (b[i + 2] << 8 | b[i + 3]);
+    if (end <= i + 3 || end > b.length) return null;
+    if (!((m >= 0xe1 && m <= 0xef && m !== 0xe2 && m !== 0xee) || m === 0xfe)) parts.push(b.subarray(i, end)); // keep colour information (APP2, APP14)
+    i = end;
+  }
+  parts.push(b.subarray(i));
+  return new Blob(parts);
+}
+async function tripPhoto(url, env) { // only photos of approved stories, and only the ticked ones
+  const id = url.searchParams.get("id") || "", n = Number(url.searchParams.get("n")), s = await story(env, id);
+  const v = s && s.photos.includes(n) ? await env.COUNTER.get(`file:${id}:${n}`, { type: "arrayBuffer" }) : null, img = v && cleanJpeg(v);
+  if (!img) return new Response("Not found", { status: 404 });
+  return new Response(img, { headers: { "Content-Type": "image/jpeg", "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=600" } });
 }
 
 // Sign-in for /inbox: password typed once into a form, then a signed, HttpOnly cookie for 8 hours.
@@ -285,7 +364,7 @@ async function sessionOk(request, env) {
   const a = new TextEncoder().encode(c[2]), b = new TextEncoder().encode(want);
   return a.length === b.length && crypto.subtle.timingSafeEqual(a, b);
 }
-const PAGE_CSS = "body{margin:0;background:#0b0f0c;color:#f2f1ec;font:15px/1.5 system-ui,sans-serif}main{max-width:860px;margin:auto;padding:28px 18px}h1{font-size:24px}article{background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:16px 18px;margin:0 0 14px}header span{color:#a9b2aa}small{color:#a9b2aa}.tags{color:#f5c542;margin:6px 0}.story{background:#0b0f0c;border-radius:10px;padding:10px 12px}a{color:#f5c542}.files{margin:8px 0}.del{background:none;border:0;color:#f0954a;font-size:13px;cursor:pointer;padding:0}form.login{max-width:360px;margin:12vh auto;background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:26px}input{width:100%;box-sizing:border-box;font:16px system-ui;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#0b0f0c;color:#f2f1ec;margin:10px 0 14px}button.go{width:100%;background:#f5c542;color:#141814;border:0;border-radius:999px;padding:12px;font:600 15px system-ui;cursor:pointer}.err{color:#f0954a}";
+const PAGE_CSS = ".appr{border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 14px;margin:12px 0}.appr summary{cursor:pointer}.af{display:block;margin:0 0 10px}.af input,.af textarea{display:block;width:100%;box-sizing:border-box;margin:4px 0 0;background:#0b0f0c;color:#f2f1ec;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:9px 11px;font:15px/1.5 system-ui,sans-serif}.aps{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 12px}.ap img{display:block;width:130px;height:95px;object-fit:cover;border-radius:8px}.ap input{width:auto;margin:6px 4px 0 0}" + "body{margin:0;background:#0b0f0c;color:#f2f1ec;font:15px/1.5 system-ui,sans-serif}main{max-width:860px;margin:auto;padding:28px 18px}h1{font-size:24px}article{background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:16px 18px;margin:0 0 14px}header span{color:#a9b2aa}small{color:#a9b2aa}.tags{color:#f5c542;margin:6px 0}.story{background:#0b0f0c;border-radius:10px;padding:10px 12px}a{color:#f5c542}.files{margin:8px 0}.del{background:none;border:0;color:#f0954a;font-size:13px;cursor:pointer;padding:0}form.login{max-width:360px;margin:12vh auto;background:#121813;border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:26px}input{width:100%;box-sizing:border-box;font:16px system-ui;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#0b0f0c;color:#f2f1ec;margin:10px 0 14px}button.go{width:100%;background:#f5c542;color:#141814;border:0;border-radius:999px;padding:12px;font:600 15px system-ui;cursor:pointer}.err{color:#f0954a}";
 const html = (body, extra = {}) => new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Balager inbox</title><style>${PAGE_CSS}</style></head><body>${body}</body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "X-Frame-Options": "DENY", ...extra } });
 const loginPage = (err, next = "/inbox") => html(`<form class="login" method="post" action="/inbox/login"><input type="hidden" name="next" value="${esc(next)}"><h1 style="margin:0">Balager admin</h1><small>Visits and shared experiences · private</small>${err ? `<p class="err">${err}</p>` : ""}<input type="password" name="key" autocomplete="current-password" placeholder="Admin password" required autofocus><button class="go">Sign in</button></form>`);
 
@@ -586,6 +665,7 @@ async function inbox(request, url, env, ctx) {
     const m = v.metadata || {};
     return new Response(v.value, { headers: { "Content-Type": m.type || "application/octet-stream", "Content-Disposition": `inline; filename="${String(m.name || "file").replace(/"/g, "")}"`, "Cache-Control": "no-store" } });
   }
+  if (url.pathname === "/inbox/story" && request.method === "POST") return storyAction(request, env);
   if (url.pathname === "/inbox/delete" && request.method === "POST") {
     const id = String((await request.formData().catch(() => new FormData())).get("id") || "");
     const D = await db(env);
@@ -593,6 +673,7 @@ async function inbox(request, url, env, ctx) {
     if (D) { r = await D.prepare("SELECT files FROM submissions WHERE id = ?").bind(id).first(); if (r) r.files = JSON.parse(r.files || "[]"); }
     else { const raw = await env.COUNTER.get(`sub:${id}`); r = raw ? JSON.parse(raw) : null; }
     if (r) {
+      await unpublish(env, id);
       for (let n = 0; n < (r.files || []).length; n++) await env.COUNTER.delete(`file:${id}:${n}`);
       if (D) await D.prepare("DELETE FROM submissions WHERE id = ?").bind(id).run(); else await env.COUNTER.delete(`sub:${id}`);
     }
@@ -678,14 +759,14 @@ ${sv ? "" : `<button class="dl" style="border:0;cursor:pointer;background:none;c
     const lines = [head.join(",")].concat(subs.map(r => [r.id, r.at, r.country, r.dev, r.site, r.year, r.status, r.story, r.name, r.city, r.contact, r.publish, (r.files || []).map(f => f.name).join("; ")].map(q).join(",")));
     return new Response("\ufeff" + lines.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="balager-experiences.csv"', "Cache-Control": "no-store" } });
   }
-  const rows = [];
+  const rows = [], live = Object.fromEntries((await stories(env)).map(s => [s.id, s]));
   for (const r of subs) {
     const id = r.id;
     const files = (r.files || []).map((x, n) => `<a href="/inbox/file?id=${id}&n=${n}" target="_blank">📎 ${esc(x.name)}</a> <small>${Math.round(x.size / 1024)} KB</small>`).join("<br>") || "<small>No files</small>";
-    rows.push(`<article><header><b>${esc(r.dev)}</b> <span>${esc(r.site)}</span> <small>${esc(r.at.slice(0, 16).replace("T", " "))} UTC · ${esc(r.country)}</small></header>
+    rows.push(`<article id="s${esc(id)}"><header><b>${esc(r.dev)}</b> <span>${esc(r.site)}</span> <small>${esc(r.at.slice(0, 16).replace("T", " "))} UTC · ${esc(r.country)}</small></header>
 <p class="tags">${esc(r.status) || "—"}${r.year ? " · bought " + esc(r.year) : ""}</p><p class="story">${esc(r.story).replace(/\n/g, "<br>")}</p>
-<p><b>From:</b> ${esc(r.name) || "—"}, ${esc(r.city) || "—"} · <b>Contact:</b> ${esc(r.contact) || "—"}<br><b>Publish:</b> ${esc(r.publish) || "—"}</p><div class="files">${files}</div>
-<form method="post" action="/inbox/delete" onsubmit="return confirm('Delete this submission and its files for good?')"><input type="hidden" name="id" value="${esc(id)}"><button class="del">Delete</button></form></article>`);
+<p><b>From:</b> ${esc(r.name) || "—"}, ${esc(r.city) || "—"} · <b>Contact:</b> ${esc(r.contact) || "—"}<br><b>Publish:</b> ${esc(r.publish) || "—"}</p><div class="files">${files}</div>${approveForm(r, live[id])}
+<form method="post" action="/inbox/delete" onsubmit="return confirm('Delete this submission and its files for good?${live[id] ? " It also comes off the site." : ""}')"><input type="hidden" name="id" value="${esc(id)}"><button class="del">Delete</button></form></article>`);
   }
   return html(`<main>${adminNav("buyers", await navCounts(env))}<h1>Shared experiences · ${rows.length}</h1><a class="dl" href="/inbox/export.csv">⬇ Download the list (CSV)</a><p><small>Newest first. Contact details are private: never publish them. Stored in ${env.DB ? "the D1 database" : "KV (no database bound yet)"}.</small></p>${rows.join("") || "<p>No submissions yet.</p>"}</main>`);
 }
@@ -1288,6 +1369,8 @@ export default {
     if (url.pathname === "/tts" && request.method === "POST") return tts(request, env, ctx, cors);
     if (url.pathname === "/voice-token") return voiceToken(request, url, env, cors);
     if (url.pathname === "/news") return newsPublic(env, cors);
+    if (url.pathname === "/trips") return tripsPublic(env, cors);
+    if (url.pathname === "/trip-photo") return tripPhoto(url, env);
     if (url.pathname.startsWith("/inbox")) return inbox(request, url, env, ctx);
     if (url.pathname === "/apps") {
       return new Response(JSON.stringify(await appRates(env)), {

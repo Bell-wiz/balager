@@ -137,4 +137,17 @@ const kept=j.files==null?3:j.files;let lost=false;if(files.length>kept)try{await
 tf.reset();["tkind","trec","tmode","tcirc"].forEach(id=>set(id,kids(id)[0]));pic();show();window.bev&&bev("buyer_story",1);msg.innerHTML="<b>Thank you. Your story reached us.</b> We’ll read it before it goes live."+(lost?" Some photos didn’t arrive. You can email them to hello@balagerhub.com.":"")}
 catch(x){msg.textContent=x.said||"Sorry, it didn’t go through (no connection?). Please try again, or email hello@balagerhub.com."}
 btn.disabled=false})}
+/* ---------- trip stories approved in the admin pages (worker GET /trips). The section stays hidden until there is one ---------- */
+const tw=$("twall");if(tw){const W="https://balager-counter.felleke.workers.dev",el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},
+COL={"Gold on black":["#141814","#f5c542"],"Black on gold":["#f5c542","#141814"],Green:["#34d399","#141814"],Clay:["#e07a5f","#141814"],Blue:["#6b9bf2","#141814"],Cream:["#f2f1ec","#141814"]};
+const card=s=>{const a=el("article","tcard"),b=el("div","tcb"),src=n=>`${W}/trip-photo?id=${encodeURIComponent(s.id)}&n=${n}`,pics=s.photos||[];
+if(pics.length){const ph=el("div","tph"),im=el("img");im.loading="lazy";im.alt=s.place?"Photo from "+s.place:"Photo from this story";im.src=src(pics[0]);im.onerror=()=>ph.remove();ph.append(im);a.append(ph);
+if(pics.length>1){const th=el("div","tthumbs");pics.forEach((n,i)=>{const t=el("button"),m=el("img");t.type="button";t.setAttribute("aria-label","Show photo "+(i+1));t.setAttribute("aria-pressed",String(!i));m.loading="lazy";m.alt="";m.src=src(n);t.append(m);t.onclick=()=>{im.src=src(n);[...th.children].forEach(x=>x.setAttribute("aria-pressed",String(x===t)))};th.append(t)});b.append(th)}}
+const who=el("div","twho"),av=el("span","tav",s.name?s.name.split(/\s+/).map(w=>[...w][0]).join("").slice(0,2).toUpperCase():"ባ"),c=s.name&&COL[s.circle]||["var(--soft)","var(--mute)"],n=el("div");av.style.cssText=`background:${c[0]};color:${c[1]};border-color:${s.name?c[0]:"var(--line)"}`;
+const w=/^\d{4}-\d{2}$/.test(s.when)?new Date(s.when+"-15T12:00:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"}):"";
+n.append(el("b","",s.name||"Anonymous"),el("small","",[s.city&&"Lives in "+s.city,s.place&&"Visited "+s.place,w].filter(Boolean).join(" · ")));who.append(av,n);
+const tg=el("div","ttags");tg.append(el("span","",s.kind));if(s.rec)tg.append(el("span","","Recommends: "+s.rec));const p=el("p","tcut",s.story);b.append(who,tg,el("h3","tth",s.title),p);a.append(b);
+return [a,()=>{if(p.scrollHeight<=p.clientHeight+2){p.classList.remove("tcut");return}const r=el("button","tread","Read more");r.type="button";r.onclick=()=>{const cut=p.classList.toggle("tcut");r.textContent=cut?"Read more":"Show less"};b.append(r)}]};
+fetch(W+"/trips").then(r=>r.ok?r.json():null).then(j=>{const l=j&&j.ok&&Array.isArray(j.trips)?j.trips:[];if(!l.length)return;let i=0;$("tripwall").hidden=false;
+const more=()=>{const c=l.slice(i,i+6).map(card);i+=6;c.forEach(x=>tw.append(x[0]));c.forEach(x=>x[1]());$("tmore").hidden=i>=l.length};$("tmore").onclick=more;more()}).catch(()=>{})}
 })();
