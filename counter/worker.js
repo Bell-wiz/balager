@@ -755,6 +755,7 @@ It costs $7.99 a month or $79 a year. Members get:
 • An email when the dollar to birr rate goes up
 • Evidence notes on developers, written for members
 • The members' newsletter
+• Talk with Selam, our assistant, by voice (coming soon)
 
 Become a member: https://balagerhub.com/services#pricing
 
@@ -1476,6 +1477,7 @@ WHAT YOU GET
 • An email when the dollar to birr rate goes up
 • Evidence notes on developers, written for members
 • The members' newsletter
+• Talk with Selam, our assistant, by voice (coming soon)
 
 CANCEL ANY TIME
 You can cancel from your members' page, and you keep access until the end of the time you've paid for. Changed your mind within 14 days? Email us for a full refund.${p.plan === "year" ? " After that, you can still stop early and get back the full months you haven't used." : ""} Terms: https://balagerhub.com/terms

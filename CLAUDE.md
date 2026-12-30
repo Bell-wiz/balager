@@ -2,15 +2,24 @@
 
 Balagerhub (ባላገር) is an independent site for Ethiopians abroad: birr rates, developer ratings, paperwork guides and services on the ground. Bell owns the site and Hiwot designed it. The people asking for changes are often not programmers, so explain things in plain words, without code or jargon.
 
-## How a change goes live
+## Keep it simple for the person
+
+Hiwot looks after the website: its look, words, pictures and pages. She can change and publish all of it herself, without Bell's approval. Bell helps with the code. Neither should have to think about GitHub.
+
+1. They say what they want in their own words. Do all the technical work yourself, and don't mention branches, pull requests, merging or file names unless they ask.
+2. Show a picture of the result, say in a sentence or two what visitors will see, and ask one question: **"Shall I publish it?"**
+3. When they say yes ("publish", "go", "እሺ"), publish it yourself. If their first message already said to publish, don't ask again.
+4. Check that it is on the live site, then tell them it's live, with the link.
+
+Answer in the language they write in. If a small detail is unclear, pick the sensible choice and say which one you picked, because it can be changed in a minute.
+
+## How a change goes live (for Claude)
 
 - **Anything merged to `main` is on the live site within minutes.** There is no staging site.
-- Make each change on its own branch, starting from the latest `main`, and open a pull request. Say in plain words what a visitor will see, with a screenshot if the look changes.
-- **Bell and Hiwot can each publish website changes themselves. Hiwot does not need Bell's approval.** When the person you are working with says to publish, merge the pull request made for their request. Don't tell them to wait for the other person.
-- If they haven't said to publish yet, show them the change and ask them, not someone else.
-- Only one thing waits for Bell: updating the worker (see below), which only Bell can do.
-- Leave other open pull requests alone: don't merge, close or push to them.
-- To undo a live change, open a pull request that reverts it.
+- Make each change on its own branch from the latest `main` and open a pull request. Publishing means merging that pull request, once the person has said yes. If `main` has moved on, bring it in, rebuild and check again first.
+- Leave other open pull requests alone, unless they are this person's own and they ask for them.
+- To undo a live change, open a pull request that reverts it and publish it the same way.
+- Only the worker (see below) needs Bell. Avoid it when you can: most changes to look, words and pages don't need it. If only part of a request does, publish the rest right away, and give the person one short message to forward to Bell.
 
 ## Where things are
 
@@ -73,7 +82,7 @@ These are the owner's decisions. If a request goes against one, say so and sugge
 
 ## The worker (`counter/worker.js`)
 
-Sign-ups, forms, email, rates and Selam run on a separate Cloudflare worker. **Merging does not update it**: Bell pastes the file into Cloudflare by hand. If a request needs a worker change, say so in the pull request, and don't merge a page that depends on it until Bell has updated the worker. After that, the page can be published without any further approval. Where you can, put page changes that don't need the worker in their own pull request, so they can go live right away.
+Sign-ups, forms, email, rates and Selam run on a separate Cloudflare worker. **Merging does not update it**: Bell pastes the file into Cloudflare by hand. If a request needs a worker change, say so in the pull request, and link the new file there, and don't merge a page that depends on it until Bell has updated the worker. After that, the page can be published without any further approval.
 
 ## Keep private things out
 
