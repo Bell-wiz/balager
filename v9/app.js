@@ -378,7 +378,7 @@ fd.set("publish",([...$("xpub").children].find(b=>b.getAttribute("aria-pressed")
 files.forEach(f=>fd.append("files",f));
 btn.disabled=true;msg.textContent=files.length?"Sending your story and documents…":"Sending…";
 try{const r=await bhPost("submit",fd);const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){$("xform").reset();$("xotherw").hidden=true;[...$("xstat").children].forEach(b=>b.setAttribute("aria-pressed","false"));bev("buyer_story",1);msg.innerHTML="<b style='color:#34d399'>Thank you. Your experience reached us.</b> We’ll check it, and contact you if we need anything.";}
+if(r.ok&&j.ok){$("xform").reset();$("xotherw").hidden=true;[...$("xstat").children].forEach(b=>b.setAttribute("aria-pressed","false"));bev("buyer_story",1);msg.innerHTML="<span class='tthanks'><b>Thank you for sharing your experience!</b> We’re reviewing it, and we’ll contact you if we need anything.</span>";}
 else msg.textContent=j.error||"Sorry, it didn’t go through. Please try again, or email hello@balagerhub.com.";}
 catch(x){msg.textContent="Sorry, it didn’t go through (no connection?). Please try again, or email hello@balagerhub.com."}
 btn.disabled=false})}
