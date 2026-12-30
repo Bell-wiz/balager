@@ -91,6 +91,7 @@ document.querySelectorAll("[data-simple]").forEach(b=>b.addEventListener("click"
 /* the video shows its own controls once it plays */
 const cv=document.querySelector(".n-cover"),vd=document.querySelector("#vvideo video");if(cv&&vd)cv.addEventListener("click",()=>{vd.hidden=false});
 /* ---------- share any experience (Community page). The worker has one box for all stories, so its "dev" field carries the topic and the name ---------- */
+const thanks=t=>`<span class="tthanks"><b>Thank you for sharing your experience!</b> ${t}</span>`;
 const ef=$("eform");if(ef){
 const on=id=>[...$(id).children].filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>b.textContent)[0]||"",pick=(id,b)=>[...$(id).children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
 ["etopic","ehow","epub"].forEach(id=>$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(b)pick(id,b)}));
@@ -102,7 +103,7 @@ if(files.some(f=>f.size>8*1024*1024)){msg.textContent="Each file must be 8 MB or
 const who=$("ewho").value.trim(),fd=new FormData();fd.set("dev",topic+(who?": "+who:""));fd.set("status",on("ehow"));fd.set("story",t);fd.set("name",$("ename").value);fd.set("city",$("ecity").value);fd.set("contact",$("econtact").value);fd.set("publish",on("epub"));fd.set("website",$("ehp").value);files.forEach(f=>fd.append("files",f));
 btn.disabled=true;msg.textContent=files.length?"Sending your story and documents…":"Sending…";
 try{const r=await bhPost("submit",fd),j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){ef.reset();pick("etopic");pick("ehow");pick("epub",$("epub").lastElementChild);window.bev&&bev("buyer_story",1);msg.innerHTML="<b>Thank you. Your experience reached us.</b> We’ll read it, and contact you if we need anything."}
+if(r.ok&&j.ok){ef.reset();pick("etopic");pick("ehow");pick("epub",$("epub").lastElementChild);window.bev&&bev("buyer_story",1);msg.innerHTML=thanks("We’re reviewing it, and we’ll contact you if we need anything.")}
 else msg.textContent=j.error||"Sorry, it didn’t go through. Please try again, or email hello@balagerhub.com."}
 catch(x){msg.textContent="Sorry, it didn’t go through (no connection?). Please try again, or email hello@balagerhub.com."}
 btn.disabled=false})}
@@ -134,7 +135,7 @@ const r=await bhPost("submit",fd),j=await r.json().catch(()=>({}));if(!r.ok||!j.
 try{const j=await send(val("ttitle")+"\n\n"+val("tstory")+(named?"\n\n(Profile circle: "+kids("tcirc")[idx("tcirc")].getAttribute("aria-label")+")":""),files);
 /* the worker before 30 Dec 2026 keeps only the first 3 files and doesn't say how many it kept: send the others in a second message */
 const kept=j.files==null?3:j.files;let lost=false;if(files.length>kept)try{await send("More photos for: "+val("ttitle"),files.slice(kept))}catch(x){lost=true}
-tf.reset();["tkind","trec","tmode","tcirc"].forEach(id=>set(id,kids(id)[0]));pic();show();window.bev&&bev("buyer_story",1);msg.innerHTML="<b>Thank you. Your story reached us.</b> We’ll read it before it goes live."+(lost?" Some photos didn’t arrive. You can email them to hello@balagerhub.com.":"")}
+tf.reset();["tkind","trec","tmode","tcirc"].forEach(id=>set(id,kids(id)[0]));pic();show();window.bev&&bev("buyer_story",1);msg.innerHTML=thanks("We’re reviewing it, and it will be up on this page shortly."+(lost?" Some photos didn’t arrive. You can email them to hello@balagerhub.com.":""))}
 catch(x){msg.textContent=x.said||"Sorry, it didn’t go through (no connection?). Please try again, or email hello@balagerhub.com."}
 btn.disabled=false})}
 /* ---------- trip stories approved in the admin pages (worker GET /trips). The section stays hidden until there is one ---------- */
@@ -148,6 +149,9 @@ const w=/^\d{4}-\d{2}$/.test(s.when)?new Date(s.when+"-15T12:00:00").toLocaleDat
 n.append(el("b","",s.name||"Anonymous"),el("small","",[s.city&&"Lives in "+s.city,s.place&&"Visited "+s.place,w].filter(Boolean).join(" · ")));who.append(av,n);
 const tg=el("div","ttags");tg.append(el("span","",s.kind));if(s.rec)tg.append(el("span","","Recommends: "+s.rec));const p=el("p","tcut",s.story);b.append(who,tg,el("h3","tth",s.title),p);a.append(b);
 return [a,()=>{if(p.scrollHeight<=p.clientHeight+2){p.classList.remove("tcut");return}const r=el("button","tread","Read more");r.type="button";r.onclick=()=>{const cut=p.classList.toggle("tcut");r.textContent=cut?"Read more":"Show less"};b.append(r)}]};
+let moved=false;const at=location.hash.length>1&&document.getElementById(location.hash.slice(1));["wheel","touchmove","keydown","pointerdown"].forEach(e=>addEventListener(e,()=>{moved=true},{once:true,passive:true}));
 fetch(W+"/trips").then(r=>r.ok?r.json():null).then(j=>{const l=j&&j.ok&&Array.isArray(j.trips)?j.trips:[];if(!l.length)return;let i=0;$("tripwall").hidden=false;
-const more=()=>{const c=l.slice(i,i+6).map(card);i+=6;c.forEach(x=>tw.append(x[0]));c.forEach(x=>x[1]());$("tmore").hidden=i>=l.length};$("tmore").onclick=more;more()}).catch(()=>{})}
+const more=()=>{const n=i?6:3,c=l.slice(i,i+n).map(card);i+=n;c.forEach(x=>tw.append(x[0]));c.forEach(x=>x[1]());$("tmore").hidden=i>=l.length};$("tmore").onclick=more;more();
+/* the stories arrive above the rest of the page: keep someone who came for a section lower down in the right place */
+if(at&&!moved)at.scrollIntoView()}).catch(()=>{})}
 })();
