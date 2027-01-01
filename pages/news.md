@@ -1,6 +1,9 @@
 # What's new · checked news for Ethiopians abroad
 # Each item:  ## YYYY-MM-DD | Tag | urgent (optional) | expires YYYY-MM-DD (optional)
 # then the title line, one or two sentences, and "link:" (where to read more on Balager or the official source).
+# A picture or video is optional, on its own line before "source:" or "link:". No allowed picture = leave it out, the card stays clean.
+#   image: /v9/media/file.webp | what the picture shows | Photo: whose it is, and the licence     (only our own, free-licence or official press photos)
+#   video: https://www.youtube.com/watch?v=...     (or a Facebook link: shown in the official player, never copied)
 # Newest first. Only add news that has been checked against an official or reliable source.
 # Run python3 tools/build_pages.py after editing (it builds news.json and updates Selam).
 

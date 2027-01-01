@@ -2,7 +2,7 @@
 """Build every page of balagerhub.com (version 9, Hiwot's design, live since 29 Dec 2026).
 
 Sources: v9/src/shell.html (header, footer, pop-ups), v9/src/calc.html (the rate
-calculator), v9/src/pages/*.html (page bodies), pages/news.md (news) and
+calculator), v9/src/membership.html (the one membership block), v9/src/pages/*.html (page bodies), pages/news.md (news) and
 pages/selam-faq.md (Selam). Look and code: v9/v9.css over v9/base.css, v9/app.js,
 v9/site.js, v9/v9.js. Then run:  python3 tools/build_pages.py
 It writes the pages at the site root and news/, stamps the css and js with a
@@ -45,12 +45,12 @@ P = {
    [("#ratings", "Ratings"), ("#share", "Share your experience"), ("#stories", "Real stories"), ("#verify", "How we check")]),
  "services": ("Our services · Balagerhub ባላገር · home & family help, contract review and site visits in Ethiopia", "Independent help on the ground for Ethiopians abroad: property inspection in Addis Ababa, home and family services, contract review by a verified lawyer, and a form to request a service.",
    "Someone on the ground, on your side", "Independent people check before you pay. We take no commission from developers.", ("#request", "Request a service"), "photo", photo("x", "addis-intersection-800", "addis-intersection-1600", "A busy crossroads in Addis Ababa at night, seen from above", "left"),
-   [("#home", "Home and family"), ("#visit", "Site visits"), ("#contract", "Contract review"), ("#pricing", "Plans and prices")]),
+   [("#home", "Home and family"), ("#visit", "Site visits"), ("#contract", "Contract review"), ("#membership", "Membership"), ("#plans", "Plans and prices")]),
  "guides": ("Guides · Balagerhub ባላገር · Fayda, Yellow Card, power of attorney, moving home", "Step-by-step guides for Ethiopians abroad: Fayda ID, Yellow Card, telebirr, power of attorney via Digital MoFA, Mesob one-stop centres, buying a home and the rules for moving home.",
    "Get things done back home, step by step", "Clear guides for paperwork, property and moving home: what to bring, where to go, and the mistakes to avoid.", "", "paper", checklist, []),
  "community": ("Community questions and membership · Balagerhub", "Ask Ethiopians abroad who have done it: sending money, buying property and paperwork at home. Share your experience and join Balagerhub.",
    "How did you do it?", "Ask people who have done it.", "", "photo", photo("x", "coffee-ceremony-800", "coffee-ceremony-1600", "A black jebena and small coffee cups on a wooden table, on fresh grass", "right", "60% 50%"),
-   [("#ask", "Ask a question"), ("#tripwall", "Stories"), ("#share-story", "Share your story"), ("#member", "Membership"), ("#inspector", "Recommend an inspector")]),
+   [("#ask", "Ask a question"), ("#tripwall", "Stories"), ("#share-story", "Share your story"), ("#membership", "Membership"), ("#inspector", "Recommend an inspector")]),
  "calendar": ("Ethiopian calendar and date converter · Balagerhub ባላገር · holidays and fasting", "Today's Ethiopian date, a two-way Ethiopian-Gregorian date converter, public holidays and Orthodox fasting seasons, so you can plan visits, calls and paperwork in Ethiopia.",
    'Holidays and fasting, at a glance', '<span lang="am">የኢትዮጵያ ዘመን አቆጣጠር</span>', "", "photo", AVENUE, [("#calendar", "Calendar"), ("#convert", "Change a date")]),
  "news": ("What’s new · checked news for Ethiopians abroad · Balagerhub", "Checked news for Ethiopians abroad: money, property, documents and travel, each with its source.",
@@ -83,10 +83,19 @@ def top(slug):
 
 NEWS = json.loads((ROOT / "news.json").read_text())["items"]
 TOPIC = lambda t: t
+def media(x):
+    """A news picture (our own, free licence or official press photo, with its credit) or the official YouTube/Facebook player. Nothing = a clean card."""
+    if x.get("vid"):
+        return f'<div class="n-vid"><iframe src="{esc(x["vid"])}" title="{esc(x["t"])}" loading="lazy" allowfullscreen allow="encrypted-media; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'
+    if x.get("img"):
+        src, alt, credit = x["img"]
+        assert (ROOT / src.lstrip("/")).is_file(), f"news picture not found: {src}"
+        return f'<figure class="n-fig"><img src="{esc(src)}" alt="{esc(alt)}" loading="lazy"><figcaption>{esc(credit)}</figcaption></figure>'
+    return ""
 def card(x, h="h3"):
     src = x["src"] or ("Balagerhub guide" if x["u"].startswith("/") else re.sub(r"^https?://(www\.)?([^/]+).*", r"\2", x["u"]))
     ext = "" if x["u"].startswith("/") else ' target="_blank" rel="noopener"'
-    return (f'<article class="n-item" data-d="{x["d"]}" data-x="{x["x"] or ""}" data-t="{esc(x["tag"])}"><p class="n-meta"><span>{esc(x["tag"])}</span><time datetime="{x["d"]}">{nice(x["d"])}</time></p>'
+    return (f'<article class="n-item{" n-haspic" if x.get("img") or x.get("vid") else ""}" data-d="{x["d"]}" data-x="{x["x"] or ""}" data-t="{esc(x["tag"])}"><p class="n-meta"><span>{esc(x["tag"])}</span><time datetime="{x["d"]}">{nice(x["d"])}</time></p>{media(x)}'
             f'<{h}><a href="/news/{x["id"]}">{esc(x["t"])}</a></{h}><p class="n-txt">{esc(x["b"])}</p><p class="n-src">Source: <a href="{esc(x["u"])}"{ext}>{esc(src)}</a></p></article>')
 
 def write(path, title, desc, slug, topx, body, dark=False):
@@ -94,6 +103,7 @@ def write(path, title, desc, slug, topx, body, dark=False):
     url = "/" if path == "index.html" else "/" + path[:-5]
     theme = 'document.documentElement.dataset.lock="1"' if dark else 'try{if(localStorage.getItem("btheme9")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}'
     calc = (SRC / "calc.html").read_text()
+    body = body.replace("{{MEMBERSHIP}}", (SRC / "membership.html").read_text())  # the one membership block: home, services and community
     body = re.sub(r"\{\{CALC:(.*?)\}\}", lambda m: calc.replace("{{H}}", m[1]), body)
     for k, v in {"HTMLATTR": ' data-theme="dark"' if dark else "", "TITLEATTR": esc(title), "TITLE": title, "URL": SITE + url, "HOMETAGS": HOMETAGS if url == "/" else "", "ROBOTS": '<meta name="robots" content="noindex">\n' if slug == "members" else "", "DESC": esc(desc), "THEMEJS": theme, "SLUG": slug, "TOP": topx, "BODY": body}.items():
         s = s.replace("{{" + k + "}}", v)
@@ -120,7 +130,7 @@ for x in NEWS:
     t = f'<section class="n-top n-plain" id="top"><div class="n-wrap"><div class="n-top-t"><p class="n-meta">{esc(x["tag"])} · {nice(x["d"])}</p><h1 class="n-h1s">{esc(x["t"])}</h1></div></div></section>'
     ext = "" if x["u"].startswith("/") else ' target="_blank" rel="noopener"'
     lab = f'Read it at {esc(x["src"])}' if x["src"] else ("Open the guide" if x["u"].startswith("/") else "Open the official source")
-    b = f'<section class="n-sec"><div class="n-wrap n-read n-item" data-d="{x["d"]}" data-x="{x["x"] or ""}"><p class="n-big">{esc(x["b"])}</p><p class="n-acts"><a class="n-btn" href="{esc(x["u"])}"{ext}>{lab}</a><a href="/news">All news</a></p><p class="n-small">We check every item against an official or reliable source.</p></div></section>'
+    b = f'<section class="n-sec"><div class="n-wrap n-read n-item" data-d="{x["d"]}" data-x="{x["x"] or ""}">{media(x)}<p class="n-big">{esc(x["b"])}</p><p class="n-acts"><a class="n-btn" href="{esc(x["u"])}"{ext}>{lab}</a><a href="/news">All news</a></p><p class="n-small">We check every item against an official or reliable source.</p></div></section>'
     write(f'news/{x["id"]}.html', esc(x["t"]) + " · Balagerhub", x["b"][:155], "newsitem", t, b)
 
 # old preview addresses (/v2/... and /v9/...) go to the same page at the root

@@ -18,7 +18,7 @@ fetch("https://balager-counter.felleke.workers.dev/confirm?json=1&e="+encodeURIC
 (function(){
 const PAGEOF={how:"guides",roadmap:"guides",moving:"guides",poa:"guides",fayda:"guides",goods:"guides",buyhome:"guides",remains:"guides",links:"guides",ratings:"developers",stories:"developers",verify:"developers",share:"developers",contract:"services",visit:"services",pricing:"services",soon:"services",home:"services",request:"services"};
 /* sections that have their own page in v2 only */
-const V2PAGE={money:"rates",ask:"community",member:"community"};
+const V2PAGE={money:"rates",ask:"community",member:"community",membership:""};
 const pageOf=id=>V2PAGE[id]||PAGEOF[id]||"";
 const v2url=id=>"/"+pageOf(id)+"#"+id;
 
@@ -46,8 +46,17 @@ fixHash();
 (function(){
 /* the live site's "What's new" also asks the worker: give up on it after 5 s so the panel never sits on "Loading…" */
 const f0=window.fetch;window.fetch=(u,o)=>{if(typeof u==="string"&&u.includes("workers.dev/news")&&window.AbortController){const c=new AbortController();setTimeout(()=>c.abort(),5000);return f0(u,Object.assign({},o,{signal:c.signal}))}return f0(u,o)};
-/* "Be a member" in Selam's nudge goes to the plans on the Services page */
-document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#snmem")){e.stopImmediatePropagation();location.href="/services#pricing"}},true);
+/* "Be a member" in Selam's nudge goes to the membership block */
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#snmem")){e.stopImmediatePropagation();const n=document.getElementById("snno");if(n)n.click();bhMembership()}},true);
+/* every "Become a member" button: to the membership block on this page, or to the one on the homepage */
+function bhMembership(){const m=document.getElementById("membership");if(!m){location.href="/#membership";return}
+const c=document.getElementById("selam");if(c&&c.classList.contains("open")&&innerWidth<700)document.getElementById("sclose").click();
+const p=document.getElementById("mpop");if(p&&!p.hidden)document.getElementById("mplater").click();
+if(location.hash!=="#membership")history.pushState(null,"","#membership");m.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})}
+/* opened with #membership (or an old link to the plans or the member form): stay on it while the page above it fills in, until the visitor scrolls */
+if(/^#(membership|pricing|member)$/.test(location.hash)){let moved=false;["wheel","touchmove","keydown","pointerdown"].forEach(t=>addEventListener(t,()=>{moved=true},{once:true,passive:true}));
+const at=()=>{const m=document.getElementById("membership");if(m&&!moved)m.scrollIntoView()};addEventListener("load",()=>[0,300,900,1800].forEach(t=>setTimeout(at,t)))}
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href="/#membership"],a[href="#membership"]:not([data-plan])');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();e.stopImmediatePropagation();bhMembership()},true);
 
 document.addEventListener("DOMContentLoaded",()=>{
 const $=id=>document.getElementById(id);
@@ -78,9 +87,6 @@ const cards=[...dv.querySelectorAll("button")].map(b=>{const f=b.querySelector("
 const lvl=p=>p>=70?"strong":p>=55?"avg":"weak";
 vd.innerHTML=cards.map(d=>`<article class="v-dev ${lvl(d.pct)}"><div class="v-dev-top"><h3>${esc(d.n)}</h3><span class="v-score"><b>${d.pct}</b>/100</span></div><div class="v-bar" role="img" aria-label="Score ${d.pct} out of 100"><i style="width:${d.pct}%"></i></div><p class="v-dev-m">${esc(d.m)}</p><p class="v-dev-f">${esc(d.f)}</p><div class="v-dev-b"><span>Scored from public records</span><a href="/developers#ratings">See evidence →</a></div></article>`).join("")}
 
-/* homepage membership: carry the email to the full form on the Community page */
-const mf=$("vmem");if(mf)mf.addEventListener("submit",e=>{e.preventDefault();const v=mf.querySelector("input").value.trim();location.href="/community?e="+encodeURIComponent(v)+"#member"});
-const me=$("memail"),qe=new URLSearchParams(location.search).get("e");if(me&&qe&&!me.value)me.value=qe;
 });
 })();
 
@@ -109,24 +115,151 @@ location.href="mailto:hello@balagerhub.com?subject="+encodeURIComponent("Inspect
 const m=document.getElementById("rmsg");if(m)m.textContent="Your email app should open with it ready. Press Send. If nothing opens, email it to hello@balagerhub.com."});
 });
 
-/* ---------- Ethiopian calendar: date conversion for every page (the Guides menu shows today's date; /calendar uses it too) ---------- */
-(function(){
-const g2j=(y,m,d)=>{const a=Math.floor((14-m)/12),yy=y+4800-a,mm=m+12*a-3;return d+Math.floor((153*mm+2)/5)+365*yy+Math.floor(yy/4)-Math.floor(yy/100)+Math.floor(yy/400)-32045};
-const j2e=j=>{const r=(j-1723856)%1461,n=r%365+365*Math.floor(r/1460);return{y:4*Math.floor((j-1723856)/1461)+Math.floor(r/365)-Math.floor(r/1460),m:Math.floor(n/30)+1,d:n%30+1}};
-const e2j=(y,m,d)=>1723856+365*y+Math.floor(y/4)+30*(m-1)+d-1;
-const j2g=j=>{const a=j+32044,b=Math.floor((4*a+3)/146097),c=a-Math.floor(146097*b/4),d=Math.floor((4*c+3)/1461),e=c-Math.floor(1461*d/4),m=Math.floor((5*e+2)/153);return new Date(Date.UTC(100*b+d-4800+Math.floor(m/10),m+3-12*Math.floor(m/10)-1,e-Math.floor((153*m+2)/5)+1))};
-const AM=["መስከረም","ጥቅምት","ኅዳር","ታኅሣሥ","ጥር","የካቲት","መጋቢት","ሚያዝያ","ግንቦት","ሰኔ","ሐምሌ","ነሐሴ","ጳጉሜ"];
-const EN=["Meskerem","Tikimt","Hidar","Tahsas","Tir","Yekatit","Megabit","Miyazia","Ginbot","Sene","Hamle","Nehase","Pagume"];
-const E={AM,EN,g2j,j2e,e2j,j2g,
-  /* Gregorian Date (UTC midnight) -> {y,m,d} Ethiopian */
-  toEth:g=>j2e(g2j(g.getUTCFullYear(),g.getUTCMonth()+1,g.getUTCDate())),
-  /* Ethiopian -> Gregorian Date (UTC midnight) */
-  toGreg:(y,m,d)=>j2g(e2j(y,m,d)),
-  /* days in an Ethiopian month: 30, Pagume 5 or 6 (6 when the year is one before a multiple of 4) */
-  monthDays:(y,m)=>m<13?30:(y%4===3?6:5),
-  today:()=>{const n=new Date();return new Date(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))}};
-window.EthCal=E;
-const fill=()=>{const t=E.toEth(E.today());document.querySelectorAll("[data-ethtoday]").forEach(el=>{el.textContent=(el.dataset.ethtoday==="en"?EN[t.m-1]:AM[t.m-1])+" "+t.d+", "+t.y})};
+/* ---------- Ethiopian calendar: dates, holidays and fasts for every page (the Guides menu shows today's date; /calendar and Selam use it too) ---------- */
+/* CALENDAR RULES: this block is the same, word for word, in v9/site.js and counter/worker.js (counter/test-calendar.mjs checks it). The calendar page and Selam both answer from it. */
+const BhCal = (() => {
+  const g2j = (y, m, d) => { const a = Math.floor((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3; return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045; };
+  const j2e = j => { const r = (j - 1723856) % 1461, n = r % 365 + 365 * Math.floor(r / 1460); return { y: 4 * Math.floor((j - 1723856) / 1461) + Math.floor(r / 365) - Math.floor(r / 1460), m: Math.floor(n / 30) + 1, d: n % 30 + 1 }; };
+  const e2j = (y, m, d) => 1723856 + 365 * y + Math.floor(y / 4) + 30 * (m - 1) + d - 1;
+  const j2g = j => { const a = j + 32044, b = Math.floor((4 * a + 3) / 146097), c = a - Math.floor(146097 * b / 4), d = Math.floor((4 * c + 3) / 1461), e = c - Math.floor(1461 * d / 4), m = Math.floor((5 * e + 2) / 153); return new Date(Date.UTC(100 * b + d - 4800 + Math.floor(m / 10), m + 3 - 12 * Math.floor(m / 10) - 1, e - Math.floor((153 * m + 2) / 5) + 1)); };
+  const AM = ["መስከረም", "ጥቅምት", "ኅዳር", "ታኅሣሥ", "ጥር", "የካቲት", "መጋቢት", "ሚያዝያ", "ግንቦት", "ሰኔ", "ሐምሌ", "ነሐሴ", "ጳጉሜ"];
+  const EN = ["Meskerem", "Tikimt", "Hidar", "Tahsas", "Tir", "Yekatit", "Megabit", "Miyazia", "Ginbot", "Sene", "Hamle", "Nehase", "Pagume"];
+  const E = { AM, EN, g2j, j2e, e2j, j2g,
+    toEth: g => j2e(g2j(g.getUTCFullYear(), g.getUTCMonth() + 1, g.getUTCDate())), /* Gregorian Date (UTC midnight) -> {y,m,d} Ethiopian */
+    toGreg: (y, m, d) => j2g(e2j(y, m, d)), /* Ethiopian -> Gregorian Date (UTC midnight) */
+    monthDays: (y, m) => m < 13 ? 30 : (y % 4 === 3 ? 6 : 5), /* Pagume has 6 days when the year is one before a multiple of 4 */
+    today: () => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())); } };
+  const iso = d => d.toISOString().slice(0, 10), D = s => new Date(s + "T00:00:00Z"), plus = (s, n) => iso(new Date(D(s).getTime() + n * 864e5)), g8 = (y, m, d) => iso(E.toGreg(y, m, d));
+
+  /* Holidays and fasts, worked out for any Ethiopian year. Movable feasts and fasts come from Bahire Hasab (ባሕረ ሃሳብ); fixed ones from their Ethiopian dates;
+     Muslim holidays from the tabular Hijri calendar, marked expected (exp) because they depend on the moon.
+     Bahire Hasab for year y E.C.: Wenber, Metqe, Beale Metqe and its Tewsak give Mebaja Hamer, the day of Nineveh; every movable date counts from Nineveh */
+  function nineveh(y) { const wenber = (5500 + y - 1) % 19, metqe = (wenber * 19) % 30 || 30, mm = metqe > 14 ? 1 : 2, tewsak = [7, 6, 5, 4, 3, 2, 8][E.toGreg(y, mm, metqe).getUTCDay()];
+    return iso(new Date(E.toGreg(y, mm + 4, 1).getTime() + (metqe + tewsak - 1) * 864e5)); }
+  const hijri = (hy, hm, hd) => iso(j2g(hd + Math.ceil(29.5 * (hm - 1)) + (hy - 1) * 354 + Math.floor((3 + 11 * hy) / 30) + 1948439)); /* can be a day or two off the sighted moon */
+  const MOON = { "2027": { fitr: "2027-03-10", adha: "2027-05-17", mawlid: "2027-08-15" } }; /* announced or published dates override the table */
+  const years = {};
+  function yearEv(y) {
+    if (years[y]) return years[y];
+    const N = nineveh(y), F = plus(N, 69), first = g8(y, 1, 1), last = plus(g8(y + 1, 1, 1), -1), genna = g8(y, 4, y % 4 === 0 ? 28 : 29), ev = [
+      { t: "holiday", n: "Enkutatash", a: "እንቁጣጣሽ", o: "Ethiopian New Year " + y + " · public holiday", from: first },
+      { t: "holiday", n: "Meskel", a: "መስቀል", o: "Finding of the True Cross · public holiday", from: g8(y, 1, 17) },
+      { t: "fast", n: "Tsome Nebiyat", a: "ጾመ ነቢያት", o: "Advent fast", from: g8(y, 3, 15), to: plus(genna, -1) },
+      { t: "holiday", n: "Genna", a: "ገና", o: "Ethiopian Christmas · public holiday", from: genna },
+      { t: "holiday", n: "Ketera", a: "ከተራ", o: "Eve of Timket (Tir 10) · tabots go to the water", from: g8(y, 5, 10) },
+      { t: "fast", n: "Tsome Gehad", a: "ጾመ ገሀድ", o: "One-day fast, eve of Timket", from: g8(y, 5, 10) },
+      { t: "holiday", n: "Timket", a: "ጥምቀት", o: "Epiphany · public holiday", from: g8(y, 5, 11) },
+      { t: "fast", n: "Fast of Nineveh", a: "ጾመ ነነዌ", o: "3 days", from: N, to: plus(N, 2) },
+      { t: "holiday", n: "Adwa Victory Day", a: "የዓድዋ ድል", o: "Public holiday", from: g8(y, 6, 23) },
+      { t: "fast", n: "Abiy Tsom (Hudade)", a: "ዐቢይ ጾም", o: "Great Lent · 55 days", from: plus(N, 14), to: plus(F, -1) },
+      { t: "holiday", n: "Debre Zeit", a: "ደብረ ዘይት", o: "Mid-Lent Sunday", from: plus(N, 41) },
+      { t: "holiday", n: "Hosanna", a: "ሆሳዕና", o: "Palm Sunday", from: plus(N, 62) },
+      { t: "holiday", n: "Siklet", a: "ስቅለት", o: "Good Friday · public holiday", from: plus(N, 67) },
+      { t: "holiday", n: "Fasika", a: "ፋሲካ", o: "Easter · public holiday", from: F },
+      { t: "free", n: "No-fasting period", a: "በዓለ ሃምሳ", o: "50 days from Fasika to Peraklitos · no Wednesday or Friday fast", from: F, to: plus(F, 49) },
+      { t: "holiday", n: "Patriots’ Victory Day", a: "የአርበኞች ቀን", o: "Public holiday", from: g8(y, 8, 27) },
+      { t: "holiday", n: "Erget", a: "ዕርገት", o: "Ascension", from: plus(F, 39) },
+      { t: "holiday", n: "Derg Downfall Day", a: "ግንቦት 20", o: "Public holiday", from: g8(y, 9, 20) },
+      { t: "holiday", n: "Peraklitos", a: "ጰራቅሊጦስ", o: "Pentecost", from: plus(F, 49) },
+      { t: "fast", n: "Tsome Hawaryat", a: "ጾመ ሐዋርያት", o: "Fast of the Apostles (Sene Tsom)", from: plus(F, 50), to: g8(y, 11, 4) },
+      { t: "fast", n: "Tsome Filseta", a: "ጾመ ፍልሰታ", o: "Fast of the Assumption · 15 days", from: g8(y, 12, 1), to: g8(y, 12, 15) }];
+    const may1 = +first.slice(0, 4) + 1 + "-05-01"; if (may1 >= first && may1 <= last) ev.push({ t: "holiday", n: "International Labour Day", a: "የሠራተኞች ቀን", o: "Public holiday", from: may1 });
+    const hy0 = Math.floor((+first.slice(0, 4) + 1 - 622) * 33 / 32) - 1;
+    for (let hy = hy0; hy <= hy0 + 2; hy++) for (const [k, m, d, n, a, o] of [["fitr", 10, 1, "Eid al-Fitr", "ኢድ አል ፈጥር", "End of Ramadan · public holiday"], ["adha", 12, 10, "Eid al-Adha", "አረፋ", "Public holiday"], ["mawlid", 3, 12, "Mawlid", "መውሊድ", "Prophet’s birthday · public holiday"]]) {
+      let s = hijri(hy, m, d); const w = MOON[s.slice(0, 4)] && MOON[s.slice(0, 4)][k]; if (w && Math.abs(D(w) - D(s)) < 5 * 864e5) s = w;
+      if (s >= first && s <= last) ev.push({ t: "holiday", n, a, o, from: s, exp: true });
+    }
+    ev.sort((p, q) => p.from < q.from ? -1 : p.from > q.from ? 1 : 0); ev.fasika = F; return years[y] = ev;
+  }
+  const evAt = s => yearEv(E.toEth(D(s)).y);
+  const during = (s, t) => evAt(s).find(e => e.t === t && s >= e.from && s <= (e.to || e.from)) || null;
+  const inFast = s => during(s, "fast"), noFast = s => during(s, "free"), holiday = s => evAt(s).find(e => e.t === "holiday" && e.from === s) || null;
+  /* Wednesday and Friday are fast days all year, except the 50 days from Fasika to Peraklitos, and Genna and Timket themselves */
+  const wedfri = s => { const w = D(s).getUTCDay(); return (w === 3 || w === 5) && !noFast(s) && !evAt(s).some(e => e.from === s && /^(Genna|Timket)$/.test(e.n)); };
+
+  /* ---- Selam's calendar answers: worked out from the rules above, never guessed ---- */
+  const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], MONAM = ["ጃንዋሪ", "ፌብሩዋሪ", "ማርች", "ኤፕሪል", "ሜይ", "ጁን", "ጁላይ", "ኦገስት", "ሴፕቴምበር", "ኦክቶበር", "ኖቬምበር", "ዲሴምበር"];
+  const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], DAYAM = ["እሑድ", "ሰኞ", "ማክሰኞ", "ረቡዕ", "ሐሙስ", "ዓርብ", "ቅዳሜ"];
+  const say = (s, am) => { const g = D(s), e = E.toEth(g); return am ? `${DAYAM[g.getUTCDay()]}፣ ${AM[e.m - 1]} ${e.d} ቀን ${e.y} ዓ.ም. (እ.ኤ.አ. ${MONAM[g.getUTCMonth()]} ${g.getUTCDate()}፣ ${g.getUTCFullYear()})` : `${DAY[g.getUTCDay()]}, ${g.getUTCDate()} ${MON[g.getUTCMonth()]} ${g.getUTCFullYear()} (${EN[e.m - 1]} ${e.d}, ${e.y} in the Ethiopian calendar)`; };
+  const plain = q => " " + String(q).toLowerCase().replace(/[’']/g, "").replace(/[ሐኀኃሓ]/g, "ሀ").replace(/ሑ|ኁ/g, "ሁ").replace(/ኅ|ሕ/g, "ህ").replace(/ሠ/g, "ሰ").replace(/ሣ/g, "ሳ").replace(/ሥ/g, "ስ").replace(/[ዐዓኣ]/g, "አ").replace(/ዕ/g, "እ").replace(/ፆ/g, "ጾ").replace(/ፀ/g, "ጸ").replace(/[፣።፤፧?!.,;:()"]/g, " ").replace(/\s+/g, " ") + " ";
+  const NAMES = [[/enkutatash|ethiopian new year|እንቁጣጣሽ|አዲስ አመት/, "Enkutatash"], [/meskel(?!em|erem)|መስቀል/, "Meskel"], [/nebiyat|advent|ነቢያት|ነብያት|የገና ጾም|gena fast|genna fast|christmas fast/, "Tsome Nebiyat"], [/\bgenn?a\b|ethiopian christmas|christmas|የገና|ገና (በአል|መቼ)|(ዛሬ|ነገ) ገና/, "Genna"], [/gehad|gahad|ገሀድ|ገሃድ/, "Tsome Gehad"], [/ketera|ከተራ/, "Ketera"], [/timket|timkat|epiphany|ጥምቀት/, "Timket"],
+    [/nineveh|nenewe|ነነዌ/, "Fast of Nineveh"], [/\badwa|አድዋ/, "Adwa Victory Day"], [/abiy tsom|hudade|great lent|\blent\b|አብይ ጾም|አቢይ ጾም|ሁዳዴ/, "Abiy Tsom (Hudade)"], [/hosanna|hosaena|palm sunday|ሆሳእና/, "Hosanna"], [/siklet|good friday|ስቅለት/, "Siklet"], [/fasika|easter|ፋሲካ|ትንሳኤ/, "Fasika"], [/hawaryat|apostles|sene tsom|ሀዋርያት|ሰኔ ጾም/, "Tsome Hawaryat"], [/filseta|assumption|ፍልሰታ/, "Tsome Filseta"],
+    [/peraklitos|paraclete|pentecost|ጰራቅሊጦስ/, "Peraklitos"], [/eid al.?fit|ኢድ አል ?ፈጥር/, "Eid al-Fitr"], [/eid al.?adha|arafa|አረፋ/, "Eid al-Adha"], [/mawlid|መውሊድ/, "Mawlid"]];
+  const FASTW = /\bfasting\b|\bfasts\b|\btsome?\b|\bwe fast\b|\b(which|what|orthodox|lent|advent) fast\b(?! (way|one|option|transfer|delivery|service|app|route|answer|internet|loan|money))|\bthe fast (start|end|begin|is|now|today)|\bfast days?\b|\bfast (today|tomorrow|now|on|of)\b|ጾም|ጾመ|ጾሙ|ይጾማል|እንጾማለን/, HOLW = /holidays?\b|በአል|በአላት/, ASK = /\bwhen\b|\bnext\b|\btoday|\bnow\b|\btomorrow|\bis (it|there|this)\b|what (day|date)|which (day|date)|\bdate of\b|\bstarts?\b|\bends?\b|\bbegins?\b|how (long|many days)|መቼ|ዛሬ|አሁን|ነገ |ቀጣይ|የሚቀጥለው|ስንት|ይጀምራል|ያበቃል|ያልቃል/, MONEY = /dollar|birr|\brates?\b|price|cost|\bsend|money|transfer|deliver|\$|ዶላር|ብር|ምንዛሪ|ዋጋ|ገንዘብ|ክፍያ/, PLACE = /square|museum|street|hotel|gift|customs|አደባባይ|ሙዚየም/;
+  const DATEQ = /(what|which).{0,24}\b(date|day|month|year)\b.{0,30}\b(today|now)\b|(what|which) (ethiopian )?(date|day|month|year) is (it|today)|todays? (ethiopian )?date|ethiopian date|\bdate (is it )?(today|now)|what is today /.source + /|(ዛሬ|አሁን).{0,24}(ቀን|ስንት|ቀኑ)|ቀኑ ስንት|ስንተኛ ቀን|ምን ቀን ነው/.source, DATERE = new RegExp(DATEQ);
+  /* the day a question is about: today unless it names another; "?" when it names one we can't place for certain */
+  function dayIn(q, t) {
+    if (/day after tomorrow|ከነገ ወዲያ|day before yesterday|ከትናንት/.test(q)) return "?";
+    if (/\btomorrow|ነገ /.test(q)) return plus(t, 1);
+    if (/\byesterday|ትናንት|ትላንት/.test(q)) return plus(t, -1);
+    const ok = (y, m, d) => { const x = new Date(Date.UTC(y, m - 1, d)); return x.getUTCMonth() === m - 1 && x.getUTCDate() === d ? iso(x) : "?"; };
+    let m = / (\d{4})-(\d\d?)-(\d\d?) /.exec(q); if (m) return ok(+m[1], +m[2], +m[3]);
+    const near = f => { for (let i = -1; i < 3; i++) { const s = f(i); if (s === "?" || s >= t) return s; } return "?"; };
+    for (const [list, eth] of [[EN.map(x => x.toLowerCase()), 1], [AM.map(x => plain(x).trim()), 1], [MON.map(x => x.toLowerCase().slice(0, 3) + "(?:" + x.toLowerCase().slice(3) + ")?"), 0], [MONAM, 0]]) for (let i = 0; i < list.length; i++) {
+      m = new RegExp("[ በለከየ]" + list[i] + " (\\d\\d?)(?:st|nd|rd|th)?(?: ቀን)?(?: (\\d{4}))?(?= )").exec(q) || (x => x && [x[0], x[1], x[2]])(new RegExp(" (\\d\\d?)(?:st|nd|rd|th)?(?: of)? " + list[i] + "(?: (\\d{4}))?(?= )").exec(q));
+      if (!m) continue;
+      const d = +m[1], y = +m[2] || 0, made = yy => eth ? (d >= 1 && d <= E.monthDays(yy, i + 1) ? g8(yy, i + 1, d) : "?") : ok(yy, i + 1, d);
+      return y ? made(y) : near(k => made((eth ? E.toEth(D(t)).y : +t.slice(0, 4)) + k));
+    }
+    if (/\d{1,2}[\/]\d{1,2}|next (week|month|year)|last (week|month|year)|\b(20|19)\d\d\b|በሚቀጥለው|ሚቀጥለው ሳምንት|ባለፈው|(this|next|last|coming) (sun|mon|tues|wednes|thurs|fri|satur)day/.test(q)) return "?";
+    return t;
+  }
+  const unsure = am => am ? "ስለዚህ የተረጋገጠ መልስ የለኝም፤ መገመትም አልፈልግም። እባክዎ የቀን መቁጠሪያውን ገጽ ይመልከቱ።" : "I’m not sure about that one, and I won’t guess. Please look at our calendar page.";
+  const note = am => am ? "ይህ በኢትዮጵያ ኦርቶዶክስ ተዋሕዶ ቤተ ክርስቲያን የጾም ሥርዓት ነው።" : "This follows the Ethiopian Orthodox calendar.";
+  /* is s a fast day, and which one */
+  function fastLine(s, t, am) {
+    const f = inFast(s), w = wedfri(s), x = noFast(s), past = s < t, when = s === t ? (am ? "ዛሬ" : "today") : s === plus(t, 1) ? (am ? "ነገ" : "tomorrow") : s === plus(t, -1) ? (am ? "ትናንት" : "yesterday") : am ? "ያ ቀን" : "that day", W = when[0].toUpperCase() + when.slice(1), wd = D(s).getUTCDay();
+    if (am) return f ? `አዎ፣ ${when} ጾም ${past ? "ነበር" : "ነው"}፦ ${f.a}።${f.to ? ` ከ${say(f.from, 1)} እስከ ${say(f.to, 1)} ድረስ ነው።` : ""}` : w ? `አዎ፣ ${when} ${DAYAM[wd]} ስለ${past ? "ነበረ" : "ሆነ"} ጾም ${past ? "ነበር" : "ነው"} (የረቡዕና የዓርብ ጾም)።` : x ? `አይ፣ ${when} ጾም አይደለም። ከፋሲካ እስከ ጰራቅሊጦስ ባለው በዓለ ሃምሳ ረቡዕና ዓርብም አይጾምም።` : `አይ፣ ${when} የጾም ቀን ${past ? "አልነበረም" : "አይደለም"}።`;
+    return f ? `Yes. ${W} ${past ? "was" : "is"} a fasting day: ${f.n} (${f.a}), ${f.o.split(" · ")[0]}.${f.to ? ` It runs from ${say(f.from)} to ${say(f.to)}.` : ""}` : w ? `Yes. ${W} ${past ? "was" : "is"} a ${DAY[wd]}, a weekly fasting day.` : x ? `No. ${W} ${past ? "was" : "is"} in the no-fasting period, the 50 days from Fasika to Peraklitos, when even Wednesdays and Fridays are not fasted.` : `No. ${W} ${past ? "was" : "is"} not a fasting day.`;
+  }
+  const coming = (t, pick) => { const y = E.toEth(D(t)).y; return [...yearEv(y), ...yearEv(y + 1)].filter(e => pick(e) && (e.to || e.from) >= t)[0]; };
+  function evLine(e, t, am) {
+    const on = e.from <= t && (e.to || e.from) >= t, x = e.exp ? (am ? " ቀኑ በጨረቃ ስለሚወሰን በአንድ ቀን ሊለወጥ ይችላል።" : " This date is expected: it depends on the moon and may move by a day.") : "";
+    if (am) return (e.to ? `${e.a} ከ${say(e.from, 1)} እስከ ${say(e.to, 1)} ድረስ ነው።${on ? " አሁን በዚህ ጊዜ ውስጥ ነን።" : ""}` : `${e.a}${on ? " ዛሬ ነው፦" : ""} ${say(e.from, 1)} ነው።`) + x;
+    return (e.to ? `${e.n} (${e.a}) ${on ? "is happening now: it runs" : "runs"} from ${say(e.from)} to ${say(e.to)}.` : `${e.n} (${e.a}) is ${on ? "today, " : "on "}${say(e.from)}.`) + x;
+  }
+  /* a question about the date, holidays or fasting -> {text, sure}; any other question -> null. t is today, "YYYY-MM-DD" */
+  function answer(question, t) {
+    const q = plain(question), am = /[ሀ-፿]/.test(question), fast = FASTW.test(q), name = NAMES.find(n => n[0].test(q)), no = { text: unsure(am), sure: false }, yes = (...x) => ({ text: x.filter(Boolean).join(" "), sure: true });
+    const now = am ? `ዛሬ ${say(t, 1)} ነው።` : `Today is ${say(t)}.`;
+    if (!fast && !(name && ASK.test(q) && !PLACE.test(q)) && !(HOLW.test(q) && ASK.test(q)) && !DATERE.test(q)) return null;
+    if (MONEY.test(q) && !/fasting|tsom|ጾም|ጾመ/.test(q)) return null;
+    if (/ramad[ah]n|muslim|islam|catholic|protestant|jewish|yom kippur|intermittent|weight|ረመዳን|ሮመዳን|ሙስሊም|እስላም|ካቶሊክ|ፕሮቴስታንት/.test(q) && !(name && /Eid|Mawlid/.test(name[1]))) return no;
+    if (fast && /\b(eat|food|fish|meat|milk|eggs?|drink|why|break|rules?|pregnan|sick|children|restaurant|recipe)\b|ምግብ|መብላት|ይበላል|አሳ|ሥጋ|ስጋ|ወተት|ለምን/.test(q)) return { text: `${now} ${fastLine(t, t, am)} ${unsure(am)}`, sure: false };
+    const s = dayIn(q, t);
+    if (name) { if (/\b(20|19)\d\d\b|last (year|month)|next year|ባለፈው|በሚቀጥለው/.test(q)) return no;
+      const e = coming(t, e => e.n === name[1]); if (!e) return no;
+      if (s !== "?" && /\bis (it|today|tomorrow|this)\b|ዛሬ|ነገ /.test(q) && !/\bwhen\b|መቼ/.test(q)) { const hit = s >= e.from && s <= (e.to || e.from); return yes(am ? (hit ? "አዎ።" : "አይ።") : hit ? "Yes." : "No.", evLine(e, t, am), e.t === "fast" ? note(am) : ""); }
+      return yes(evLine(e, t, am), e.t === "fast" ? note(am) : ""); }
+    if (fast) {
+      if (/wednesdays?|fridays?|weekly|ረቡእ|ረቡዕ|አርብ|ሮብ/.test(q) && !/\btoday|\btomorrow|\bnow\b|ዛሬ|አሁን|ነገ /.test(q)) return yes(am ? "ረቡዕና ዓርብ ዓመቱን ሙሉ የጾም ቀናት ናቸው፤ ከፋሲካ እስከ ጰራቅሊጦስ ባለው በዓለ ሃምሳ እና ገናና ጥምቀት ሲውሉባቸው ግን አይጾምም።" : "Wednesdays and Fridays are fasting days all year, except in the 50 days from Fasika to Peraklitos, and when Genna or Timket falls on that day.", note(am));
+      if (s === "?") return no;
+      if (/\bnext\b|\bwhen\b|ቀጣይ|የሚቀጥለው|መቼ/.test(q) && !/\btoday|\bnow\b|ዛሬ|አሁን/.test(q)) { const cur = inFast(t), e = coming(t, e => e.t === "fast" && e.from > t);
+        if (/\b(end|ends|over|finish|stop)|ያበቃል|ያልቃል|ይፈታል|ይፈሰካል/.test(q)) return cur ? yes(evLine(cur, t, am), note(am)) : yes(fastLine(t, t, am), note(am));
+        return yes(cur ? evLine(cur, t, am) : "", am ? "ቀጣዩ የጾም ወቅት፦" : "The next fasting season:", evLine(e, t, am), note(am)); }
+      const d = s === t ? now : am ? `ቀኑ ${say(s, 1)} ነው።` : `The day is ${say(s)}.`;
+      return yes(fastLine(s, t, am), d, note(am)); }
+    if (HOLW.test(q)) { if (s === "?") return no;
+      if (s !== t || /\btoday|ዛሬ/.test(q)) { const all = evAt(s).filter(e => e.t === "holiday" && e.from === s), l = am ? `ቀኑ ${say(s, 1)} ነው።` : `${s === t ? "Today" : "The day"} is ${say(s)}.`;
+        const nx = s === t ? coming(plus(t, 1), e => e.t === "holiday" && /public holiday/i.test(e.o)) : null;
+        return yes(l, all.length ? all.map(e => am ? `በዓሉ ${e.a} ነው።` : `It is ${e.n} (${e.a}): ${e.o.replace(" · ", ", ")}${e.exp ? " (expected, it depends on the moon)" : ""}.`).join(" ") : am ? "በቀን መቁጠሪያችን በዚህ ቀን በዓል የለም።" : "There is no holiday on that day in our calendar.", nx ? (am ? "ቀጣዩ ብሔራዊ በዓል፦ " : "The next public holiday: ") + evLine(nx, t, am) : ""); }
+      if (/\bnext\b|\bwhen\b|ቀጣይ|የሚቀጥለው|መቼ/.test(q)) return yes(am ? "ቀጣዩ ብሔራዊ በዓል፦" : "The next public holiday:", evLine(coming(t, e => e.t === "holiday" && /public holiday/i.test(e.o)), t, am));
+      return null; }
+    if (s === "?") return no;
+    const f = inFast(s), h = holiday(s);
+    return yes(s === t ? now : am ? `ቀኑ ${say(s, 1)} ነው።` : `The day is ${say(s)}.`, h ? (am ? `በዓሉ ${h.a} ነው።` : `It is ${h.n} (${h.a}).`) : "", s === t && f ? (am ? `አሁን ${f.a} ነው።` : `The fasting season now is ${f.n} (${f.a}).`) : "");
+  }
+  /* the calendar as plain lines, for Selam's longer written answers and for her voice calls */
+  function facts(t) {
+    const y = E.toEth(D(t)).y, L = [`Today is ${say(t)}. ${say(t, 1)}`, fastLine(t, t), `Tomorrow is ${say(plus(t, 1))}. ${fastLine(plus(t, 1), t)}`, "Orthodox Christians fast every Wednesday and Friday, except in the 50 days from Fasika to Peraklitos and when Genna or Timket falls on that day."];
+    return [...L, ...[...yearEv(y), ...yearEv(y + 1)].filter(e => (e.to || e.from) >= t && e.from <= plus(t, 400)).map(e => `${e.t === "fast" ? "Fast" : e.t === "free" ? "No fasting" : "Holiday"}: ${e.n} (${e.a}), ${e.o}: ${say(e.from)}${e.to ? " to " + say(e.to) : ""}${e.exp ? ", expected, depends on the moon" : ""}.`)].join("\n");
+  }
+  return { E, iso, D, plus, yearEv, inFast, noFast, holiday, wedfri, answer, facts };
+})();
+/* END OF CALENDAR RULES */
+window.EthCal=BhCal.E;window.BhCal=BhCal;
+(function(){const E=BhCal.E;
+const fill=()=>{const t=E.toEth(E.today());document.querySelectorAll("[data-ethtoday]").forEach(el=>{el.textContent=(el.dataset.ethtoday==="en"?E.EN[t.m-1]:E.AM[t.m-1])+" "+t.d+", "+t.y})};
 document.readyState==="loading"?document.addEventListener("DOMContentLoaded",fill):fill();
 })();
 
@@ -135,7 +268,7 @@ document.readyState==="loading"?document.addEventListener("DOMContentLoaded",fil
    Not shown on the Community page (it has the full form), the members' page, the terms or the privacy page, or to a signed-in member. ---------- */
 (function(){
 const DELAY=6000,WAIT_DAYS=7,box=document.getElementById("mpop");if(!box)return;
-const p=location.pathname.replace(/\.html$/,"");if(/^\/(community|privacy|terms|members|lab)\b/.test(p)||location.hash==="#member")return;
+const p=location.pathname.replace(/\.html$/,"");if(/^\/(community|privacy|terms|members|lab)\b/.test(p)||/^#(member|membership|pricing)$/.test(location.hash))return;
 const get=(s,k)=>{try{return s.getItem(k)}catch(e){return null}},put=(s,k,v)=>{try{s.setItem(k,v)}catch(e){}};
 const st=get(localStorage,"bmpop");if(get(localStorage,"bmpass")||st==="joined"||(st&&Date.now()-+st<WAIT_DAYS*864e5)||get(sessionStorage,"mpop"))return;
 const $=id=>document.getElementById(id),form=$("mpform"),msg=$("mpmsg");let back=null,tries=0;
@@ -157,18 +290,17 @@ catch(x){msg.textContent="Sorry, that didn’t go through (no connection?). Plea
 setTimeout(open,DELAY);
 })();
 
-/* ---------- Become a member (homepage, Dec 2026): email or WhatsApp number, into the membership waiting list ---------- */
+/* ---------- The newsletter box in the membership block ---------- */
 (function(){const f=document.getElementById("bhform");if(!f)return;const inp=document.getElementById("bhcontact"),note=document.getElementById("bhnote"),btn=f.querySelector("button");
-f.addEventListener("submit",async e=>{e.preventDefault();const v=inp.value.trim(),isMail=v.includes("@"),ph=v.replace(/[\s\-().]/g,"");
-if(!isMail&&!/^\+?\d{7,15}$/.test(ph)){note.textContent="Please enter an email address, or a WhatsApp number with country code (for example +1 332 248 7854).";inp.focus();return}
-const fd=new FormData();fd.set(isMail?"email":"whatsapp",isMail?v:ph);fd.set("newsletter","1");fd.set("waitlist","1");fd.set("website",document.getElementById("bhhp").value);
+f.addEventListener("submit",async e=>{e.preventDefault();const v=inp.value.trim(),isMail=v.includes("@");
+if(!isMail){note.textContent="Please enter an email address.";inp.focus();return}
+const fd=new FormData();fd.set("email",v);fd.set("newsletter","1");fd.set("waitlist","1");fd.set("website",document.getElementById("bhhp").value);
 btn.disabled=true;note.textContent="Joining…";
 try{const r=await bhPost("join",fd);const j=await r.json().catch(()=>({}));
 if(r.ok&&j.ok){f.remove();try{localStorage.setItem("bmpop","joined")}catch(x){}window.bev&&bev("join_member",1);
-note.innerHTML=isMail?(j.confirm?bhJoinMsg(j):"<b>Welcome to the Balagerhub family.</b> Check your inbox for our welcome email from hello@balagerhub.com."):"<b>Welcome to the Balagerhub family.</b> We’ll message you on WhatsApp.";}
+note.innerHTML=j.confirm?bhJoinMsg(j):"<b>Welcome to the Balagerhub family.</b> Check your inbox for our welcome email from hello@balagerhub.com.";}
 else{note.textContent=j.error||"Sorry, that didn’t work. Please try again, or email hello@balagerhub.com.";btn.disabled=false}}
-catch(x){note.textContent="Sorry, that didn’t go through (no connection?). Please try again.";btn.disabled=false}});
-inp.addEventListener("input",()=>{inp.autocomplete=/^[+\d]/.test(inp.value)?"tel":"email"})})();
+catch(x){note.textContent="Sorry, that didn’t go through (no connection?). Please try again.";btn.disabled=false}});})();
 
 /* ---------- Paid membership (Stripe) ----------
    Open since the start date. To close payments again, set open to false: visitors then see the waiting list. /services?paytest=1#pricing shows the buttons with the Stripe sandbox links
@@ -184,6 +316,7 @@ if(/^android-app:/.test(document.referrer))ss("inapp","1");/* the Android app: G
 const test=ss("paytest")==="1",links=test?PAID.test:PAID,on=test||(PAID.open&&PAID.month&&PAID.year),state=!on?"closed":ss("inapp")?"app":"open";
 /* in the Android app: the "app" text where a page has one, otherwise the "open" text, but never a payment button */
 document.querySelectorAll("[data-pay]").forEach(el=>{const app=state==="app"&&!el.parentElement.querySelector(':scope>[data-pay="app"]');el.hidden=el.dataset.pay!==(app?"open":state)});
+window.bhPay=state;if(state==="app")document.querySelectorAll("[data-join]").forEach(a=>{a.hidden=true});
 if(state==="app")document.querySelectorAll("[data-plan]").forEach(a=>{const row=a.closest(".n-acts");(row||a).hidden=true;if(row&&row.nextElementSibling)row.nextElementSibling.hidden=true});
 if(state==="open")document.querySelectorAll("[data-plan]").forEach(a=>{a.href=links[a.dataset.plan];a.rel="noopener";a.addEventListener("click",()=>window.bev&&bev("pay_"+a.dataset.plan))});
 if(test){const d=document.createElement("div");d.className="paytest";d.innerHTML='Test view: payments here use Stripe’s sandbox, no real money. <a href="?paytest=0">Leave</a>';document.body.appendChild(d)}
