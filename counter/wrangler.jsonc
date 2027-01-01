@@ -1,0 +1,17 @@
+// Settings Cloudflare uses when it deploys the worker (balager-counter) from GitHub.
+// No passwords or keys here: this file is public. They stay in Cloudflare, under Variables and Secrets.
+{
+  "name": "balager-counter",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-27",
+  "workers_dev": true,
+  "preview_urls": false,
+  // keep the variables typed in Cloudflare (secrets are always kept)
+  "keep_vars": true,
+  // no ids: the deploy keeps the storage already connected under these names, so never rename them
+  "kv_namespaces": [{ "binding": "COUNTER" }],
+  "d1_databases": [{ "binding": "DB" }],
+  "ai": { "binding": "AI" },
+  // every 3 hours: news check. Every hour at :30: member emails and rate alerts
+  "triggers": { "crons": ["0 */3 * * *", "30 * * * *"] }
+}
