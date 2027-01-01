@@ -11,11 +11,11 @@ Email hello@balagerhub.com. A person answers questions Selam can't. You can also
 url: /
 
 ## How do I become a member or join the newsletter?
-Membership is opening soon. Leave your email to join the waiting list and we'll tell you first; you also get the newsletter. It will cost $7.99 a month or $79 a year. Members will get the full list of exchange rates (which app, bank or bureau gives the most), an email when the birr rate goes up, evidence notes on developers written for members, and a members' newsletter. Today's highest and lowest rate, the National Bank rate, developer scores and checklists stay free.
+Membership is a paid subscription, $7.99 a month or $79 a year. Choose a plan on the services page and pay on Stripe's secure page, then sign in on the members' page with a link sent to your email. You can cancel any time, and there is a full refund within 14 days of the first payment. Members get the full list of exchange rates (which app, bank or bureau gives the most), an email when the birr rate goes up, evidence notes on developers written for members, and a members' newsletter. Members can also talk with Selam by voice, in Amharic or English, from the members' page. Today's highest and lowest rate, the National Bank rate, developer scores and checklists stay free. You can also just get the newsletter by leaving your email on the Community page.
 url: /services#pricing
 
 ## What services does Balager offer and what do they cost?
-Free to check: today's highest and lowest birr rate, the National Bank rate, checklists, scam checks and developer scores. Taking requests now: property inspection (site visits) in Addis Ababa, contract review by an independent and verified lawyer, and property and home help (check-ins, bills and taxes, repairs, keys); we agree the price and timing with you before we start. Coming later: arrival services, family care and bereavement support. Membership is not open yet; it will be $7.99 a month or $79 a year (the full rate list by app and bank, an email when the birr rate goes up, evidence notes on developers written for members, and a members' newsletter). Developers can pay $500 a year for a profile and right of reply, which never changes their score. Ask for a service with the form on the services page.
+Free to check: today's highest and lowest birr rate, the National Bank rate, checklists, scam checks and developer scores. Taking requests now: property inspection (site visits) in Addis Ababa, contract review by an independent and verified lawyer, and property and home help (check-ins, bills and taxes, repairs, keys); we agree the price and timing with you before we start. Coming later: arrival services, family care and bereavement support. Membership is $7.99 a month or $79 a year (the full rate list by app and bank, an email when the birr rate goes up, evidence notes on developers written for members, and a members' newsletter; and voice calls with Selam in Amharic or English). Developers can pay $500 a year for a profile and right of reply, which never changes their score. Ask for a service with the form on the services page.
 url: /services#pricing
 
 ## What is contract review?
@@ -47,11 +47,11 @@ First contact the app or bank that sent it with your transfer number. If it isn'
 url: /#money
 
 ## Which money transfer apps are licensed?
-Use only a bank or money app licensed by the National Bank of Ethiopia (NBE). The NBE publishes the list of licensed money transfer companies at nbe.gov.et, so check there before you send. Balager compares only licensed channels, and no app or bank pays us. Everyone sees today's highest and lowest rate; members will see each app and bank by name on the Rates page.
+Use only a bank or money app licensed by the National Bank of Ethiopia (NBE). The NBE publishes the list of licensed money transfer companies at nbe.gov.et, so check there before you send. Balager compares only licensed channels, and no app or bank pays us. Everyone sees today's highest and lowest rate; members see each app and bank by name on the Rates page.
 url: /#money
 
 ## Do I need to bring cash or exchange money at a bureau?
-If you are in Ethiopia with cash, licensed forex bureaus usually pay more than the official NBE rate; Balager shows today's highest and lowest bureau rate, and members will see which bureau gives it. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp.
+If you are in Ethiopia with cash, licensed forex bureaus usually pay more than the official NBE rate; Balager shows today's highest and lowest bureau rate, and members see which bureau gives it. If you stay more than 90 days, foreign cash you still hold must go into a non-resident foreign-currency account within 90 days of your entry stamp.
 url: /#money
 
 ## Fayda and my Ethiopian bank account: what is the deadline for people abroad?

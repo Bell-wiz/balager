@@ -325,3 +325,5 @@ button.tav{cursor:pointer}button.tav[aria-pressed=true]{box-shadow:0 0 0 3px var
 .twish{border:1px solid #e8b04a;border-radius:10px;background:var(--pale);color:var(--paleink);padding:12px 14px;font-size:16px;line-height:1.5;white-space:pre-line}.twish b{display:block;font-weight:600}
 .stnext{margin-top:26px}.stnext ol{margin:0;padding-left:20px;display:grid;gap:8px;font-size:16px;line-height:1.5}
 @media(max-width:640px){.stpick{grid-template-columns:minmax(0,1fr)}.sthead .btn{width:100%}}
+/* Stories from home, the first four on a computer: two without photos on the left, two with photos as tall as both */
+@media(min-width:1001px){.twall .tl,.twall .tp{align-self:stretch;display:flex;flex-direction:column}.twall .tl{grid-area:1/1}.twall .tl~.tl{grid-area:2/1}.twall .tl .tcb{flex:1;grid-template-rows:auto auto auto 1fr}.twall .tp{grid-area:1/2/span 2}.twall .tp~.tp{grid-area:1/3/span 2}.twall .tp .tph{position:relative;flex:1 0 220px;aspect-ratio:auto}.twall .tp .tph img{position:absolute;inset:0}.twall .tp .tcb{flex:none}}

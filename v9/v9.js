@@ -176,9 +176,11 @@ const at=exp?s.story.indexOf(WISH):-1,p=el("p","tcut",at<0?s.story:s.story.slice
 b.append(who,tg,el("h3","tth",s.title),p);if(wish)b.append(wish);const jl=joinLine(el("p","tjoin")," in Addis on balagerhub.com");b.append(jl);a.append(b);
 return [a,()=>{if(!wish&&p.scrollHeight<=p.clientHeight+2){p.classList.remove("tcut");return}const r=el("button","tread","Read more");r.type="button";r.setAttribute("aria-expanded","false");r.onclick=()=>{const cut=p.classList.toggle("tcut");if(wish)wish.hidden=cut;r.textContent=cut?"Read more":"Show less";r.setAttribute("aria-expanded",String(!cut))};jl.before(r)}]};
 let moved=false,all=[],l=[],i=0;const at=location.hash.length>1&&document.getElementById(location.hash.slice(1));["wheel","touchmove","keydown","pointerdown"].forEach(e=>addEventListener(e,()=>{moved=true},{once:true,passive:true}));
-const more=()=>{const n=i?6:3,c=l.slice(i,i+n).map(card);i+=n;c.forEach(x=>tw.append(x[0]));c.forEach(x=>x[1]());$("tmore").hidden=i>=l.length};$("tmore").onclick=more;
+/* the first four: two stories without photos stacked on the left, two with photos beside them (v9.css, .tl and .tp). Without two of each, the newest four in the usual grid */
+let four=false;const hasPic=s=>(s.photos||[]).length>0;
+const more=()=>{const n=i?6:4,c=l.slice(i,i+n).map(s=>{const x=card(s);if(!i&&four)x[0].classList.add(hasPic(s)?"tp":"tl");return x});i+=n;c.forEach(x=>tw.append(x[0]));c.forEach(x=>x[1]());$("tmore").hidden=i>=l.length};$("tmore").onclick=more;
 const note=t=>{$("tnone").textContent=t;$("tnone").hidden=!t};
-const draw=f=>{l=all.filter(s=>!f||(s.type||"trip")===f);i=0;tw.replaceChildren();more();note(l.length?"":"No stories here yet. Be the first to share yours.")};
+const draw=f=>{l=all.filter(s=>!f||(s.type||"trip")===f);i=0;const top=[...l.filter(s=>!hasPic(s)).slice(0,2),...l.filter(hasPic).slice(0,2)];four=top.length===4;if(four)l=[...l.filter(s=>top.includes(s)),...l.filter(s=>!top.includes(s))];tw.replaceChildren();more();note(l.length?"":"No stories here yet. Be the first to share yours.")};
 let ready=false;$("tfilter").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;[...$("tfilter").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));if(ready)draw(b.dataset.f)});
 fetch(W+"/trips?all=1").then(r=>r.json()).then(j=>{if(!j.ok||!Array.isArray(j.trips))throw 0;all=j.trips;ready=true;draw($("tfilter").querySelector("[aria-pressed=true]").dataset.f);
 /* the stories arrive above the rest of the page: keep someone who came for a section lower down in the right place */

@@ -2,15 +2,24 @@
 
 Balagerhub (ባላገር) is an independent site for Ethiopians abroad: birr rates, developer ratings, paperwork guides and services on the ground. Bell owns the site and Hiwot designed it. The people asking for changes are often not programmers, so explain things in plain words, without code or jargon.
 
-## How a change goes live
+## Keep it simple for the person
+
+Hiwot looks after the website: its look, words, pictures and pages. She can change and publish all of it herself, without Bell's approval. Bell helps with the code. Neither should have to think about GitHub.
+
+1. They say what they want in their own words. Do all the technical work yourself, and don't mention branches, pull requests, merging or file names unless they ask.
+2. Show a picture of the result, say in a sentence or two what visitors will see, and ask one question: **"Shall I publish it?"**
+3. When they say yes ("publish", "go", "እሺ"), publish it yourself. If their first message already said to publish, don't ask again.
+4. Check that it is on the live site, then tell them it's live, with the link.
+
+Answer in the language they write in. If a small detail is unclear, pick the sensible choice and say which one you picked, because it can be changed in a minute.
+
+## How a change goes live (for Claude)
 
 - **Anything merged to `main` is on the live site within minutes.** There is no staging site.
-- Make each change on its own branch, starting from the latest `main`, and open a pull request. Say in plain words what a visitor will see, with a screenshot if the look changes.
-- **Bell and Hiwot can each publish website changes themselves. Hiwot does not need Bell's approval.** When the person you are working with says to publish, merge the pull request made for their request. Don't tell them to wait for the other person.
-- If they haven't said to publish yet, show them the change and ask them, not someone else.
-- Only two things wait for Bell: updating the worker (see below), which only Bell can do, and the pull request that opens paid membership.
-- Leave other open pull requests alone: don't merge, close or push to them. **Never merge the draft that opens paid membership (#77).** Bell merges it.
-- To undo a live change, open a pull request that reverts it.
+- Make each change on its own branch from the latest `main` and open a pull request. Publishing means merging that pull request, once the person has said yes. If `main` has moved on, bring it in, rebuild and check again first.
+- Leave other open pull requests alone, unless they are this person's own and they ask for them.
+- To undo a live change, open a pull request that reverts it and publish it the same way.
+- The worker (see below) updates itself when its code reaches `main`, so nothing waits for Bell. Most changes to look, words and pages don't need it.
 
 ## Where things are
 
@@ -28,9 +37,9 @@ Balagerhub (ባላገር) is an independent site for Ethiopians abroad: birr rat
 
 **After every change run `python3 tools/build_pages.py`** and commit everything it writes. It needs only Python.
 
-These are written by a program, so never edit them by hand: the `.html` files at the root and in `news/`, `v9/*.html`, `v2/*.html`, `news.json`, `kb.json`, `sitemap.xml`, `boa.json` and `cbe.json`.
+These are written by a program, so never edit them by hand: the `.html` files at the root and in `news/`, `v9/*.html`, `v2/*.html`, `news.json`, `kb.json`, and `sitemap.xml`.
 
-These belong to the old design and no page uses them: `style.css`, `app.js` at the root, `v2/v2.css`, `v2/v2.js`, `pages/*.main.html`. `v2/media/` is still used.
+These belong to the old design and no page uses them: `style.css`, `v2/v2.css`, `v2/v2.js`, `pages/*.main.html`. `v2/media/` is still used.
 
 If you rename a css or js file, or add one that every page loads, update `SHELL` in `sw.js` and raise the number in `CACHE`.
 
@@ -38,7 +47,7 @@ If you rename a css or js file, or add one that every page loads, update `SHELL`
 
 1. Run the build, then look at the site with `npx serve .` (it handles addresses like `/rates`).
 2. Look at each changed page on a computer and a phone width, in light and dark. The rates page is always dark.
-3. After changing a form or `counter/`, run `node --no-warnings counter/test-membership.mjs` and `node --no-warnings counter/test-stories.mjs`. Don't send test entries through the live site's forms: they reach real people.
+3. After changing a form or `counter/`, run `node --no-warnings counter/test-membership.mjs` and `node --no-warnings counter/test-stories.mjs` (and `counter/test-opening.mjs`). Don't send test entries through the live site's forms: they reach real people.
 
 ## Rules for the site
 
@@ -50,7 +59,8 @@ These are the owner's decisions. If a request goes against one, say so and sugge
 
 **Membership**
 - Never call membership "free", and don't change the price, the refund terms or the payment links unless Bell asks.
-- `PAID.open` in `v9/site.js` turns payments on. Don't change it. Text inside `data-pay="closed"` shows before payments open and `data-pay="open"` after, so edit both.
+- `PAID.open` in `v9/site.js` keeps payments on. Don't change it. Text inside `data-pay="open"` shows while payments are open, `data-pay="closed"` if they are ever closed again, and `data-pay="app"` in the Android app, so edit them together.
+- Bank and bureau rates go straight to the worker from `tools/bank_rates.py`. Never write a rate with its bank or app name into this repository.
 
 **Services**
 - Taking requests now: site visits (property inspection), property and home, contract review, provider reviews.
@@ -72,7 +82,13 @@ These are the owner's decisions. If a request goes against one, say so and sugge
 
 ## The worker (`counter/worker.js`)
 
-Sign-ups, forms, email, rates and Selam run on a separate Cloudflare worker. **Merging does not update it**: Bell pastes the file into Cloudflare by hand. If a request needs a worker change, say so in the pull request, and don't merge a page that depends on it until Bell has updated the worker. After that, the page can be published without any further approval. Where you can, put page changes that don't need the worker in their own pull request, so they can go live right away.
+Sign-ups, forms, payments, email, rates and Selam run on a separate Cloudflare worker, `balager-counter`. When a change to `counter/` reaches `main`, Cloudflare runs every `counter/test-*.mjs` and then deploys the worker by itself, in a minute or two. Nobody pastes code into Cloudflare.
+
+- It handles members' details and payments, so be careful: run every `counter/test-*.mjs` first, change `WORKER_VERSION`, and say in plain words what will be different.
+- A page and the worker don't go live at the same moment. Make the page cope with the old worker, or publish the worker change first.
+- After publishing, check that "Workers Builds: balager-counter" on the commit passed. If it failed, the old worker is still running: fix it or revert.
+- Don't rename or remove anything in `counter/wrangler.jsonc`. It connects the worker to its database, storage and timers.
+- New passwords or keys are added by Bell in Cloudflare, never in this repository.
 
 ## Keep private things out
 

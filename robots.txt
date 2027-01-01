@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /lab/
+Disallow: /selam-call
 
 Sitemap: https://balagerhub.com/sitemap.xml

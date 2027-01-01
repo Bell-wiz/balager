@@ -15,7 +15,7 @@ function grab(name) {
     if (c === "[" || c === "{") depth++;
     if (c === "]" || c === "}") { depth--; if (depth === 0) { k++; break } }
   }
-  return Function("SEE", `return (${src.slice(start, k)})`)("When membership opens, members will see");
+  return Function("SEE", `return (${src.slice(start, k)})`)("Members see");
 }
 
 const out = {};

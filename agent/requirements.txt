@@ -1,4 +1,4 @@
 livekit-agents==1.9.3
 livekit-plugins-anthropic==1.9.3
 livekit-plugins-silero==1.9.3
-aiohttp==3.14.5
+livekit-plugins-azure==1.9.3
