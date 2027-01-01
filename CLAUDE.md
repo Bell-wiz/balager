@@ -17,7 +17,7 @@ Answer in the language they write in. If a small detail is unclear, pick the sen
 
 - **Anything merged to `main` is on the live site within minutes.** There is no staging site.
 - Make each change on its own branch from the latest `main` and open a pull request. Publishing means merging that pull request, once the person has said yes. If `main` has moved on, bring it in, rebuild and check again first.
-- Leave other open pull requests alone, unless they are this person's own and they ask for them. **Never merge the draft that opens paid membership (#77).** Bell merges it.
+- Leave other open pull requests alone, unless they are this person's own and they ask for them.
 - To undo a live change, open a pull request that reverts it and publish it the same way.
 - The worker (see below) updates itself when its code reaches `main`. Most changes to look, words and pages don't need it.
 
@@ -37,9 +37,9 @@ Answer in the language they write in. If a small detail is unclear, pick the sen
 
 **After every change run `python3 tools/build_pages.py`** and commit everything it writes. It needs only Python.
 
-These are written by a program, so never edit them by hand: the `.html` files at the root and in `news/`, `v9/*.html`, `v2/*.html`, `news.json`, `kb.json`, `sitemap.xml`, `boa.json` and `cbe.json`.
+These are written by a program, so never edit them by hand: the `.html` files at the root and in `news/`, `v9/*.html`, `v2/*.html`, `news.json`, `kb.json`, and `sitemap.xml`.
 
-These belong to the old design and no page uses them: `style.css`, `app.js` at the root, `v2/v2.css`, `v2/v2.js`, `pages/*.main.html`. `v2/media/` is still used.
+These belong to the old design and no page uses them: `style.css`, `v2/v2.css`, `v2/v2.js`, `pages/*.main.html`. `v2/media/` is still used.
 
 If you rename a css or js file, or add one that every page loads, update `SHELL` in `sw.js` and raise the number in `CACHE`.
 
@@ -47,7 +47,7 @@ If you rename a css or js file, or add one that every page loads, update `SHELL`
 
 1. Run the build, then look at the site with `npx serve .` (it handles addresses like `/rates`).
 2. Look at each changed page on a computer and a phone width, in light and dark. The rates page is always dark.
-3. After changing a form or `counter/`, run `node --no-warnings counter/test-membership.mjs` and `node --no-warnings counter/test-stories.mjs`. Don't send test entries through the live site's forms: they reach real people.
+3. After changing a form or `counter/`, run `node --no-warnings counter/test-membership.mjs` and `node --no-warnings counter/test-stories.mjs` (and `counter/test-opening.mjs`). Don't send test entries through the live site's forms: they reach real people.
 
 ## Rules for the site
 
@@ -59,7 +59,8 @@ These are the owner's decisions. If a request goes against one, say so and sugge
 
 **Membership**
 - Never call membership "free", and don't change the price, the refund terms or the payment links unless Bell asks.
-- `PAID.open` in `v9/site.js` turns payments on. Don't change it. Text inside `data-pay="closed"` shows before payments open and `data-pay="open"` after, so edit both.
+- `PAID.open` in `v9/site.js` keeps payments on. Don't change it. Text inside `data-pay="open"` shows while payments are open, `data-pay="closed"` if they are ever closed again, and `data-pay="app"` in the Android app, so edit them together.
+- Bank and bureau rates go straight to the worker from `tools/bank_rates.py`. Never write a rate with its bank or app name into this repository.
 
 **Services**
 - Taking requests now: site visits (property inspection), property and home, contract review, provider reviews.
