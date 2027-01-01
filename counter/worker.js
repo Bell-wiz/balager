@@ -9,7 +9,7 @@
 // GET /trips       -> trip stories you approved on /inbox, for the Community page; ?all=1 adds approved experiences (/trip-photo?id=&n= gives the photos)
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2027-01-01 · membership opens, with all stories"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2027-01-01 · first update straight from GitHub"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
