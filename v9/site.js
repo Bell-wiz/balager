@@ -200,7 +200,7 @@ const links2=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"
 const KIND={evidence:"Developer evidence",letter:"Members’ newsletter",note:"Note"};
 const show=m=>{$("mhello").textContent=m.name?"Selam, "+m.name.trim().split(/\s+/)[0]:"Selam";
 $("mplan").textContent=(m.plan==="year"?"Yearly membership, $79 a year":m.plan==="month"?"Monthly membership, $7.99 a month":"Membership")+(m.ends?`. It ends on ${date(m.ends)} and won’t renew.`:m.until?`. Renews on ${date(m.until)}.`:".")+(m.test?" (Test payment)":"");
-$("mlate").hidden=!m.late;$("mmail").textContent=m.email;$("malerts").checked=m.alerts;
+$("mlate").hidden=!m.late;$("mvoice").hidden=!m.voice;$("mmail").textContent=m.email;$("malerts").checked=m.alerts;
 const p=$("mportal");if(PAID.portal&&!m.test)p.href=PAID.portal+"?prefilled_email="+encodeURIComponent(m.email);else p.href="mailto:hello@balagerhub.com?subject="+encodeURIComponent("My membership");p.textContent=PAID.portal&&!m.test?"Cancel, change plan or card":"Email us to change or cancel";
 $("mposts").innerHTML=m.posts.length?m.posts.map(x=>`<article class="mpost"><div class="small">${KIND[x.kind]||"Note"} · ${date(x.at)}</div><h3>${links2(x.title)}</h3><div class="mbody">${links2(x.body)}</div></article>`).join(""):'<p class="v-sub">The first members’ notes will appear here soon. We’ll email you when they do.</p>';view("page")};
 const load=async()=>{view("load");try{const m=await api("me",{pass});if(m.ok)return show(m);
