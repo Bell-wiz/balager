@@ -28,7 +28,7 @@ def add(title, url, text):
     chunks.append({"t": title, "u": url, "x": text.strip()})
 
 def plain(s):
-    s = re.sub(r'<(div|span)[^>]*data-pay="(?:open|app)"[^>]*>[\s\S]*?</\1>', " ", s)  # wording for after payments open
+    s = re.sub(r'<(div|span|p)\b[^>]*data-pay="(?:closed|app)"[^>]*>[\s\S]*?</\1>', " ", s)  # wording for when payments are closed, and for the Android app
     s = re.sub(r"\{\{.*?\}\}", " ", s)
     s = re.sub(r"<(script|style|form|svg)[\s\S]*?</\1>", " ", s)
     s = re.sub(r"<(br|/p|/li|/div|/h\d|/tr)[^>]*>", "\n", s)

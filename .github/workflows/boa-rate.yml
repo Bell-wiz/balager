@@ -1,17 +1,18 @@
 name: Bank app rates
 
-# Every 3 hours: Bank of Abyssinia's page -> boa.json (Abyssinia Remit) and CBE's daily rate ->
-# cbe.json (CBE EthioDirect), each bank rate + its app bonus. Commits only when a rate changes.
+# Every 3 hours: Bank of Abyssinia, CBE and bureau rates go straight to our Cloudflare worker.
+# The full list is for members only, so nothing is written to this public repository.
 on:
   workflow_dispatch:
   schedule:
     - cron: '17 */3 * * *'
   push:
     branches: [main]
-    paths: ['tools/boa_rate.py', 'tools/cbe_rate.py', 'tools/aia_fetch.py', '.github/workflows/boa-rate.yml']
+    paths: ['tools/bank_rates.py', 'tools/aia_fetch.py', '.github/workflows/boa-rate.yml']
 
 permissions:
   contents: write
+  id-token: write # proves to the worker that the rates come from this repository
 
 concurrency: boa-rate
 
@@ -21,15 +22,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - run: python3 tools/boa_rate.py
-        continue-on-error: true
-      - run: python3 tools/cbe_rate.py
-        continue-on-error: true
-      - name: Commit if changed
+      - name: Remove the old public rate files
+        if: github.ref == 'refs/heads/main'
         run: |
-          for f in boa.json cbe.json; do [ -f "$f" ] && git add "$f"; done
-          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          [ -f boa.json ] || [ -f cbe.json ] || exit 0
+          git rm -q --ignore-unmatch boa.json cbe.json
           git config user.name "balager-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Bank app rates $(date -u +%Y-%m-%d)"
+          git commit -m "Remove public bank rates (now for members)"
           git push
+      - run: python3 tools/bank_rates.py

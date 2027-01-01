@@ -171,17 +171,20 @@ catch(x){note.textContent="Sorry, that didn’t go through (no connection?). Ple
 inp.addEventListener("input",()=>{inp.autocomplete=/^[+\d]/.test(inp.value)?"tel":"email"})})();
 
 /* ---------- Paid membership (Stripe) ----------
-   TO OPEN PAYMENTS: paste the two LIVE Stripe payment links and the customer portal link, then set open to true.
-   While open is false visitors see the waiting list. /services?paytest=1#pricing shows the buttons with the Stripe sandbox links
+   Open since the start date. To close payments again, set open to false: visitors then see the waiting list. /services?paytest=1#pricing shows the buttons with the Stripe sandbox links
    (no real money); add ?paytest=0 to leave that test view. */
-const PAID={open:false,month:"https://buy.stripe.com/8x26oGePt3nydeU4Isew800",year:"https://buy.stripe.com/7sY00igXB9LW4Io8YIew801",portal:"https://billing.stripe.com/p/login/8x26oGePt3nydeU4Isew800",
+const PAID={open:true,month:"https://buy.stripe.com/8x26oGePt3nydeU4Isew800",year:"https://buy.stripe.com/7sY00igXB9LW4Io8YIew801",portal:"https://billing.stripe.com/p/login/8x26oGePt3nydeU4Isew800",
 test:{month:"https://buy.stripe.com/test_eVq7sK7mNa8e6bq1EK2VG00",year:"https://buy.stripe.com/test_cNieVc36xcgm2ZefvA2VG01"}};
+/* app.js and v9.js read this as they load, before the page is ready */
+{const q=new URLSearchParams(location.search).get("paytest");let s="";try{s=sessionStorage.getItem("paytest")}catch(e){}window.bhOpen=PAID.open||(q===null?s==="1":q==="1")}
 document.addEventListener("DOMContentLoaded",()=>{
 const ss=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch(e){return null}};
 const q=new URLSearchParams(location.search).get("paytest");if(q!==null)ss("paytest",q==="1"?"1":"");
 if(/^android-app:/.test(document.referrer))ss("inapp","1");/* the Android app: Google Play has its own rules on selling subscriptions, so no payment buttons there */
-const test=ss("paytest")==="1",links=test?PAID.test:PAID,on=test||(PAID.open&&PAID.month&&PAID.year),state=!on?"closed":ss("inapp")?"app":"open";window.bhOpen=!!on;
-document.querySelectorAll("[data-pay]").forEach(el=>{el.hidden=el.dataset.pay!==state});
+const test=ss("paytest")==="1",links=test?PAID.test:PAID,on=test||(PAID.open&&PAID.month&&PAID.year),state=!on?"closed":ss("inapp")?"app":"open";
+/* in the Android app: the "app" text where a page has one, otherwise the "open" text, but never a payment button */
+document.querySelectorAll("[data-pay]").forEach(el=>{const app=state==="app"&&!el.parentElement.querySelector(':scope>[data-pay="app"]');el.hidden=el.dataset.pay!==(app?"open":state)});
+if(state==="app")document.querySelectorAll("[data-plan]").forEach(a=>{const row=a.closest(".n-acts");(row||a).hidden=true;if(row&&row.nextElementSibling)row.nextElementSibling.hidden=true});
 if(state==="open")document.querySelectorAll("[data-plan]").forEach(a=>{a.href=links[a.dataset.plan];a.rel="noopener";a.addEventListener("click",()=>window.bev&&bev("pay_"+a.dataset.plan))});
 if(test){const d=document.createElement("div");d.className="paytest";d.innerHTML='Test view: payments here use Stripe’s sandbox, no real money. <a href="?paytest=0">Leave</a>';document.body.appendChild(d)}
 
@@ -215,14 +218,3 @@ c.disabled=false;if(!ok)c.checked=!want;st.textContent=ok?"Saved.":"That didn’
 window.addEventListener("hashchange",()=>{if(/^#in=/.test(location.hash))location.reload()});
 $("mout").addEventListener("click",()=>{put("");pass="";$("mposts").innerHTML="";say("You’re signed out on this browser.");view("in")});
 });
-
-/* ---------- UNTIL PAYMENTS OPEN: today's highest and lowest rate, worked out here until the new worker answers /rates.
-   Remove this (and its call in app.js) when payments open and counter/worker.js from PR 77 is pasted. No app or bank is named on the page. ---------- */
-window.bhPreviewRates=async FROM=>{const get=(u,ms)=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null),W="https://balager-counter.felleke.workers.dev";
-const [live,b1,b2,board]=await Promise.all([get(W+"/apps"),get("/boa.json"),get("/cbe.json"),get("https://forex.mabellesystems.com/rates.json")]);
-const from={},cash={},old=(a,d)=>Date.now()-Date.parse(a)>d*864e5,REF={US:500,GB:400,CA:700,EU:500,AE:2000,SA:2000},two=v=>+v.toFixed(2);
-for(const k in FROM){const f=FROM[k],v=[];[b1,b2].forEach(b=>{const r=b&&b.rates&&b.rates[f.c];if(r&&r.rate>0&&!old(b.board,4))v.push(r.rate)});
-Object.values(live||{}).forEach(a=>{if(!a||!a.rates||old(a.at,1.25))return;const q=f.cc.map(c=>a.rates[c]).filter(t=>t&&t.rate>0&&(!t.cur||t.cur===f.c)).sort((x,y)=>y.rate-x.rate)[0];if(q)v.push(Math.max(0,(REF[k]*(1-(q.feePct||0)/100)-(q.fee||0))*q.rate)/REF[k])});
-v.sort((x,y)=>y-x);from[k]={high:v.length?two(v[0]):null,low:v.length>1?two(v[v.length-1]):null}}
-const d=board&&board.days&&board.days[0];if(d)Object.values(FROM).forEach(({c})=>{const q=Object.values(d.quotes||{}).map(x=>x.rates&&x.rates[c]&&x.rates[c].buy).filter(x=>x>0);cash[c]={nbe:d.nbe&&d.nbe[c],nbeDate:d.date,date:d.date,high:q.length?Math.max(...q):null,low:q.length>1?Math.min(...q):null}});
-return{ok:Object.values(from).some(x=>x.high),at:new Date().toISOString(),from,cash}};
