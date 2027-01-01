@@ -84,7 +84,7 @@ These are the owner's decisions. If a request goes against one, say so and sugge
 
 Sign-ups, forms, email, rates and Selam run on a separate Cloudflare worker, `balager-counter`. When a change to `counter/` reaches `main`, Cloudflare tests and deploys it by itself, usually within a few minutes. Nobody pastes code into Cloudflare.
 
-- It handles members' details and payments, so be careful: run both tests above first, change `WORKER_VERSION`, and say in plain words what will be different.
+- It handles members' details and payments, so be careful: run every `counter/test-*.mjs` first, change `WORKER_VERSION`, and say in plain words what will be different.
 - A page can go live a minute before the worker does. Make the page cope with the old worker, or publish the worker change first.
 - After publishing, check that the Cloudflare check on the commit passed. If it failed, the old worker is still running: fix it or revert.
 - Don't rename or remove anything in `counter/wrangler.jsonc`. It connects the worker to its database and storage.
