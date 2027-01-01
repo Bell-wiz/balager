@@ -10,9 +10,9 @@
 <section class="v-band" id="share-story"><div class="wrap">
 <h2>What would you like to share?</h2>
 <div class="stpick" id="stpick" role="group" aria-label="What would you like to share?">
-<button type="button" aria-pressed="false" data-open="experience"><b>An experience to warn or help others</b><span>A developer, broker, lawyer, bank or office</span></button>
-<button type="button" aria-pressed="false" data-open="trip"><b>Your time back home</b><span>Travel, food, music, family and places you loved</span></button>
-<button type="button" aria-pressed="false" id="speakup" data-open="experience"><b>Speak up, protect the next buyer</b><span>Misled by a developer, broker or agent? Tell us what happened so others don’t go through it. We check the facts before anything goes live.</span></button>
+<button type="button" aria-pressed="false" data-open="experience" class="st-warn"><i class="sticon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.9 18a2 2 0 0 0 1.7 3h16.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></i><b>An experience to warn or help others</b><span>A developer, broker, lawyer, bank or office</span></button>
+<button type="button" aria-pressed="false" data-open="trip" class="st-home"><i class="sticon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg></i><b>Your time back home</b><span>Travel, food, music, family and places you loved</span></button>
+<button type="button" aria-pressed="false" id="speakup" data-open="experience" class="st-speak"><i class="sticon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></i><b>Speak up, protect the next buyer</b><span>Misled by a developer, broker or agent? Tell us what happened so others don’t go through it. We check the facts before anything goes live.</span></button>
 </div>
 <div class="tripgrid" id="stforms" hidden>
 <div>
@@ -118,23 +118,8 @@
 <p class="small" style="margin-top:14px">Need an answer now? Try <a href="/guides#how">How it works</a>, the <a href="/guides#roadmap">checklists</a>, or ask Selam.</p>
 </div>
 </div></section>
-<section class="v-band v-soft" id="memberband"><div class="wrap v-two">
-<div style="position:relative">
-<span id="member" class="v-anchor"></span>
-<h2 class="v-h3">Stay close to home, from anywhere</h2>
-<div data-pay="closed"><p class="v-sub">Membership is opening soon. Get developer alerts, rate alerts, and deadline and rule alerts. Join the waiting list and we’ll tell you first.</p></div>
-<div data-pay="open" hidden><p class="v-sub">Get our newsletter with property insights and service updates. For the full rate list, rate alerts and members’ notes, <a href="/services#pricing">see membership</a>.</p></div>
-<ul class="ticklist mtick"><li>Property insights for buyers abroad</li><li>New guides and service updates</li></ul>
-</div>
-<form class="qform memform" id="mform">
-<label for="memail">Email</label>
-<input id="memail" type="email" required autocomplete="email" placeholder="you@example.com">
-<div class="qrow"><div><label for="mname">First name (optional)</label><input id="mname" type="text" autocomplete="given-name"></div><div><label for="mcity">City where you live (optional)</label><input id="mcity" type="text" placeholder="Toronto"></div></div>
-<input type="text" id="mhp" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
-<button class="btn" type="submit"><span data-pay="closed">Join the waiting list</span><span data-pay="open" hidden>Get the newsletter</span></button>
-<div class="small" id="mmsg" role="status">No spam. Unsubscribe any time by replying to any email. See our <a href="/privacy">privacy page</a>.</div>
-</form>
-</div></section>
+<span id="member"></span>
+{{MEMBERSHIP}}
 <section class="v-band" id="inspector"><div class="wrap">
 <form class="qform v-recform" id="rform">
 <h2 class="v-h3">Recommend an inspector</h2>

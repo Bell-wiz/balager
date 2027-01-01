@@ -333,3 +333,25 @@ button.tav{cursor:pointer}button.tav[aria-pressed=true]{box-shadow:0 0 0 3px var
 .mgets em{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--ink);font-style:normal;font-size:13px;font-weight:600}html[data-theme=dark] .mgets em{background:rgba(255,255,255,.12)}.mgets em.on{background:#e8b04a!important;color:#11181c}
 .mfound{margin:28px 0 0;padding:18px 22px;border-radius:14px;background:var(--pale);color:var(--paleink)}.mfound b{display:block;font-weight:600;font-size:19px}
 @media(max-width:1000px){.mgets{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.mgets{grid-template-columns:minmax(0,1fr);gap:14px}}
+/* header button (January 2027) */
+.v9 .n-menu .n-joinb{display:inline-flex;align-items:center;align-self:center;min-height:44px;padding:8px 20px;border-radius:999px;background:#f5c542;color:#11181c;font-weight:600;text-shadow:none;text-decoration:none;box-shadow:0 0 0 4px rgba(245,197,66,.25);white-space:nowrap}
+.n-acct{display:inline-flex;align-items:center;gap:22px;white-space:nowrap}
+@media(max-width:800px){.n-acct{margin:8px 0 6px}.n-hero{padding-top:236px}.n-top .n-wrap{padding-top:228px}.n-plain .n-wrap{padding-top:222px}.n-top.n-tower .n-wrap{padding-top:228px}}
+.v9 .n-menu .n-joinb:hover{background:#ffd45c;text-decoration:none}
+/* the three share cards */
+.sticon{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;margin-bottom:8px}
+.st-warn .sticon{background:rgba(245,197,66,.2);color:#8c6200}.st-home .sticon{background:rgba(52,211,153,.18);color:#0f6b4b}.stpick .st-speak .sticon{background:rgba(224,102,79,.16);color:#b0412a}
+html[data-theme=dark] .st-warn .sticon{color:#f5c542}html[data-theme=dark] .st-home .sticon{color:#6ee7b7}
+.stpick .st-speak,.stpick .st-speak:hover{background:#fff4f0;border-color:rgba(224,102,79,.55);color:#11181c}.stpick .st-speak span,.stpick .st-speak[aria-pressed=true] span{color:#4a555b}
+.stpick button[aria-pressed=true]{border-color:#f5c542;box-shadow:0 0 0 4px rgba(245,197,66,.25)}.stpick .st-speak[aria-pressed=true]{background:#fff4f0;border-color:#f5c542}
+/* the one membership block */
+.mpay{margin-top:28px}.mpay p{margin:16px 0 0}.mpay .n-acts{margin-top:0}.mpay .n-small{margin-top:8px}
+.mnews{margin-top:32px;padding-top:24px;border-top:1px solid var(--line);max-width:560px}.mnews .n-form .n-btn{min-height:50px;font-size:16px;padding-inline:20px}.mnews .n-form input{min-height:50px}
+/* talk with Selam */
+.v9 .sf .smic{background:#fff;border:1px solid #6b757a;color:#11181c;flex:none}.v9 .sf .smic:hover{background:#f8ecd2}
+.svcard{border:1px solid #d5dadc;border-radius:14px;padding:20px;background:#fffaf0;color:#11181c}.svcard h3{font-size:20px;line-height:1.3;margin:0}.svcard p{margin:8px 0 0;font-size:16px;color:#4a555b}.svcb{display:grid;gap:10px;margin:16px 0 12px}.svcard .n-btn{min-height:48px;font-size:16px;margin:0}.svcard .n-btn:not(.line){background:#f5c542;border-color:#f5c542}.svlog{color:#11181c;font-size:16px}
+.v9 .svoice{background:#fff}.v9 .svh{padding:18px 20px}.v9 .svh b{font-size:18px}.v9 .svlang button,.v9 .svctl button{font-size:16px;min-height:48px;color:#11181c}.v9 .svlang button[aria-pressed=true],.v9 .svctl .svgo{background:#f5c542;border-color:#f5c542;color:#11181c}.v9 .svstate{font-size:17px}.v9 .svcap{font-size:16px}.v9 .svbars i{background:#e8b04a}.v9 .svbars.you i{background:#11181c}.v9 .svpriv{font-size:14px}.svav img{display:block;border-radius:50%}
+/* news pictures and players */
+.n-fig{margin:16px 0 0}.n-fig img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px}.n-fig figcaption{font-size:14px;color:var(--mute);margin-top:6px}.n-vid{position:relative;margin:16px 0 0;aspect-ratio:16/9}.n-vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:6px;background:var(--soft)}
+.cal-dot.free{background:var(--line);outline:1px solid var(--mute)}
+@media(min-width:801px){.n-menu{justify-content:flex-end}}@media(min-width:801px) and (max-width:1240px){.n-menu{column-gap:18px}.n-menu a{font-size:15px}.n-acct{gap:16px}}

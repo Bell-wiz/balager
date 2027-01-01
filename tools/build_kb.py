@@ -8,7 +8,7 @@ It is made only from Balager's own content:
 Run:  python3 tools/build_kb.py   (build_pages.py runs it too)
 The worker fetches https://balagerhub.com/kb.json, so a push updates Selam.
 """
-import html, json, pathlib, re, subprocess
+import html, json, pathlib, re, subprocess, urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGES = {"" if n == "home" else n: ROOT / f"v9/src/pages/{n}.html" for n in ("home", "guides", "developers", "services", "rates", "community", "about")}
@@ -36,8 +36,10 @@ def plain(s):
     s = re.sub(r"<[^>]+>", " ", s)
     return html.unescape(s)
 
+# the membership block is the same on three pages: Selam reads it once, as part of the homepage, with each card's "Now" or "Coming soon" beside its name
+MEMBERSHIP = re.sub(r"<em[^>]*>([^<]+)</em><h3>([^<]+)</h3>", r"<h3>\2 (\1)</h3>", (ROOT / "v9/src/membership.html").read_text()).replace('<p class="mfound">', "<h3>Price and founding members</h3><p>")
 for slug, path in PAGES.items():
-    src = path.read_text()
+    src = path.read_text().replace("{{MEMBERSHIP}}", MEMBERSHIP if not slug else "")
     for m in re.finditer(r'<section[^>]*\bid="([\w-]+)"[^>]*>([\s\S]*?)</section>', src):
         sid, body = m.group(1), m.group(2)
         if sid in SKIP:
@@ -91,11 +93,27 @@ for m in re.finditer(r"^## (.+)\n([\s\S]*?)^url: (\S+)", faq, re.M):
 # What's new (pages/news.md) -> news.json for the alert panel, and into Selam's knowledge
 import datetime
 news = []
+def player(u):
+    """The official player's address for a YouTube or Facebook link."""
+    y = re.search(r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|live/|embed/)|youtu\.be/)([\w-]{11})", u)
+    if y:
+        return "https://www.youtube-nocookie.com/embed/" + y[1]
+    assert re.match(r"https://(www\.|m\.)?facebook\.com/", u), f"news video must be a YouTube or Facebook link: {u}"
+    kind = "video" if re.search(r"/(videos|watch|reel)", u) else "post"
+    return f"https://www.facebook.com/plugins/{kind}.php?show_text={'false' if kind == 'video' else 'true'}&href=" + urllib.parse.quote(u, safe="")
 for m in re.finditer(r"^## (\d{4}-\d{2}-\d{2}) \| ([^|\n]+)((?:\|[^\n]*)?)\n(.+)\n([\s\S]*?)(?:^source: (.+)\n)?^link: (\S+)", (ROOT / "pages/news.md").read_text(), re.M):
     d, tag, flags, title, body, src, link = m.groups()
+    pic, vid = (re.search(rf"^{k}: (.+)$", body, re.M) for k in ("image", "video"))
+    body = re.sub(r"^(image|video): .+$", "", body, flags=re.M)
     ex = re.search(r"expires (\d{4}-\d{2}-\d{2})", flags)
     item = {"id": d + "-" + re.sub(r"[^a-z0-9]+", "-", title.lower())[:40], "d": d, "tag": tag.strip(), "t": title.strip(),
             "b": re.sub(r"\s+", " ", body).strip(), "u": link, "urgent": "urgent" in flags, "src": (src or "").strip() or None, "x": ex.group(1) if ex else None}
+    if pic:
+        parts = [p.strip() for p in pic[1].split("|")]
+        assert len(parts) == 3 and all(parts) and parts[0].startswith("/v9/media/"), f"news picture needs: /v9/media/file.webp | what it shows | whose photo and licence ({title})"
+        item["img"] = parts
+    if vid or re.match(r"https://(www\.|m\.)?(youtube\.com|youtu\.be|facebook\.com)/", link):
+        item["vid"] = player(vid[1].strip() if vid else link)
     news.append(item)
     if not item["x"] or item["x"] >= datetime.date.today().isoformat():
         add(f"News {d} · {item['t']}", link if link.startswith("/") else "/", f"{item['t']} ({d}, {item['tag']}{', source: ' + item['src'] if item['src'] else ''}). {item['b']} More: {link}")
