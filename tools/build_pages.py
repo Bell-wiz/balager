@@ -65,7 +65,7 @@ HOME = ("Property checks, birr rates and paperwork help in Ethiopia | Balagerhub
 HOMETAGS = """
 <meta name="google-site-verification" content="olLrV1CHEme-ppr63GEc_M9mR3mOwHNJOxU_lqzfasc">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://balagerhub.com/#org", "name": "Balagerhub", "alternateName": ["ባላገር", "Balager"], "url": "https://balagerhub.com/", "logo": "https://balagerhub.com/icon-512.png", "slogan": "Know the facts before you act.", "sameAs": ["https://x.com/balagerhub"]}, {"@type": "WebSite", "@id": "https://balagerhub.com/#site", "name": "Balagerhub", "alternateName": "ባላገር", "url": "https://balagerhub.com/", "inLanguage": ["en", "am"], "publisher": {"@id": "https://balagerhub.com/#org"}}]}</script>"""
-HERO = """<section class="n-hero" id="top"><picture><source media="(max-width:800px)" srcset="/v9/media/addis-night-1000.webp"><img src="/v9/media/addis-night-2304.webp" alt="Addis Ababa at night from above, with lit buildings and light trails along a wide avenue" fetchpriority="high"></picture>
+HERO = """<section class="n-hero" id="top"><picture><source media="(max-width:800px)" srcset="/v9/media/addis-night-1000.webp"><img src="/v9/media/addis-night-1920.webp" srcset="/v9/media/addis-night-1600.webp 1600w, /v9/media/addis-night-1920.webp 1920w" sizes="100vw" alt="Addis Ababa at night from above, with lit buildings and light trails along a wide avenue" fetchpriority="high"></picture>
 <div class="n-wrap"><h1>Get things done in Ethiopia. Without flying home.</h1>
 <p class="n-lead">We check developers, visit building sites and guide you through paperwork. Inspectors in Addis Ababa.</p>
 <a class="n-btn" href="/services?want=visit#request">Check my building</a>

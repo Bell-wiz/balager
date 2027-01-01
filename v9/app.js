@@ -419,7 +419,7 @@ btn.disabled=false})}}
 (function(){
 const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 if(standalone)document.documentElement.classList.add("standalone");
-if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("/sw.js").catch(()=>{});
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));/* after the page has loaded, so saving the offline copy never slows it */
 if(standalone)return;
 const btns=[...document.querySelectorAll("[data-install]")];let ev=null;
 const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!/crios|fxios/i.test(navigator.userAgent);
