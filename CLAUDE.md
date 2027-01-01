@@ -19,7 +19,7 @@ Answer in the language they write in. If a small detail is unclear, pick the sen
 - Make each change on its own branch from the latest `main` and open a pull request. Publishing means merging that pull request, once the person has said yes. If `main` has moved on, bring it in, rebuild and check again first.
 - Leave other open pull requests alone, unless they are this person's own and they ask for them.
 - To undo a live change, open a pull request that reverts it and publish it the same way.
-- The worker (see below) updates itself when its code reaches `main`. Most changes to look, words and pages don't need it.
+- Only the worker (see below) needs Bell. Avoid it when you can: most changes to look, words and pages don't need it. If only part of a request does, publish the rest right away, and give the person one short message to forward to Bell.
 
 ## Where things are
 
@@ -82,13 +82,7 @@ These are the owner's decisions. If a request goes against one, say so and sugge
 
 ## The worker (`counter/worker.js`)
 
-Sign-ups, forms, email, rates and Selam run on a separate Cloudflare worker, `balager-counter`. When a change to `counter/` reaches `main`, Cloudflare tests and deploys it by itself, usually within a few minutes. Nobody pastes code into Cloudflare.
-
-- It handles members' details and payments, so be careful: run every `counter/test-*.mjs` first, change `WORKER_VERSION`, and say in plain words what will be different.
-- A page can go live a minute before the worker does. Make the page cope with the old worker, or publish the worker change first.
-- After publishing, check that the Cloudflare check on the commit passed. If it failed, the old worker is still running: fix it or revert.
-- Don't rename or remove anything in `counter/wrangler.jsonc`. It connects the worker to its database and storage.
-- New passwords or keys are added by Bell in Cloudflare, never in this repository.
+Sign-ups, forms, email, rates and Selam run on a separate Cloudflare worker. **Merging does not update it**: Bell pastes the file into Cloudflare by hand. If a request needs a worker change, say so in the pull request, and link the new file there, and don't merge a page that depends on it until Bell has updated the worker. After that, the page can be published without any further approval.
 
 ## Keep private things out
 
