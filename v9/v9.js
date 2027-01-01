@@ -112,12 +112,12 @@ $("ptitle").textContent=trip?val("ttitle")||"Your title appears here":"The team 
 const t=val(k==="t"?"tstory":"etext"),w=trip?"":val("ewish");$("pstory").textContent=t||"Start typing your story and it appears here…";$("pstory").classList.toggle("tempty",!t);
 $("pwish").hidden=!w;$("pwish").replaceChildren(Object.assign(document.createElement("b"),{textContent:WISH}),w)};
 const pic=()=>{if(url)URL.revokeObjectURL(url);const f=$("tfiles").files[0],n=$("tfiles").files.length;url=f?URL.createObjectURL(f):"";$("pph").style.backgroundImage=url?`url("${url}")`:"";$("pph").textContent=url?"":"Your first photo";$("tfnote").textContent=n>5?"Please choose up to 5 photos.":"Places, food, family moments"};
-const open=id=>{k=id==="trip"?"t":"e";sf.hidden=false;["trip","experience"].forEach(x=>{$(x).hidden=x!==id});$("nextt").hidden=k!=="t";$("nexte").hidden=k!=="e";[...$("stpick").children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.open===id)));show()};
-$("stpick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;open(b.dataset.open);if(innerWidth<900)sf.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})});
-/* links to #trip and #experience, here and on other pages, open the right form */
-const go=h=>{const id=h.slice(1);if(id!=="trip"&&id!=="experience")return;open(id);$(id).scrollIntoView()};
+const open=(id,by)=>{const pick=by||$("stpick").querySelector(`[data-open="${id}"]`);k=id==="trip"?"t":"e";sf.hidden=false;["trip","experience"].forEach(x=>{$(x).hidden=x!==id});$("nextt").hidden=k!=="t";$("nexte").hidden=k!=="e";[...$("stpick").children].forEach(b=>b.setAttribute("aria-pressed",String(b===pick)));show()};
+$("stpick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;open(b.dataset.open,b);if(innerWidth<900)sf.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})});
+/* links to #trip and #experience, here and on other pages, open the right form; #speakup shows its card, with the experience form open below */
+const go=h=>{const id=h.slice(1);if(id==="speakup"){open("experience",$(id));$(id).scrollIntoView({block:"center"});return}if(id!=="trip"&&id!=="experience")return;open(id);$(id).scrollIntoView()};
 go(location.hash);addEventListener("hashchange",()=>go(location.hash));
-document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href="#trip"],a[href="#experience"]');if(a&&a.hash===location.hash){e.preventDefault();go(a.hash)}});
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href="#trip"],a[href="#experience"],a[href="#speakup"]');if(a&&a.hash===location.hash){e.preventDefault();go(a.hash)}});
 ["tkind","trec","tmode","tcirc","etopic","ehow","emode","ecirc"].forEach(id=>$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(b){set(id,b);show()}}));
 [ef,tf].forEach(f=>f.addEventListener("input",show));$("tfiles").addEventListener("change",pic);
 const thanks=(msg,priv,extra)=>{const s=document.createElement("span");s.className="tthanks";const b=document.createElement("b");b.textContent="Thank you for sharing your story.";
@@ -184,5 +184,5 @@ const draw=f=>{l=all.filter(s=>!f||(s.type||"trip")===f);i=0;const top=[...l.fil
 let ready=false;$("tfilter").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;[...$("tfilter").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));if(ready)draw(b.dataset.f)});
 fetch(W+"/trips?all=1").then(r=>r.json()).then(j=>{if(!j.ok||!Array.isArray(j.trips))throw 0;all=j.trips;ready=true;draw($("tfilter").querySelector("[aria-pressed=true]").dataset.f);
 /* the stories arrive above the rest of the page: keep someone who came for a section lower down in the right place */
-if(at&&!moved)at.scrollIntoView()}).catch(()=>note("The stories can’t be loaded right now. Please try again later."))}
+if(at&&!moved)at.scrollIntoView(at.id==="speakup"?{block:"center"}:undefined)}).catch(()=>note("The stories can’t be loaded right now. Please try again later."))}
 })();
