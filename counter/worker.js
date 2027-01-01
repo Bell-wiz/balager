@@ -9,7 +9,7 @@
 // GET /trips       -> trip stories you approved on /inbox, for the Community page; ?all=1 adds approved experiences (/trip-photo?id=&n= gives the photos)
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2027-01-01 · Selam voice for members"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2027-01-01 · Selam voice for every member"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -755,7 +755,7 @@ It costs $7.99 a month or $79 a year. Members get:
 • An email when the dollar to birr rate goes up
 • Evidence notes on developers, written for members
 • The members' newsletter
-• Talk with Selam, our assistant, by voice (coming soon)
+• Talk with Selam, our assistant, by voice, in Amharic or English
 
 Become a member: https://balagerhub.com/services#pricing
 
@@ -1485,7 +1485,7 @@ WHAT YOU GET
 • An email when the dollar to birr rate goes up
 • Evidence notes on developers, written for members
 • The members' newsletter
-• Talk with Selam, our assistant, by voice (coming soon)
+• Talk with Selam, our assistant, by voice, in Amharic or English
 
 CANCEL ANY TIME
 You can cancel from your members' page, and you keep access until the end of the time you've paid for. Changed your mind within 14 days? Email us for a full refund.${p.plan === "year" ? " After that, you can still stop early and get back the full months you haven't used." : ""} Terms: https://balagerhub.com/terms
