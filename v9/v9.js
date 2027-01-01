@@ -121,7 +121,7 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 ["tkind","trec","tmode","tcirc","etopic","ehow","emode","ecirc"].forEach(id=>$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(b){set(id,b);show()}}));
 [ef,tf].forEach(f=>f.addEventListener("input",show));$("tfiles").addEventListener("change",pic);
 const thanks=(msg,priv,extra)=>{const s=document.createElement("span");s.className="tthanks";const b=document.createElement("b");b.textContent="Thank you for sharing your story.";
-s.append(b," ",priv?"It stays private: only the Balagerhub team will read it. ":"The Balagerhub team will read it first. If it doesn’t harm anyone, we’ll publish it. ");if(extra)s.append(extra+" ");joinLine(s," in Addis.");msg.replaceChildren(s)};
+s.append(b," ",priv?"It stays private: only the Balagerhub team will read it. ":"The Balagerhub team will read it first. If it doesn’t harm anyone, we’ll publish it and let you know when it’s live. ");if(extra)s.append(extra+" ");joinLine(s," in Addis.");msg.replaceChildren(s)};
 const post=async fd=>{const r=await bhPost("submit",fd),j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw Object.assign(new Error,{said:j.error||SORRY});return j};
 const failed=x=>x.said||"Sorry, it didn’t go through (no connection?). Please try again, or email hello@balagerhub.com.";
 const mark=()=>named()?"\n\n(Profile circle: "+circle().getAttribute("aria-label")+")":"";
