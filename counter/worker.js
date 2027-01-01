@@ -9,7 +9,7 @@
 // GET /trips       -> trip stories you approved on /inbox, for the Community page; ?all=1 adds approved experiences (/trip-photo?id=&n= gives the photos)
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2027-01-01 · Selam voice for every member"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2027-01-01 · tick the fact check before approving"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -459,6 +459,8 @@ function toldNote(r, live) {
   if (to) return r.told === "sent" ? `✓ ${esc(to)} was told by email that it is live.` : r.told === "failed" ? `<b style="color:#ffb08a">The email to ${esc(to)} didn't go out.</b> Press "Save the changes" to try again.` : "";
   return c ? `No email address: please tell them yourself at ${esc(c)} that it is live.` : "";
 }
+// Stories about a developer, a broker or an agent, and any other experience that says who it was with, need the "I checked the facts" tick before they first go live.
+const needsFacts = r => !isTrip(r) && !!expTopic(r) && (/^(Real estate developer|Broker or seller|Lawyer or agent)$/.test(expTopic(r)) || r.dev !== expTopic(r));
 function approveForm(r, live) {
   const trip = isTrip(r);
   if (!trip && !expTopic(r)) return "";
@@ -470,7 +472,7 @@ function approveForm(r, live) {
 <form method="post" action="/inbox/story"><input type="hidden" name="id" value="${esc(r.id)}">
 <p><small>Check it first: take out phone numbers, addresses and other people's private details. ${isAnon(r) ? "The sender chose to stay anonymous, so no name is shown." : ""}${trip ? "" : " Write a short title. Who it was with and the attached files are not shown on the site. Anyone named in the text has the right to reply first."}</small></p>${told ? `<p><small>${told}</small></p>` : ""}
 ${i("title", "Title", 120, !trip)}<label class="af">Story<textarea name="story" rows="8" maxlength="6000">${esc(v.story)}</textarea></label>${trip ? i("place", "Place", 100) : ""}${isAnon(r) ? "" : i("name", "First name", 60) + i("city", "Lives in", 80)}
-${pics ? `<div class="aps">${pics}</div>` : ""}${skipped ? `<p><small>${skipped} file${skipped > 1 ? "s" : ""} can't be shown on the site (only JPEG photos can).</small></p>` : ""}
+${pics ? `<div class="aps">${pics}</div>` : ""}${skipped ? `<p><small>${skipped} file${skipped > 1 ? "s" : ""} can't be shown on the site (only JPEG photos can).</small></p>` : ""}${!live && needsFacts(r) ? '<label style="display:flex;gap:10px;align-items:flex-start;margin:4px 0 14px"><input type="checkbox" name="facts" value="1" required style="width:20px;height:20px;flex:none;margin:2px 0 0;accent-color:#e8b04a"><span><b>I checked the facts</b><br><small>We can support every claim, and anyone named has had the chance to reply.</small></span></label>' : ""}
 <button class="go" name="act" value="publish">${live ? "Save the changes" : "Approve and show on the site"}</button>${live ? ' <button class="del" name="act" value="remove">Take it off the site</button>' : ""}</form></details>`;
 }
 async function storyAction(request, env) {
@@ -478,6 +480,7 @@ async function storyAction(request, env) {
   if (f.get("act") === "remove") await unpublish(env, id);
   else if (f.get("act") === "publish" && r && mayPublish(r)) {
     const g = (k, n) => String(f.get(k) || "").replace(/\r\n?/g, "\n").trim().slice(0, n), d = tripDraft(r), had = await story(env, id);
+    if (!had && needsFacts(r) && f.get("facts") !== "1") return html(`<main><h1>Not published yet</h1><p>Please check the facts first, then tick "I checked the facts" and approve the story again. Nothing has gone on the site.</p><p><a href="/inbox#s${esc(encodeURIComponent(id))}">Back to the story</a></p></main>`);
     const trip = isTrip(r), s = { id, type: trip ? "trip" : "exp", at: had ? had.at : new Date().toISOString(), kind: trip ? r.dev.slice(TRIP.length) : expTopic(r), when: d.when, rec: d.rec, circle: d.circle, title: g("title", 120) || d.title.slice(0, 120) || expTopic(r), story: g("story", 6000), place: g("place", 100),
       name: isAnon(r) ? "" : g("name", 60), city: isAnon(r) ? "" : g("city", 80), photos: trip ? [...new Set(f.getAll("photo").map(Number))].filter(n => okPhoto((r.files || [])[n])) : [] };
     const D = await db(env);
