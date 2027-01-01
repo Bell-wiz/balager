@@ -9,7 +9,7 @@ It writes the pages at the site root and news/, stamps the css and js with a
 version, turns the old /v2/ and /v9/ addresses into redirects, and rebuilds
 news.json and Selam's knowledge base (kb.json).
 
-The design before this (style.css, app.js, v2/v2.css, v2/v2.js, pages/*.main.html)
+The design before this (style.css, v2/v2.css, v2/v2.js, pages/*.main.html)
 is no longer used by any page. v2/media/ still is (video and sharing picture).
 """
 import datetime, hashlib, html, json, pathlib, re, subprocess, sys
