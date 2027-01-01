@@ -51,10 +51,17 @@ ok("private ones and the developers page have none", !priv.h.includes("Approve a
 ok("a phone number only: the team is asked to tell them", tel.h.includes("please tell them yourself at +47 555"));
 for (const y of [priv, dev]) await act({ id: y.id, act: "publish", title: "No", story: "no" }); ok("and they can't be published by force", !(await A()).some(s => s.id === priv.id || s.id === dev.id) && !told("p@x.com").length && !told("d@x.com").length);
 const realFetch = globalThis.fetch; globalThis.fetch = async () => new Response("down", { status: 500 });
-const pub = { id: x.id, act: "publish", title: "Check the deed", story: "He took the deposit.\n\n" + W1 + "\nAsk for the title deed.", name: "Hana", city: "Oslo", photo: "0" };
+const pub = { id: x.id, act: "publish", title: "Check the deed", story: "He took the deposit.\n\n" + W1 + "\nAsk for the title deed.", name: "Hana", city: "Oslo", photo: "0", facts: "1" };
+const topic = async (dev, mark) => { await wait(); await send({ ...exp, dev, story: mark, publish: "Yes, anonymously", contact: "" }); return art(mark); };
+ok("a broker story asks for the fact check", /name="facts" value="1" required/.test(x.h));
+const { facts, ...noTick } = pub, refused = await (await act(noTick)).text();
+ok("without the tick it stays off the site, and nobody is emailed", refused.includes("Not published yet") && !(await A()).some(s => s.id === x.id) && !told("hana@x.com").length);
+ok("so does any other experience that says who it was with", (await topic("Customs and shipping: Some Office", "Office named here")).h.includes('name="facts"'));
+ok("one that names nobody, and trips, don't need it", !(await topic("Customs and shipping", "Nobody is named here")).h.includes('name="facts"') && !(await art("Quiet")).h.includes('name="facts"'));
 await act(pub); globalThis.fetch = realFetch; let e = (await A()).find(s => s.id === x.id);
 ok("an experience goes live with its topic only", e.type === "exp" && e.kind === "Broker or seller" && e.title === "Check the deed" && e.circle === "Blue" && e.photos.length === 0 && !/Secretname|hana@|Full/.test(JSON.stringify(e)));
 ok("its file stays private", (await run(new Request(`${W}/trip-photo?id=${x.id}&n=0`))).status === 404);
+ok("once it is live, the tick isn't asked again", !(await art("He took the deposit")).h.includes('name="facts"'));
 ok("a failed email doesn't stop it, and the inbox says so", told("hana@x.com").length === 0 && (await art("He took the deposit")).h.includes("didn't go out"));
 await act(pub); await act(pub); await act({ id: x.id, act: "remove" }); await act(pub); const mail = told("hana@x.com");
 ok("then exactly one email is sent", mail.length === 1 && /^Selam Hana,/.test(mail[0].text) && mail[0].text.includes("Check the deed") && (await art("He took the deposit")).h.includes("was told by email"));
