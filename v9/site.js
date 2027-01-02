@@ -317,6 +317,9 @@ const test=ss("paytest")==="1",links=test?PAID.test:PAID,on=test||(PAID.open&&PA
 /* in the Android app: the "app" text where a page has one, otherwise the "open" text, but never a payment button */
 document.querySelectorAll("[data-pay]").forEach(el=>{const app=state==="app"&&!el.parentElement.querySelector(':scope>[data-pay="app"]');el.hidden=el.dataset.pay!==(app?"open":state)});
 window.bhPay=state;if(state==="app")document.querySelectorAll("[data-join]").forEach(a=>{a.hidden=true});
+/* signed in on this browser: the header says "My membership" instead of "Sign in", and drops "Become a member" */
+window.bhSignedIn=on=>{document.querySelectorAll('.n-acct a[href="/members"]').forEach(a=>{a.textContent=on?"My membership":"Sign in";if(on)a.hidden=false});document.querySelectorAll(".n-acct [data-join]").forEach(a=>{a.hidden=on||state==="app"})};
+try{if(localStorage.getItem("bmpass"))bhSignedIn(true)}catch(e){}
 if(state==="app")document.querySelectorAll("[data-plan]").forEach(a=>{const row=a.closest(".n-acts");(row||a).hidden=true;if(row&&row.nextElementSibling)row.nextElementSibling.hidden=true});
 if(state==="open")document.querySelectorAll("[data-plan]").forEach(a=>{a.href=links[a.dataset.plan];a.rel="noopener";a.addEventListener("click",()=>window.bev&&bev("pay_"+a.dataset.plan))});
 if(test){const d=document.createElement("div");d.className="paytest";d.innerHTML='Test view: payments here use Stripe’s sandbox, no real money. <a href="?paytest=0">Leave</a>';document.body.appendChild(d)}
@@ -337,9 +340,9 @@ $("mlate").hidden=!m.late;$("mvoice").hidden=!m.voice;$("mmail").textContent=m.e
 const p=$("mportal");if(PAID.portal&&!m.test)p.href=PAID.portal+"?prefilled_email="+encodeURIComponent(m.email);else p.href="mailto:hello@balagerhub.com?subject="+encodeURIComponent("My membership");p.textContent=PAID.portal&&!m.test?"Cancel, change plan or card":"Email us to change or cancel";
 $("mposts").innerHTML=m.posts.length?m.posts.map(x=>`<article class="mpost"><div class="small">${KIND[x.kind]||"Note"} · ${date(x.at)}</div><h3>${links2(x.title)}</h3><div class="mbody">${links2(x.body)}</div></article>`).join(""):'<p class="v-sub">The first members’ notes will appear here soon. We’ll email you when they do.</p>';view("page")};
 const load=async()=>{view("load");try{const m=await api("me",{pass});if(m.ok)return show(m);
-if(m.status===401){put("");pass="";say("Please sign in again. If your membership has ended, you can rejoin on the plans page.")}else say("We couldn’t open your page right now. Please try again in a few minutes.",true)}catch(e){say("No connection. Please check your internet and reload the page.",true)}view("in")};
+if(m.status===401){put("");pass="";window.bhSignedIn&&bhSignedIn(false);say("Please sign in again. If your membership has ended, you can rejoin on the plans page.")}else say("We couldn’t open your page right now. Please try again in a few minutes.",true)}catch(e){say("No connection. Please check your internet and reload the page.",true)}view("in")};
 (async()=>{const h=/^#in=(.+)$/.exec(location.hash);
-if(h){history.replaceState(null,"",location.pathname);try{const s=await api("session",{link:h[1]});if(s.ok){pass=s.pass;put(pass)}else if(!pass){say("That sign-in link has expired or was cut short. Ask for a new one below.",true);return view("in")}}catch(e){say("No connection. Please open the link from your email again.",true);return view("in")}}
+if(h){history.replaceState(null,"",location.pathname);try{const s=await api("session",{link:h[1]});if(s.ok){pass=s.pass;put(pass);window.bhSignedIn&&bhSignedIn(true)}else if(s.error==="ended"){put("");pass="";window.bhSignedIn&&bhSignedIn(false);say("This email doesn’t have an active membership any more, so the members’ page can’t open. If you’d like to rejoin, choose a plan on the membership page.",true);return view("in")}else if(!pass){say("That sign-in link has expired or was cut short. Ask for a new one below.",true);return view("in")}}catch(e){say("No connection. Please open the link from your email again.",true);return view("in")}}
 if(pass)return load();
 if(new URLSearchParams(location.search).get("paid"))say("Thank you, your payment went through on Stripe. Enter the email you paid with and we’ll send your sign-in link. A bank payment can take a few days to clear.");
 view("in")})();
@@ -349,5 +352,5 @@ if(j.ok){say("Check your email. If that address has an active membership, a sign
 $("malerts").addEventListener("change",async e=>{const c=e.target,want=c.checked,st=$("malst");c.disabled=true;let ok=false;try{ok=(await api("alerts",{pass,on:want?"1":"0"})).ok}catch(x){}
 c.disabled=false;if(!ok)c.checked=!want;st.textContent=ok?"Saved.":"That didn’t save. Please try again."});
 window.addEventListener("hashchange",()=>{if(/^#in=/.test(location.hash))location.reload()});
-$("mout").addEventListener("click",()=>{put("");pass="";$("mposts").innerHTML="";say("You’re signed out on this browser.");view("in")});
+$("mout").addEventListener("click",()=>{put("");pass="";window.bhSignedIn&&bhSignedIn(false);$("mposts").innerHTML="";say("You’re signed out on this browser.");view("in")});
 });

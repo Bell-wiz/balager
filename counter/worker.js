@@ -9,7 +9,7 @@
 // GET /trips       -> trip stories you approved on /inbox, for the Community page; ?all=1 adds approved experiences (/trip-photo?id=&n= gives the photos)
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2027-01-01 · news and stories answer faster"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2027-01-02 · clear message when a membership has ended"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -1603,7 +1603,8 @@ async function memberApi(what, request, env, cors, ctx) {
   }
   if (what === "session") { // the link from the email is swapped for a longer pass that stays on this browser
     const email = await readPass(env, "link", f.get("link"));
-    if (!email || !(await memberFor(env, email))) return j({ ok: false }, 401);
+    if (!email) return j({ ok: false }, 401);
+    if (!(await memberFor(env, email))) return j({ ok: false, error: "ended" }, 401); // a real link, but the membership has ended or was refunded
     return j({ ok: true, pass: await makePass(env, "session", email, SESSION_DAYS * 864e5) });
   }
   const email = await readPass(env, "session", f.get("pass")), p = email && (await memberFor(env, email));
