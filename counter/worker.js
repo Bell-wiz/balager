@@ -9,7 +9,7 @@
 // GET /trips       -> trip stories you approved on /inbox, for the Community page; ?all=1 adds approved experiences (/trip-photo?id=&n= gives the photos)
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2027-01-02 · admins can call Selam"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2027-01-02 · calendar dates also in Amharic for Selam"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -1170,7 +1170,9 @@ const BhCal = (() => {
   /* the calendar as plain lines, for Selam's longer written answers and for her voice calls */
   function facts(t) {
     const y = E.toEth(D(t)).y, L = [`Today is ${say(t)}. ${say(t, 1)}`, fastLine(t, t), `Tomorrow is ${say(plus(t, 1))}. ${fastLine(plus(t, 1), t)}`, "Orthodox Christians fast every Wednesday and Friday, except in the 50 days from Fasika to Peraklitos and when Genna or Timket falls on that day."];
-    return [...L, ...[...yearEv(y), ...yearEv(y + 1)].filter(e => (e.to || e.from) >= t && e.from <= plus(t, 400)).map(e => `${e.t === "fast" ? "Fast" : e.t === "free" ? "No fasting" : "Holiday"}: ${e.n} (${e.a}), ${e.o}: ${say(e.from)}${e.to ? " to " + say(e.to) : ""}${e.exp ? ", expected, depends on the moon" : ""}.`)].join("\n");
+    return [...L, ...[...yearEv(y), ...yearEv(y + 1)].filter(e => (e.to || e.from) >= t && e.from <= plus(t, 400)).map(e => `${e.t === "fast" ? "Fast" : e.t === "free" ? "No fasting" : "Holiday"}: ${e.n} (${e.a}), ${e.o}: ${say(e.from)}${e.to ? " to " + say(e.to) : ""}${e.exp ? ", expected, depends on the moon" : ""}.`)].join("\n")
+      /* every Ethiopian date also in Amharic, so Selam never translates a month name herself (she once said ጥር for ታኅሣሥ) */
+      .replace(/\((\S+) (\d+), (\d+) in the Ethiopian calendar\)/g, (m, mo, d, yy) => EN.includes(mo) ? `(${mo} ${d}, ${yy} in the Ethiopian calendar; ${AM[EN.indexOf(mo)]} ${d} ቀን ${yy} ዓ.ም.)` : m);
   }
   return { E, iso, D, plus, yearEv, inFast, noFast, holiday, wedfri, answer, facts };
 })();

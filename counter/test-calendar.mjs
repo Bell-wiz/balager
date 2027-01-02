@@ -20,4 +20,5 @@ has("What is today's date in Ethiopia?", /Friday, 1 January 2027 \(Tahsas 23, 20
 ["Is it Ramadan now? Are Muslims fasting?", "Can I eat fish during fasting?", "Was there fasting in 2015?", "is there fasting next week?", "When is fasting day 30 February?", "ዓሣ በጾም ይበላል?"].forEach(unsure);
 ["How can I send money fast?", "what is the fastest way to send money today", "ዛሬ ዶላር ስንት ነው?", "How do I get a Yellow Card?", "Is this developer near Meskel Square?", "Which month should I travel?", "ቤቱ ገና አልተሰራም, ምን ላድርግ?", "Can banks close my account?", "Is it safe to pay before the handover date?", "what is the breakfast like", "How long does Fayda take?", "send money fast today"].forEach(not);
 ok("the facts sheet starts with today", /^Today is Friday, 1 January 2027/.test(C.facts(t)) && /Fast: Abiy Tsom/.test(C.facts(t)) && /No fasting: /.test(C.facts(t)));
+ok("the facts sheet gives Ethiopian months in Amharic too", /Tahsas 28, 2019 in the Ethiopian calendar; ታኅሣሥ 28 ቀን 2019 ዓ\.ም\./.test(C.facts(t)) && /Tir 11, 2019 in the Ethiopian calendar; ጥር 11 ቀን 2019/.test(C.facts(t)));
 console.log(bad ? bad + " FAILED" : "all passed"); process.exit(bad ? 1 : 0);
