@@ -32,4 +32,12 @@ kv.delete("signsent:ends@x.com"); await member("login", { email: "ends@x.com" })
 await stripe(subscription("e1", "canceled", { kind: "deleted", at: Math.floor(Date.now() / 1000) + 5 }));
 const ended = await member("session", { link: endLink }), bogus = await member("session", { link: "123.abc.def" });
 ok("an ended membership is told so; a broken link is not", ended.status === 401 && ended.error === "ended" && bogus.status === 401 && !bogus.error);
+const adm = await run(new Request("https://w.dev/inbox/login", { method: "POST", body: new URLSearchParams({ key: "k", next: "/inbox/selam-call" }) })), AC = adm.headers.get("set-cookie").split(";")[0];
+const go = await run(new Request("https://w.dev/inbox/selam-call", { headers: { Cookie: AC } })), apass = /#admin=(.+)$/.exec(go.headers.get("location") || "")?.[1];
+const noCookie = await run(new Request("https://w.dev/inbox/selam-call"));
+env.SELAM_VOICE = "";
+const at = await call({ admin: apass, lang: "am" }), aclaims = at.ok && JSON.parse(Buffer.from(at.token.split(".")[1], "base64url"));
+ok("a signed-in admin gets a call without membership, even with voice off for members", go.status === 303 && !!apass && at.ok && aclaims.name === "Admin" && !(noCookie.headers.get("location") || "").includes("#admin="));
+ok("a made-up or member pass is not an admin pass", (await call({ admin: pass })).status === 401 && (await call({ admin: apass.replace(/.$/, c => c === "a" ? "b" : "a") })).status === 401);
+const t15 = Date.now; Date.now = () => t15() + 16 * 60e3; ok("the admin pass lasts 15 minutes", (await call({ admin: apass })).status === 401); Date.now = t15;
 console.log(bad ? `${bad} FAILED` : "all passed"); process.exit(bad ? 1 : 0);
