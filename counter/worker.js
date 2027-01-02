@@ -1607,7 +1607,8 @@ async function memberApi(what, request, env, cors, ctx) {
   }
   if (what === "session") { // the link from the email is swapped for a longer pass that stays on this browser
     const email = await readPass(env, "link", f.get("link"));
-    if (!email || !(await memberFor(env, email))) return j({ ok: false }, 401);
+    if (!email) return j({ ok: false }, 401);
+    if (!(await memberFor(env, email))) return j({ ok: false, error: "ended" }, 401); // a real link, but the membership has ended or was refunded
     return j({ ok: true, pass: await makePass(env, "session", email, SESSION_DAYS * 864e5) });
   }
   const email = await readPass(env, "session", f.get("pass")), p = email && (await memberFor(env, email));

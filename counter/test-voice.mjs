@@ -27,6 +27,11 @@ ok("reading out loud: members only", (await post("/tts", JSON.stringify({ text: 
 const day = new Date().toISOString().slice(0, 10), a = JSON.parse((await post("/ask", JSON.stringify({ q: "አሁን ጾም ነው?", day }))).body);
 ok("Selam answers fasting questions from the calendar", a.ok && /^(አዎ|አይ)፣ ዛሬ/.test(a.answer) && a.sources[0].u === "/calendar");
 const c = await run(new Request("https://w.dev/calendar")), ct = await c.text(); ok("the calendar sheet for voice calls", c.status === 200 && ct.startsWith("Today is ") && ct.includes("Fast: "));
+await stripe(subscription("e1", "active")); await stripe(checkout("e1", "ends@x.com"));
+kv.delete("signsent:ends@x.com"); await member("login", { email: "ends@x.com" }); const endLink = linkIn(mails.filter(m => m.to[0] === "ends@x.com").at(-1));
+await stripe(subscription("e1", "canceled", { kind: "deleted", at: Math.floor(Date.now() / 1000) + 5 }));
+const ended = await member("session", { link: endLink }), bogus = await member("session", { link: "123.abc.def" });
+ok("an ended membership is told so; a broken link is not", ended.status === 401 && ended.error === "ended" && bogus.status === 401 && !bogus.error);
 const adm = await run(new Request("https://w.dev/inbox/login", { method: "POST", body: new URLSearchParams({ key: "k", next: "/inbox/selam-call" }) })), AC = adm.headers.get("set-cookie").split(";")[0];
 const go = await run(new Request("https://w.dev/inbox/selam-call", { headers: { Cookie: AC } })), apass = /#admin=(.+)$/.exec(go.headers.get("location") || "")?.[1];
 const noCookie = await run(new Request("https://w.dev/inbox/selam-call"));
