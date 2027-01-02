@@ -27,9 +27,9 @@ def listen(wav, lang):
                            wav, {"Content-Type": "audio/wav; codecs=audio/pcm; samplerate=16000"}))["DisplayText"]
 
 
-async def answer(kb, question):
+async def answer(kb, question, calendar=""):
     ctx = L.ChatContext()
-    ctx.add_message(role="system", content=f"{s.RULES}\n\nBALAGERHUB PAGES:\n\n{kb}")
+    ctx.add_message(role="system", content=f"{s.RULES}\n\nBALAGERHUB PAGES:\n\n{kb}\n\nETHIOPIAN CALENDAR:\n\n{calendar}")
     ctx.add_message(role="user", content=question)
     out, t0, first = "", time.time(), None
     async with s.brain().chat(chat_ctx=ctx) as stream:
@@ -41,14 +41,16 @@ async def answer(kb, question):
 
 
 async def main():
-    kb = s.load_kb()
+    kb, calendar = s.load_kb(), s.load_calendar()
+    print("calendar:", calendar[:120].replace("\n", " / "))
     print("kb.json characters:", len(kb))
     bad = 0
     for lang, voice, q in [("am-ET", "am-ET-MekdesNeural", "ዶላር ወደ ብር ለመላክ ምን ማወቅ አለብኝ?"),
                            ("am-ET", "am-ET-MekdesNeural", "ፋይዳ መታወቂያ ከውጭ ሀገር እንዴት አገኛለሁ?"),
+                           ("am-ET", "am-ET-MekdesNeural", "ዛሬ ጾም ነው?"),
                            ("en-US", "en-US-AvaMultilingualNeural", "How do I check a real estate developer before I pay?")]:
         heard = listen(speak(q, lang, voice), lang)
-        reply, first = await answer(kb, heard)
+        reply, first = await answer(kb, heard, calendar)
         audio = speak(reply, lang, voice) if reply.strip() else b""
         ok = bool(reply.strip()) and len(audio) > 20000
         bad += not ok
