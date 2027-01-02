@@ -9,7 +9,7 @@
 // GET /trips       -> trip stories you approved on /inbox, for the Community page; ?all=1 adds approved experiences (/trip-photo?id=&n= gives the photos)
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2027-01-01 · Selam knows the calendar, voice in the chat for members, fact-check note"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2027-01-01 · news and stories answer faster"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -414,8 +414,8 @@ const isTrip = r => String(r.dev || "").startsWith(TRIP), expTopic = r => EXPS.f
 const mayPublish = r => (isTrip(r) || !!expTopic(r)) && /^Yes/.test(r.publish || ""), isAnon = r => /anonym/i.test(r.publish || "");
 const okPhoto = f => f && f.type === "image/jpeg"; // the form turns photos into JPEG; anything else (HEIC, PDF) is not shown on the site
 async function stories(env) {
-  const D = await db(env);
-  if (D) return ((await D.prepare("SELECT data FROM stories ORDER BY at DESC LIMIT 200").all()).results || []).map(x => JSON.parse(x.data));
+  const read = () => env.DB.prepare("SELECT data FROM stories ORDER BY at DESC LIMIT 200").all(); // tables are set up first only if they don't exist yet
+  if (env.DB) return ((await read().catch(async () => { await db(env); return read(); })).results || []).map(x => JSON.parse(x.data));
   const out = [], list = await env.COUNTER.list({ prefix: "pub:", limit: 200 });
   for (const k of list.keys) { const r = JSON.parse((await env.COUNTER.get(k.name)) || "null"); if (r) out.push(r); }
   return out.sort((a, b) => b.at.localeCompare(a.at));
@@ -1343,8 +1343,9 @@ async function newsDigest(env) {
   await sendMail(env, `Balager news: ${rows.length} to review`, `${rows.length} news items are waiting for your review. Nothing goes on the site until you approve it.\n\n` + rows.map(r => `• ${r.title} (${r.src}, ${r.pub})\n  ${r.link}`).join("\n") + `\n\nReview and approve: https://balager-counter.felleke.workers.dev/inbox/news`);
 }
 async function newsPublic(env, cors) {
-  const D = await db(env); let items = [];
-  if (D) { try { await newsReady(D); items = ((await D.prepare("SELECT * FROM news WHERE status='approved' ORDER BY pub DESC LIMIT 30").all()).results || [])
+  let items = []; // read straight away; the tables are only set up first when they don't exist yet (that made every cold answer take over a second)
+  const read = () => env.DB.prepare("SELECT * FROM news WHERE status='approved' ORDER BY pub DESC LIMIT 30").all();
+  if (env.DB) { try { items = ((await read().catch(async () => { await newsReady(await db(env)); return read(); })).results || [])
     .map(r => ({ id: "w-" + r.link.replace(/[^a-z0-9]+/gi, "-").slice(-50), d: r.pub, tag: r.tag, t: r.title, b: r.summary, u: r.link, src: r.src, urgent: alertOn(r), x: null })); } catch (e) {} }
   return new Response(JSON.stringify({ items }), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=300", "Access-Control-Allow-Origin": cors } });
 }

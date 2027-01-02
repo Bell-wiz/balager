@@ -33,7 +33,8 @@ Answer in the language they write in. If a small detail is unclear, pick the sen
 | Selam's checked answers | `pages/selam-faq.md` |
 | Colours, spacing, look | `v9/v9.css` (it sits on top of `v9/base.css`) |
 | Behaviour | `v9/site.js`, `v9/app.js` (rates, Selam, forms), `v9/v9.js` |
-| Pictures | `v9/media/` (use `.webp`, and keep files small) |
+| Pictures | `v9/media/` (use `.webp`, and keep files small). To replace a picture, save it under a new name, because returning visitors first see their saved copy of the old one |
+| Fonts | `v9/fonts/` (the site's own copies; the list is at the top of `v9/v9.css`) |
 
 **After every change run `python3 tools/build_pages.py`** and commit everything it writes. It needs only Python.
 
