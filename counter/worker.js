@@ -9,7 +9,7 @@
 // GET /trips       -> trip stories you approved on /inbox, for the Community page; ?all=1 adds approved experiences (/trip-photo?id=&n= gives the photos)
 // GET /ev?e=NAME   -> one tally for a section reached, an action, or a sign-up (whitelisted names only)
 // GET /stats       -> page: visits and unique visitors by source and country. No IP addresses are stored.
-const WORKER_VERSION = "2027-01-01 · news and stories answer faster"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
+const WORKER_VERSION = "2027-01-02 · admins can call Selam"; // change with each worker update, so the admin pages show which copy is live in Cloudflare
 const ORIGINS = ["https://balagerhub.com", "https://www.balagerhub.com", "http://balagerhub.com"];
 
 // Money-app rates to Ethiopia. Each app publishes these for its own website calculator; browsers on
@@ -877,7 +877,7 @@ async function inbox(request, url, env, ctx) {
   if (!env.ADMIN_KEY) return new Response("Inbox is not set up yet: add the ADMIN_KEY secret.", { status: 503 });
   if (url.pathname === "/inbox/login" && request.method === "POST") {
     const f = await request.formData().catch(() => null);
-    const nx = String((f && f.get("next")) || ""), next = /^\/(stats|inbox(\/list\?l=(membership|services|newsletter)|\/news|\/paid|\/mposts|\/rates|\/selam|\/email-test|\/welcome-all|\/opening)?)$/.test(nx) ? nx : "/inbox";
+    const nx = String((f && f.get("next")) || ""), next = /^\/(stats|inbox(\/list\?l=(membership|services|newsletter)|\/news|\/paid|\/mposts|\/rates|\/selam|\/selam-call|\/email-test|\/welcome-all|\/opening)?)$/.test(nx) ? nx : "/inbox";
     if (!(await keyOk(env, String((f && f.get("key")) || "")))) { await new Promise(r => setTimeout(r, 1200)); return loginPage("Wrong password.", next); }
     const exp = Date.now() + SESSION_HOURS * 3600e3;
     return new Response(null, { status: 303, headers: { Location: next, "Set-Cookie": `bsess=${exp}.${await hmac(env, "inbox:" + exp)}; Path=/; Max-Age=${SESSION_HOURS * 3600}; HttpOnly; Secure; SameSite=Strict`, "Cache-Control": "no-store" } });
@@ -885,6 +885,7 @@ async function inbox(request, url, env, ctx) {
   if (url.pathname === "/inbox/logout") return new Response(null, { status: 303, headers: { Location: "/inbox", "Set-Cookie": "bsess=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict" } });
   if (!(await sessionOk(request, env))) return loginPage("", url.pathname + url.search);
   if (url.pathname === "/inbox/selam") return asksPage(env);
+  if (url.pathname === "/inbox/selam-call") return new Response(null, { status: 303, headers: { Location: "https://balagerhub.com/selam-call.html#admin=" + (await makePass(env, "adminvoice", "admin", 15 * 60e3)), "Cache-Control": "no-store" } });
   if (url.pathname === "/inbox/paid") return payersPage(env);
   if (url.pathname === "/inbox/mposts") return mpostsAdmin(request, env);
   if (url.pathname === "/inbox/rates") return ratesAdmin(request, env);
@@ -1237,7 +1238,7 @@ async function asksPage(env) {
   if (D) { try { await D.prepare(ASK_SCHEMA).run(); rows = (await D.prepare("SELECT * FROM asks ORDER BY at DESC LIMIT 300").all()).results || []; } catch (e) {} }
   const miss = rows.filter(r => !r.answered).length;
   const trs = rows.map(r => `<tr><td>${esc((r.at || "").slice(0, 16).replace("T", " "))}</td><td>${esc(r.q)}</td><td>${r.answered ? "✓" : "<b style='color:#f48fb1'>no answer</b>"}</td><td><small>${esc(r.src) || "—"}</small></td><td>${esc(r.country) || "—"}</td></tr>`).join("");
-  return html(`<main>${adminNav("selam", await navCounts(env))}<h1>Selam questions · ${rows.length}</h1><p><small>Latest 300 questions people asked Selam. ${miss} had no checked answer: add those to pages/selam-faq.md so Selam can answer next time. Don't publish questions: they can contain personal details.</small></p>
+  return html(`<main>${adminNav("selam", await navCounts(env))}<h1>Selam questions · ${rows.length}</h1><p><a class="btn" href="/inbox/selam-call">Call Selam by voice (admin test)</a> <small>Opens the members’ call page for you for 15 minutes, no membership needed. Up to 10 calls a day.</small></p><p><small>Latest 300 questions people asked Selam. ${miss} had no checked answer: add those to pages/selam-faq.md so Selam can answer next time. Don't publish questions: they can contain personal details.</small></p>
 <table class="lt"><thead><tr><th>When (UTC)</th><th>Question</th><th>Answered</th><th>Pages used</th><th>Country</th></tr></thead><tbody>${trs || '<tr><td colspan="5">No questions yet.</td></tr>'}</tbody></table></main>`);
 }
 
@@ -1478,10 +1479,13 @@ async function voiceToken(request, url, env, cors) {
   const j = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": cors } });
   if (request.method !== "POST") return j({ ok: false, error: "members" }, 401);
   const f = await request.formData().catch(() => null);
-  const email = f && (await readPass(env, "session", f.get("pass"))), p = email && (await memberFor(env, email));
+  // an admin signed in at /inbox gets a 15-minute call pass from /inbox/selam-call, so Bell and Hiwot can check Selam without paying
+  const admin = f && (await readPass(env, "adminvoice", f.get("admin"))) === "admin";
+  const email = admin ? "admin" : f && (await readPass(env, "session", f.get("pass"))), p = admin ? { name: "Admin" } : email && (await memberFor(env, email));
   if (!p) return j({ ok: false, error: "members" }, 401);
-  if (!voiceFor(env, email)) return j({ ok: false, error: "call-off" }, 503);
-  if ((await overLimit(request, env, "callip", 6)) || (await env.COUNTER.get("calls:" + today() + ":" + email) || 0) >= 5) return j({ ok: false, error: "limit" }, 429);
+  if (admin ? !(env.LIVEKIT_URL && env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET) : !voiceFor(env, email)) return j({ ok: false, error: "call-off" }, 503);
+  const max = admin ? 10 : 5;
+  if ((!admin && (await overLimit(request, env, "callip", 6))) || (await env.COUNTER.get("calls:" + today() + ":" + email) || 0) >= max) return j({ ok: false, error: "limit" }, 429);
   await env.COUNTER.put("calls:" + today() + ":" + email, String(+(await env.COUNTER.get("calls:" + today() + ":" + email) || 0) + 1), { expirationTtl: 172800 });
   const lang = (f.get("lang") || url.searchParams.get("lang")) === "en" ? "en" : "am", now = Math.floor(Date.now() / 1000);
   const id = "member-" + crypto.randomUUID().slice(0, 8), room = "selam-" + crypto.randomUUID().slice(0, 12);

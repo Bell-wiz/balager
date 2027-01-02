@@ -69,6 +69,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 <script>
 {
 const API="https://balager-counter.felleke.workers.dev";
+/* an admin comes here from the admin pages with a 15-minute pass in the address; keep it for this tab only and hide it from the address bar */
+let ADMIN="";try{const h=/^#admin=(.+)$/.exec(location.hash);if(h){sessionStorage.setItem("selamAdmin",h[1]);history.replaceState(null,"",location.pathname)}ADMIN=sessionStorage.getItem("selamAdmin")||""}catch(e){}
 const LK=window.LivekitClient;
 const T={am:{idle:"ይደውሉና በአማርኛ ይናገሩ",connecting:"ሰላምን በመጥራት ላይ…",initializing:"ሰላም እየተዘጋጀች ነው…",listening:"እያዳመጥኩ ነው፤ ይናገሩ",thinking:"እያሰብኩ ነው…",speaking:"ሰላም እየተናገረች ነው",ended:"ጥሪው አልቋል",go:"ሰላምን ይደውሉ",end:"ጨርስ",mute:"ድምፅ አጥፋ",unmute:"ድምፅ አብራ",you:"እርስዎ",
 members:"የድምፅ ጥሪው ለአባላት ብቻ ነው። እባክዎ በአባላት ገጽ ይግቡ።",noagent:"ሰላም አልመጣችም። ትንሽ ቆይተው ይሞክሩ።",off:"የድምፅ ጥሪው ገና አልበራም።",limit:"ለዛሬ የጥሪ ገደብ ደርሷል።",nomic:"ማይክሮፎኑን መጠቀም አልቻልኩም። በብራውዘርዎ ይፍቀዱ።",err:"ይቅርታ፣ ጥሪው አልተሳካም። እንደገና ይሞክሩ።",
@@ -99,8 +101,8 @@ function onText(reader,who){const id=reader.info.attributes&&reader.info.attribu
 (async()=>{let txt=segs[id]||"";for await(const chunk of reader){txt+=chunk;segs[id]=txt;if(mine)you.textContent=tr("you")+": "+txt;else sel.textContent=txt}})().catch(()=>{})}
 async function start(){if(room)return;setState("connecting");you.textContent="";sel.textContent="";
 try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume()}catch(e){}
-let pass="";try{pass=localStorage.getItem("bmpass")||""}catch(e){}if(!pass)return setState("idle",tr("members"));
-let j;try{const fd=new FormData();fd.set("pass",pass);fd.set("lang",lang);const r=await fetch(API+"/voice-token",{method:"POST",body:fd});j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)return setState("idle",r.status===401?tr("members"):r.status===429?tr("limit"):r.status===503?tr("off"):tr("err"))}catch(e){return setState("idle",tr("err"))}
+let pass="";try{pass=localStorage.getItem("bmpass")||""}catch(e){}if(!pass&&!ADMIN)return setState("idle",tr("members"));
+let j;try{const fd=new FormData();fd.set("pass",pass);if(ADMIN)fd.set("admin",ADMIN);fd.set("lang",lang);const r=await fetch(API+"/voice-token",{method:"POST",body:fd});j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)return setState("idle",r.status===401?tr("members"):r.status===429?tr("limit"):r.status===503?tr("off"):tr("err"))}catch(e){return setState("idle",tr("err"))}
 room=new LK.Room({adaptiveStream:true,dynacast:true});
 room.on(LK.RoomEvent.TrackSubscribed,(track,pub,p)=>{if(track.kind!=="audio")return;const el=track.attach();el.dataset.selam="1";document.body.appendChild(el);agentAn=analyser(track.mediaStreamTrack)});
 room.on(LK.RoomEvent.TrackUnsubscribed,track=>track.detach().forEach(e=>e.remove()));

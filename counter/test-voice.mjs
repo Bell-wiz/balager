@@ -27,4 +27,12 @@ ok("reading out loud: members only", (await post("/tts", JSON.stringify({ text: 
 const day = new Date().toISOString().slice(0, 10), a = JSON.parse((await post("/ask", JSON.stringify({ q: "አሁን ጾም ነው?", day }))).body);
 ok("Selam answers fasting questions from the calendar", a.ok && /^(አዎ|አይ)፣ ዛሬ/.test(a.answer) && a.sources[0].u === "/calendar");
 const c = await run(new Request("https://w.dev/calendar")), ct = await c.text(); ok("the calendar sheet for voice calls", c.status === 200 && ct.startsWith("Today is ") && ct.includes("Fast: "));
+const adm = await run(new Request("https://w.dev/inbox/login", { method: "POST", body: new URLSearchParams({ key: "k", next: "/inbox/selam-call" }) })), AC = adm.headers.get("set-cookie").split(";")[0];
+const go = await run(new Request("https://w.dev/inbox/selam-call", { headers: { Cookie: AC } })), apass = /#admin=(.+)$/.exec(go.headers.get("location") || "")?.[1];
+const noCookie = await run(new Request("https://w.dev/inbox/selam-call"));
+env.SELAM_VOICE = "";
+const at = await call({ admin: apass, lang: "am" }), aclaims = at.ok && JSON.parse(Buffer.from(at.token.split(".")[1], "base64url"));
+ok("a signed-in admin gets a call without membership, even with voice off for members", go.status === 303 && !!apass && at.ok && aclaims.name === "Admin" && !(noCookie.headers.get("location") || "").includes("#admin="));
+ok("a made-up or member pass is not an admin pass", (await call({ admin: pass })).status === 401 && (await call({ admin: apass.replace(/.$/, c => c === "a" ? "b" : "a") })).status === 401);
+const t15 = Date.now; Date.now = () => t15() + 16 * 60e3; ok("the admin pass lasts 15 minutes", (await call({ admin: apass })).status === 401); Date.now = t15;
 console.log(bad ? `${bad} FAILED` : "all passed"); process.exit(bad ? 1 : 0);
